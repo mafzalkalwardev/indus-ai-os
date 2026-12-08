@@ -2,18 +2,52 @@
 
 import getpass
 import json
+import logging
 from pathlib import Path
 import re
 import secrets
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from fastapi import HTTPException, Request
 
 from indus.maintenance import publish
-from indus.owner_access import ask_new_passphrase, derive
+from indus.owner_access import OwnerAccess, ask_new_passphrase, derive
 
 AAD = b"INDUS AI OS vault v1"
 NAME = re.compile(r"INDUS_INTEGRATION_[A-Z0-9_]{1,100}")
+LOGGER = logging.getLogger(__name__)
+
+
+class RuntimeVault:
+    def __init__(self, path: Path, credentials: dict[str, str] | None):
+        self.configured = path.exists() or credentials is not None
+        self._entries = credentials
+
+    @property
+    def unlocked(self):
+        return self._entries is not None
+
+    def get(self, key: str):
+        entries = self._entries
+        return entries.get(key) if entries is not None else None
+
+    def lock(self):
+        self._entries = None
+
+    def install(self, app, owner: OwnerAccess):
+        @app.get("/api/security/vault")
+        async def status(request: Request):
+            if not owner.enabled or not owner.authenticated(request):
+                raise HTTPException(403, "Owner authentication is required to access the vault")
+            return {"configured": self.configured, "unlocked": self.unlocked}
+
+        @app.post("/api/security/vault/lock", status_code=204)
+        async def lock(request: Request):
+            if not owner.enabled or not owner.authenticated(request):
+                raise HTTPException(403, "Owner authentication is required to lock the vault")
+            self.lock()
+            LOGGER.info("owner_vault_locked")
 
 
 def open_vault(path: Path, passphrase: str) -> dict[str, str]:

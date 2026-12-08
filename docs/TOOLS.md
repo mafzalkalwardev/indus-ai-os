@@ -16,7 +16,7 @@ Tools are disabled until the owner creates `config/tool-policy.json` in the runt
 
 Use the Terminal screen to review and explicitly run one operation. API clients propose a structured operation and execute its one-time token within 60 seconds. The policy is checked at both steps. Emergency stop revokes outstanding tokens, cancels the active asynchronous worker and latches until the runtime restarts. A completed file write or launched desktop action retains its effects.
 
-The proposal response includes a server-generated preview with the operation and its applicable workspace path, byte count, or loopback URL and link text. Each registered capability has its own input rules. The preview does not perform the operation.
+The proposal response includes a server-generated preview with the operation and its applicable workspace path, byte count, or loopback URL and link text. Each registered capability has its own input rules. The preview does not perform the operation. When owner authentication is configured, the approval belongs to the session that proposed it. Discarding a pending proposal revokes it at the broker.
 
 File tools use project directories under `data_root/workspaces`. Paths are portable relative names. Reads and writes are bounded to 256 KiB. Existing directories are managed by the owner. Symbolic links, junctions, reparse points, hard-linked files and device names are denied. Keep storage private to the owner and avoid concurrent modification by external local processes.
 

@@ -42,7 +42,7 @@ from indus.tasks import TaskQueue
 from indus.tasks_api import install_tasks
 from indus.tools_api import install_tools
 from indus.voice import install_voice, system_speech
-from indus.vault import configure_secret, open_vault
+from indus.vault import RuntimeVault, configure_secret, open_vault
 
 
 class ModelStart(BaseModel):
@@ -62,6 +62,7 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         queue = TaskQueue(store, data_path, config.max_task_retries)
         queue.goals = GoalEngine(store, queue.registry, config.max_task_retries)
         owner = OwnerAccess(data_path)
+        vault = RuntimeVault(data_path / "credential-vault.json", credentials)
         engine = ManagedEngine(home, data_path)
 
     @asynccontextmanager
@@ -70,6 +71,7 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
             async with queue.lifespan(app):
                 yield
         finally:
+            vault.lock()
             await engine.stop()
 
     app = FastAPI(title="INDUS AI OS", lifespan=managed_lifespan if queue else None)
@@ -92,16 +94,17 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         install_context(app, context_memory, owner)
         install_voice(app, store, voice_factory(), speaker_provider)
         install_dashboard(app, home, config)
-        install_tools(app, home, config.data_path(home))
+        install_tools(app, home, data_path, owner)
         install_tasks(app, queue, owner, inference_slot, lambda: model_factory(home, config))
         install_goals(app, queue.goals, owner, inference_slot, lambda: model_factory(home, config))
         install_developer(app, DeveloperWorkspace(store), owner, inference_slot,
                           lambda: model_factory(home, config))
         install_knowledge(app, home, config, KnowledgeIndex(store, embedding_provider))
-        install_integrations(app, home, config, store, integration_transport, credentials)
+        install_integrations(app, home, config, store, integration_transport, vault if vault.configured else None)
         install_media(app, media_studio or MediaStudio())
         install_maintenance(app, data_path)
         owner.install(app)
+        vault.install(app, owner)
 
         @app.get("/api/model-runtime")
         async def managed_status():
@@ -139,7 +142,10 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
             if host not in {bind, f"{bind}:{config.port}"}:
                 return JSONResponse({"detail": "Invalid host"}, status_code=400)
             origin = request.headers.get("origin")
-            if origin is not None and origin != f"http://{host}":
+            if (origin is not None and origin != f"http://{host}") or (
+                request.method not in {"GET", "HEAD", "OPTIONS"}
+                and request.headers.get("sec-fetch-site") in {"cross-site", "same-site"}
+            ):
                 return JSONResponse({"detail": "Cross-origin requests are disabled"}, status_code=403)
             if not owner.permits(request):
                 return JSONResponse({"detail": "Owner authentication required"}, status_code=401,
@@ -186,7 +192,9 @@ def main() -> None:
                             raise ValueError("Initialize owner authentication before unlocking the vault")
                         require_terminal()
                         credentials = open_vault(vault, getpass.getpass("Vault passphrase: "))
-                    uvicorn.run(create_app(home, config, credentials=credentials), host=config.bind, port=config.port,
+                    app = create_app(home, config, credentials=credentials)
+                    del credentials
+                    uvicorn.run(app, host=config.bind, port=config.port,
                                 proxy_headers=False, access_log=False, timeout_graceful_shutdown=10)
                 elif args.command == "prepare":
                     MemoryStore(data_path / "memory.sqlite3")

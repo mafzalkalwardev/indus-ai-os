@@ -97,7 +97,10 @@ export function Tools({project}: {project: string}) {
             setProposal(undefined)
             setResult(await api<Record<string, unknown>>(endpoint + '/execute', 'POST', {token: proposal.token}))
           })}>Approve and run</button>
-          <button type="button" onClick={() => setProposal(undefined)}>Discard proposal</button>
+          <button type="button" disabled={busy} onClick={() => run(async () => {
+            setProposal(undefined)
+            await api(endpoint + '/discard', 'POST', {token: proposal.token})
+          })}>Discard proposal</button>
         </div>
       </> : <div className="actions"><button className="primary" disabled={busy}>Review operation</button></div>}
     </form> : null}

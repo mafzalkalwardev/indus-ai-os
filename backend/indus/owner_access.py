@@ -67,16 +67,19 @@ class OwnerAccess:
     def enabled(self):
         return self.verifier is not None
 
-    def authenticated(self, request: Request):
+    def session(self, request: Request):
         scheme, _, token = request.headers.get("Authorization", "").partition(" ")
         now = time.monotonic()
         if (self.digest is None or scheme.lower() != "bearer" or len(token) != 43 or not token.isascii()
                 or now >= min(self.expires, self.idle_until)):
-            return False
+            return None
         if not hmac.compare_digest(hashlib.sha256(token.encode("ascii")).digest(), self.digest):
-            return False
+            return None
         self.idle_until = now + 1800
-        return True
+        return self.digest
+
+    def authenticated(self, request: Request):
+        return self.session(request) is not None
 
     def permits(self, request: Request):
         path = request.url.path

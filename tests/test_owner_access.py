@@ -55,3 +55,37 @@ def test_vault_requires_passphrase_and_rejects_tampering(tmp_path):
     path.write_text(json.dumps(record))
     with pytest.raises(ValueError, match="invalid"):
         open_vault(path, passphrase)
+
+
+def test_tool_approval_is_bound_to_session_and_can_be_discarded(tmp_path, monkeypatch):
+    password = "Fixture only approval password"
+    monkeypatch.setattr("indus.owner_access.getpass.getpass", lambda _: password)
+    configure_owner(tmp_path / "runtime-data")
+    config = tmp_path / "config"
+    config.mkdir()
+    (config / "tool-policy.json").write_text(json.dumps({
+        "enabled": True, "projects": {"local": ["files.list"]},
+    }))
+    path = "/api/tools/local"
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765") as client:
+        def sign_in():
+            token = client.post("/api/auth/login", json={"password": password}).json()["token"]
+            return {"Authorization": "Bearer " + token}
+
+        def propose(headers):
+            result = client.post(path + "/propose", json={"action": "files.list"}, headers=headers)
+            assert result.status_code == 200, result.text
+            return {"token": result.json()["token"]}
+
+        first_session = sign_in()
+        first = propose(first_session)
+        active_session = sign_in()
+        assert client.post(path + "/execute", json=first, headers=first_session).status_code == 401
+        assert client.post(path + "/execute", json=first, headers=active_session).status_code == 403
+        blocked = client.post(path + "/propose", json={"action": "files.list"},
+                              headers={**active_session, "Sec-Fetch-Site": "cross-site"})
+        assert blocked.status_code == 403
+        pending = propose(active_session)
+        assert client.post(path + "/discard", json=pending, headers=active_session).status_code == 204
+        assert client.post(path + "/execute", json=pending, headers=active_session).status_code == 403
+        assert client.post(path + "/execute", json=propose(active_session), headers=active_session).status_code == 200

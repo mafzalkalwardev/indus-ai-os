@@ -12,6 +12,7 @@ from indus.integrations import (
     BusinessError, IntegrationLedger, Invoice, OPERATION, Operation, ProviderRejected, ProviderUncertain,
     authorization, call_provider, invoice_draft, load_accounts, provider_request,
 )
+from indus.vault import RuntimeVault
 
 Project = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{1,80}$")]
 Identifier = Annotated[str, Path(pattern=r"^[a-f0-9]{32}$")]
@@ -98,6 +99,9 @@ def install_integrations(app: FastAPI, home, config, store, transport=None, cred
         except ValueError:
             raise HTTPException(422, "Provider request is invalid") from None
         await run_in_threadpool(ledger.transition, project, identifier, "approved", "sending")
+        if isinstance(credentials, RuntimeVault) and not credentials.unlocked:
+            await run_in_threadpool(ledger.transition, project, identifier, "sending", "approved")
+            raise HTTPException(403, "The credential vault is locked")
         try:
             result = await call_provider(url, payload, headers, token, transport=transport)
         except ProviderRejected:

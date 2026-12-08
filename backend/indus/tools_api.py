@@ -3,9 +3,10 @@
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Path as PathParam
+from fastapi import FastAPI, HTTPException, Path as PathParam, Request
 from pydantic import BaseModel, Field
 
+from indus.owner_access import OwnerAccess
 from indus.tool_broker import APPROVAL_SECONDS, PROJECT, ToolBroker
 from indus.tool_providers import ToolDenied, ToolInput
 
@@ -17,8 +18,14 @@ class Approval(BaseModel):
     token: str = Field(pattern=r"^[A-Za-z0-9_-]{32}$")
 
 
-def install_tools(app: FastAPI, home: Path, data: Path):
+def install_tools(app: FastAPI, home: Path, data: Path, owner: OwnerAccess):
     broker = ToolBroker(home, data)
+
+    def approval_session(request: Request):
+        session = owner.session(request)
+        if owner.enabled and session is None:
+            raise HTTPException(401, "Owner authentication required")
+        return session
 
     @app.get("/api/tools/{project}")
     async def tools(project: Project):
@@ -28,9 +35,9 @@ def install_tools(app: FastAPI, home: Path, data: Path):
             raise HTTPException(403, str(error)) from None
 
     @app.post("/api/tools/{project}/propose")
-    async def propose(project: Project, data: ToolInput):
+    async def propose(project: Project, data: ToolInput, request: Request):
         try:
-            token, preview = broker.prepare(project, data)
+            token, preview = broker.prepare(project, data, approval_session(request))
             return {"token": token, "expires_in_seconds": APPROVAL_SECONDS, "preview": preview}
         except ToolDenied as error:
             raise HTTPException(403, str(error)) from None
@@ -38,13 +45,22 @@ def install_tools(app: FastAPI, home: Path, data: Path):
             raise HTTPException(503, "Tool audit is unavailable") from None
 
     @app.post("/api/tools/{project}/execute")
-    async def execute(project: Project, data: Approval):
+    async def execute(project: Project, data: Approval, request: Request):
         try:
-            return await broker.execute(project, data.token)
+            return await broker.execute(project, data.token, approval_session(request))
         except ToolDenied as error:
             raise HTTPException(403, str(error)) from None
         except (ValueError, OSError, RuntimeError):
             raise HTTPException(422, "Tool could not complete the scoped operation") from None
+
+    @app.post("/api/tools/{project}/discard", status_code=204)
+    async def discard(project: Project, data: Approval, request: Request):
+        try:
+            broker.discard(project, data.token, approval_session(request))
+        except ToolDenied as error:
+            raise HTTPException(403, str(error)) from None
+        except OSError:
+            raise HTTPException(503, "Tool audit is unavailable") from None
 
     @app.post("/api/tools/stop/all", status_code=204)
     async def stop():

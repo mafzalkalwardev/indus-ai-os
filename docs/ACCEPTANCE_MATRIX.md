@@ -14,5 +14,6 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | Developer workspace | Fixture-based calculator repair passed the trusted test after approval. Verified traversal denial, syntax without execution, revision replay denial and rollback. Live planning and general sandboxed execution are open. |
 | Curated context | Local tests passed deduplication, expiry, source scope, byte budget, explicit opt-in and original-message preservation. Edge saved a note. Live retrieval quality remains open. |
 | Computer tools | Provider tests covered previews, scope, grant changes, replay, timeout, stop, scoped DOCX extraction and a real hardware probe. Windows Edge passed local-site navigation, viewport capture and redirect denial. Native desktop launch was fixture-tested. |
+| Session and vault | API tests passed tool token isolation across replacement sessions, discard, cross-origin metadata denial, authenticated vault locking and the lock/dispatch race with a mock transport. A locked configured vault denied credential use despite an environment value for the same account. |
 | Authenticated goal UI | Windows Edge completed create, approve, refresh, evidence review and explicit confirmation using the real local API. |
 | Production | Remaining intelligence, isolation, boot and release gates are open. |

@@ -14,9 +14,10 @@ export async function localFetch(url: string, options: RequestInit = {}) {
   const target = new URL(url, window.location.origin)
   if (target.origin !== window.location.origin) throw new Error('Expected a local API URL')
   const headers = new Headers(options.headers)
-  if (ownerToken) headers.set('Authorization', 'Bearer ' + ownerToken)
+  const session = ownerToken
+  if (session) headers.set('Authorization', 'Bearer ' + session)
   const response = await fetch(target, {...options, headers, redirect: 'error'})
-  if (response.status === 401 && ownerToken) {
+  if (response.status === 401 && session && ownerToken === session) {
     ownerToken = ''
     window.dispatchEvent(new Event('indus-session-ended'))
   }

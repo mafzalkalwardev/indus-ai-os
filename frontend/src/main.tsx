@@ -4,7 +4,7 @@ import logo from '../../branding/logo.svg?url'
 import '@fontsource/inter/latin-400.css'
 import '@fontsource/inter/latin-700.css'
 import '@fontsource/jetbrains-mono/latin-400.css'
-import {api, setOwnerToken, type Model} from './api'
+import {api, hasOwnerToken, setOwnerToken, type Model} from './api'
 import {Chat} from './chat'
 import {Voice} from './voice'
 import {Tools} from './tools'
@@ -129,6 +129,30 @@ function Models() {
   </section>
 }
 
+function VaultControls() {
+  const [vault, setVault] = useState<{configured: boolean; unlocked: boolean}>()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const refresh = () => api<{configured: boolean; unlocked: boolean}>('/api/security/vault').then(setVault)
+  useEffect(() => { refresh().catch(error => setError(error.message)) }, [])
+  return <section className="panel">
+    <h2>Credential vault</h2>
+    {error && <p className="error" role="alert">{error}</p>}
+    {vault && <p role="status">{!vault.configured ? 'No vault configured' : vault.unlocked ? 'Unlocked' :
+      'Locked. Restart from a terminal to unlock.'}</p>}
+    {!vault && !error && <p role="status">Checking vault status…</p>}
+    {vault?.unlocked && <button disabled={busy} onClick={async () => {
+      setError('')
+      setBusy(true)
+      try {
+        await api('/api/security/vault/lock', 'POST')
+        await refresh()
+      } catch (error) { setError(error instanceof Error ? error.message : 'Unable to lock the vault') }
+      finally { setBusy(false) }
+    }}>Lock vault</button>}
+  </section>
+}
+
 function Runtime({security}: {security: boolean}) {
   const [runtime, setRuntime] = useState<Record<string, string | number | boolean>>()
   const [error, setError] = useState('')
@@ -142,13 +166,13 @@ function Runtime({security}: {security: boolean}) {
     ['Network tools', 'network_tools_enabled'], ['External publication', 'external_publish_enabled'],
     ['Automatic update activation', 'self_update_auto_activate'], ['Microphone default', 'voice_microphone_default'],
   ] : [['Bind address', 'bind'], ['Port', 'port'], ['Conversation storage', 'memory']]
-  return <section className="panel">
+  return <><section className="panel">
     <dl className="settings">{fields.map(([label, key]) =>
       <div key={key}><dt>{label}</dt><dd>{typeof runtime[key] === 'boolean'
         ? runtime[key] ? 'Enabled in configuration' : 'Disabled in configuration' : runtime[key]}</dd></div>)}</dl>
     <p className="muted">{security ? 'Access is restricted to the local listener. Local processes can call the API.' :
       'Edit config/runtime-defaults.json in the portable home and restart to change these values.'}</p>
-  </section>
+  </section>{security && hasOwnerToken() && <VaultControls />}</>
 }
 
 function Overview() {

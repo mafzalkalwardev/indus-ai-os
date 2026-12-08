@@ -1,6 +1,7 @@
 """Owner-approved dispatch and audit for registered local tools."""
 
 import asyncio
+from dataclasses import dataclass
 from datetime import UTC, datetime
 import json
 from pathlib import Path
@@ -25,6 +26,14 @@ class Policy(BaseModel):
     browser_origins: dict[str, list[str]] = Field(default_factory=dict, max_length=128)
 
 
+@dataclass(frozen=True)
+class ToolApproval:
+    project: str
+    request: ToolInput
+    expires: float
+    session: bytes | None
+
+
 def read_policy(home: Path):
     path = home / "config" / "tool-policy.json"
     try:
@@ -40,7 +49,7 @@ class ToolBroker:
         self.home = home
         self.workspaces = data / "workspaces"
         self.audit = data / "tool-audit.jsonl"
-        self.pending: dict[str, tuple[str, ToolInput, float]] = {}
+        self.pending: dict[str, ToolApproval] = {}
         self.running: asyncio.Task | None = None
         self.stopped = False
 
@@ -61,7 +70,7 @@ class ToolBroker:
             return []
         return sorted(set(policy.projects.get(project, [])) & ACTIONS)
 
-    def prepare(self, project: str, request: ToolInput):
+    def prepare(self, project: str, request: ToolInput, session: bytes | None = None):
         try:
             if request.action not in self.permitted(project):
                 raise ToolDenied("Tool is not permitted for this project")
@@ -71,12 +80,13 @@ class ToolBroker:
             self.log(project, request.action, "denied")
             raise
         now = time.monotonic()
-        self.pending = {key: value for key, value in self.pending.items() if value[2] > now}
+        self.pending = {key: value for key, value in self.pending.items()
+                        if value.expires > now and value.session == session}
         if len(self.pending) >= 16:
             raise ToolDenied("Too many pending approvals")
         token = secrets.token_urlsafe(24)
         self.log(project, request.action, "proposed")
-        self.pending[token] = project, request, now + APPROVAL_SECONDS
+        self.pending[token] = ToolApproval(project, request, now + APPROVAL_SECONDS, session)
         return token, preview
 
     def stop(self):
@@ -91,14 +101,22 @@ class ToolBroker:
         if browser_origin(request.url) not in read_policy(self.home).browser_origins.get(project, []):
             raise ToolDenied("The browser origin is not approved for this project")
 
-    async def execute(self, project: str, token: str):
-        if self.running is not None:
-            raise ToolDenied("A tool is already running")
+    def take(self, project: str, token: str, session: bytes | None):
         approval = self.pending.get(token)
-        if not approval or approval[0] != project or approval[2] <= time.monotonic():
+        if (approval is None or approval.project != project or approval.session != session
+                or approval.expires <= time.monotonic()):
             raise ToolDenied("Approval is invalid or expired")
         del self.pending[token]
-        request = approval[1]
+        return approval.request
+
+    def discard(self, project: str, token: str, session: bytes | None):
+        request = self.take(project, token, session)
+        self.log(project, request.action, "discarded")
+
+    async def execute(self, project: str, token: str, session: bytes | None = None):
+        if self.running is not None:
+            raise ToolDenied("A tool is already running")
+        request = self.take(project, token, session)
         if request.action not in self.permitted(project):
             self.log(project, request.action, "denied")
             raise ToolDenied("Tool is no longer permitted")
