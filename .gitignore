@@ -10,6 +10,10 @@ build/
 *.db
 *.log
 runtime-data/
+runtime.lock
+tool-audit.jsonl
+workspaces/
+maintenance/
 models/
 secrets/
 backups/

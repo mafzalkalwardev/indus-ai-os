@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict'
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+import {mkdtemp, mkdir, rm, writeFile} from 'node:fs/promises'
+import {createServer} from 'node:net'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {setTimeout as sleep} from 'node:timers/promises'
+import {chromium} from 'playwright-core'
+
+const socket = createServer()
+socket.listen(0, '127.0.0.1')
+await once(socket, 'listening')
+const {port} = socket.address()
+socket.close()
+await once(socket, 'close')
+const home = await mkdtemp(join(tmpdir(), 'indus dashboard '))
+const config = join(home, 'config')
+const base = `http://127.0.0.1:${port}`
+let backend, exited, browser
+try {
+  await mkdir(config)
+  await writeFile(join(config, 'runtime-defaults.json'), JSON.stringify({port}))
+  backend = spawn(process.env.INDUS_SMOKE_PYTHON || (process.platform === 'win32'
+    ? '../.venv/Scripts/python.exe' : '../.venv/bin/python'), [
+    '-c', 'from indus.main import main; main()', '--home', home,
+  ], {stdio: 'inherit'})
+  exited = new Promise(resolve => {
+    backend.once('exit', resolve)
+    backend.once('error', error => { console.error(error); resolve(null) })
+  })
+  let healthy = false
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const response = await fetch(base + '/health').catch(() => null)
+    if (response?.ok) {
+      healthy = true
+      break
+    }
+    await sleep(125)
+  }
+  assert(healthy, 'Backend did not start')
+  const nativeSpeech = process.env.INDUS_TEST_NATIVE_SPEECH === '1'
+  const browserArgs = []
+  if (nativeSpeech) {
+    const response = await fetch(base + '/api/voice/synthesize', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text: 'Hello world', language: 'en-US'}),
+    })
+    assert(response.ok, await response.clone().text())
+    const fixture = join(home, 'native-speech.wav')
+    const waveform = Buffer.from(await response.arrayBuffer())
+    const padded = Buffer.concat([waveform.subarray(0, 44), Buffer.alloc(32_000), waveform.subarray(44)])
+    padded.writeUInt32LE(padded.length - 8, 4)
+    padded.writeUInt32LE(padded.length - 44, 40)
+    await writeFile(fixture, padded)
+    browserArgs.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
+      '--use-file-for-fake-audio-capture=' + fixture)
+  }
+  browser = await chromium.launch({
+    ...(process.env.INDUS_SMOKE_BROWSER
+      ? {executablePath: process.env.INDUS_SMOKE_BROWSER} : {channel: 'msedge'}),
+    args: browserArgs,
+  })
+  const page = await browser.newPage({viewport: {width: 1150, height: 850}})
+  if (nativeSpeech) await page.context().grantPermissions(['microphone'], {origin: base})
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto(base)
+  await page.getByRole('heading', {name: 'Overview', exact: true, level: 1}).waitFor()
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Skip to content')
+  await page.keyboard.press('Enter')
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'main-content')
+  await page.getByText('Local runtime online').waitFor()
+  await page.getByText('Available RAM').waitFor()
+  assert(await page.locator('.hero img').evaluate(img => img.complete && img.naturalWidth > 0))
+  await page.getByRole('link', {name: 'Models', exact: true}).click()
+  await page.getByText('No models configured', {exact: false}).waitFor()
+  await page.getByRole('link', {name: 'AI Chat', exact: true}).click()
+  await page.getByRole('button', {name: 'New conversation'}).click()
+  await page.getByRole('textbox', {name: 'Conversation title'}).fill('Dashboard smoke')
+  await page.getByRole('button', {name: 'Save', exact: true}).click()
+  await page.getByRole('button', {name: 'Dashboard smoke'}).waitFor()
+  await page.getByRole('textbox', {name: 'Message', exact: true}).fill('Local persistence test')
+  await page.getByRole('button', {name: 'Send', exact: true}).click()
+  await page.getByRole('alert').waitFor()
+  await page.getByText('Local persistence test', {exact: true}).waitFor()
+  await page.reload()
+  await page.getByRole('button', {name: 'Dashboard smoke'}).click()
+  await page.getByText('Local persistence test', {exact: true}).waitFor()
+  const [download] = await Promise.all([
+    page.waitForEvent('download'), page.getByRole('link', {name: 'Export'}).click(),
+  ])
+  assert.match(download.suggestedFilename(), /^[0-9a-f]{32}\.json$/)
+  await page.setViewportSize({width: 390, height: 800})
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+  for (const name of ['Voice', 'Agents', 'Projects', 'Workflows', 'Terminal', 'Memory',
+    'Business', 'Knowledge', 'Research', 'Creative Studio', 'Plugins', 'Hardware', 'Security', 'Settings', 'Updates and recovery']) {
+    await page.getByRole('link', {name, exact: true}).click()
+    await page.getByRole('heading', {name, exact: true, level: 1}).waitFor()
+  }
+  await page.getByRole('link', {name: 'Knowledge', exact: true}).click()
+  await page.getByRole('textbox', {name: 'Document title'}).fill('Smoke reference')
+  await page.getByRole('textbox', {name: 'Document text'}).fill('Local reference includes tide measurements.')
+  await page.getByRole('button', {name: 'Index document'}).click()
+  await page.getByText('Smoke reference', {exact: true}).waitFor()
+  await page.getByRole('link', {name: 'Research', exact: true}).click()
+  await page.getByRole('heading', {name: 'Research', exact: true, level: 1}).waitFor()
+  await page.getByRole('textbox', {name: 'Document query'}).fill('tide')
+  await page.getByRole('button', {name: 'Find citations'}).click()
+  await page.getByText('[1] Smoke reference').waitFor()
+  await page.getByRole('link', {name: 'Creative Studio', exact: true}).click()
+  await page.getByRole('heading', {name: 'Creative Studio', exact: true, level: 1}).waitFor()
+  await page.getByLabel('Media or document').setInputFiles({
+    name: 'fixture.txt', mimeType: 'text/plain', buffer: Buffer.from('Studio smoke extracted this text.'),
+  })
+  await page.getByRole('button', {name: 'Process locally'}).click()
+  await page.getByText('Studio smoke extracted this text.', {exact: true}).waitFor()
+  if (nativeSpeech) {
+    await page.getByRole('link', {name: 'Voice', exact: true}).click()
+    await page.getByRole('textbox', {name: 'Text to synthesize'}).fill('Hello world')
+    await page.getByRole('button', {name: 'Generate audio'}).click()
+    await page.locator('audio').waitFor()
+    await page.getByRole('button', {name: 'Start recording'}).click()
+    const stop = page.getByRole('button', {name: 'Stop and transcribe'})
+    await stop.waitFor()
+    await sleep(3700) // Supply the two-word audio fixture to the microphone path.
+    const [transcribed] = await Promise.all([
+      page.waitForResponse(response => response.url().includes('/api/voice/transcribe?'), {timeout: 7_000}),
+      stop.click(),
+    ])
+    const result = await transcribed.json()
+    assert.match(result.text || '', /hello world/i, JSON.stringify(result))
+    await page.getByRole('status').filter({hasText: /hello world/i}).waitFor()
+    console.log('Voice smoke passed: real en-US provider with virtual microphone input.')
+  }
+  assert.deepEqual(errors, [])
+  console.log('Dashboard smoke passed: real API, portable home, persistence, navigation, export and mobile layout.')
+} finally {
+  await browser?.close()
+  backend?.kill()
+  await exited
+  await rm(home, {recursive: true, force: true, maxRetries: 6, retryDelay: 150})
+}

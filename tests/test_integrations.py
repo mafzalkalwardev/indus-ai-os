@@ -1,0 +1,108 @@
+import base64
+from datetime import UTC, datetime, timedelta
+import json
+
+from fastapi.testclient import TestClient
+import httpx
+
+from indus.config import RuntimeConfig
+from indus.main import create_app
+from indus.memory import MemoryStore
+
+BASE = "/api/projects/local/business"
+
+
+def client_for(home, config=None, transport=None):
+    return TestClient(create_app(home, config, integration_transport=transport), base_url="http://127.0.0.1:8765")
+
+
+def proposal(client, kind, key, account="", **fields):
+    response = client.post(BASE, json={"key": key, "account": account, "operation": {"kind": kind, **fields}})
+    assert response.status_code == 201, response.text
+    return BASE + "/" + response.json()["id"]
+
+
+def test_invoice_is_local_idempotent_and_scoped(tmp_path):
+    client = client_for(tmp_path)
+    fields = {"customer": "Sample customer", "currency": "USD",
+              "items": [{"description": "Consultation", "quantity": 2, "unit_minor": 1800}]}
+    path = proposal(client, "invoice.draft", "draft", **fields)
+    assert proposal(client, "invoice.draft", "draft", **fields) == path
+    assert client.post(path + "/execute").status_code == 409
+    assert client.post(path.replace("/local/", "/unrelated/") + "/approve").status_code == 404
+    assert client.post(path + "/approve").status_code == 200
+    result = client.post(path + "/execute").json()
+    assert result["result"]["total_minor"] == 3600
+    assert result["result"]["status"] == "draft"
+    assert client_for(tmp_path).post(path + "/execute").json() == result
+    assert client.get(BASE + "/report").json() == [{"kind": "invoice.draft", "status": "completed", "count": 1}]
+
+
+def test_all_external_adapters_use_fixture_and_require_permission(tmp_path, monkeypatch):
+    routes = {
+        "gmail": ("gmail", ""), "calendar": ("google-calendar", "primary"),
+        "social": ("mastodon", "https://mastodon.example"), "crm": ("hubspot", ""),
+        "repo": ("github", "owner/private-test"),
+    }
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    db = config_dir / "integration-policy.json"
+    db.write_text(json.dumps({
+        name: {"kind": kind, "target": target, "projects": ["local"],
+               "credential_env": "INDUS_INTEGRATION_TEST"}
+        for name, (kind, target) in routes.items()
+    }))
+    monkeypatch.setenv("INDUS_INTEGRATION_TEST", "fixture-value")
+    calls = []
+
+    def record(request):
+        assert request.headers["Authorization"] == "Bearer fixture-value"
+        calls.append((request.url, json.loads(request.content), request.headers))
+        return httpx.Response(200, json={"id": f"fixture-{len(calls)}", "private": "discarded field"})
+
+    transport = httpx.MockTransport(record)
+    disabled = client_for(tmp_path, transport=transport)
+    choice = {"recipient": "fixture@example.invalid", "subject": "Sample", "text": "Fixture content"}
+    path = proposal(disabled, "email.send", "mail", "gmail", **choice)
+    assert disabled.post(path + "/approve").status_code == 200
+    assert disabled.post(path + "/execute").status_code == 403
+    assert not calls
+    config = RuntimeConfig(network_tools_enabled=True, external_publish_enabled=True)
+    client = client_for(tmp_path, config, transport)
+    first = client.post(path + "/execute").json()
+    assert first["result"] == {"provider_id": "fixture-1"}
+    assert client.post(path + "/execute").json() == first
+    assert len(calls) == 1
+    assert b"To: fixture@example.invalid" in base64.urlsafe_b64decode(calls[0][1]["raw"])
+    when = datetime.now(UTC) + timedelta(minutes=45)
+    records = [
+        ("calendar.create", "calendar", {"title": "Test", "start": when.isoformat(),
+                                         "end": (when + timedelta(minutes=30)).isoformat()}),
+        ("social.publish", "social", {"text": "Fixture", "scheduled_at": when.isoformat(),
+                                      "in_reply_to_id": "103254193998341330"}),
+        ("crm.create_contact", "crm", {"email": "fixture@example.invalid", "first_name": "Example"}),
+        ("projects.create_issue", "repo", {"title": "Fixture issue"}),
+    ]
+    for kind, account, fields in records:
+        path = proposal(client, kind, account, account, **fields)
+        assert client.post(path + "/approve").status_code == 200
+        response = client.post(path + "/execute")
+        assert response.json()["status"] == "completed", response.text
+    assert [call[0].host for call in calls] == [
+        "gmail.googleapis.com", "www.googleapis.com", "mastodon.example", "api.hubapi.com", "api.github.com",
+    ]
+    assert calls[2][1]["scheduled_at"] == when.isoformat()
+    assert calls[2][1]["in_reply_to_id"] == "103254193998341330"
+    assert calls[2][2]["Idempotency-Key"] and calls[2][1]["visibility"] == "private"
+
+
+def test_interrupted_send_is_uncertain_and_never_replayed(tmp_path):
+    args = {"recipient": "fixture@example.invalid", "subject": "Example", "text": "Fixture"}
+    path = proposal(client_for(tmp_path), "email.send", "one", "gmail", **args)
+    identifier = path.rsplit("/", 1)[-1]
+    store = MemoryStore(tmp_path / "runtime-data" / "memory.sqlite3")
+    with store.connect(write=True) as db:
+        db.execute("UPDATE integrations SET status = 'sending' WHERE id = ?", (identifier,))
+    restarted = client_for(tmp_path)
+    assert restarted.get(BASE).json()[0]["status"] == "uncertain"
+    assert restarted.post(path + "/execute").status_code == 409

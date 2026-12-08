@@ -1,6 +1,82 @@
 # Current state
 
-T01 and T02 are complete on branch `codex/portable-foundation`. T03 implementation and mock verification are checkpointed. The next task is the T03 live-model smoke on a host with sufficient RAM, an approved local GGUF, and a compatible llama.cpp server.
+T01, T02, T04, T05, T06, T10, T11 and T14 are complete on branch `codex/portable-foundation` at the verified scope. T12 is fixture-verified and T13 native media smoke passed. The T15 beta is packaged and verified locally on Windows. Outstanding gates are listed in the acceptance matrix.
+
+## T15 beta archive and recovery
+
+- T14 checkpoint `f6a8dc7` synchronized. Hosted run 47978412435 passed Windows, Ubuntu and dashboard checks.
+- Hosted Linux verified the initial candidate at `68cf73d` in run 47978976426, including packaged launch, shutdown, assets and backup restoration. Startup measured 1019.55 ms. Twenty local health requests measured 0.88 ms median and 1.10 ms p95.
+- The current local candidate is `dist/verified/indus-ai-os-0.1.0rc2-beta.zip` with SHA-256 `98709ce27092927f58f7dbf2af21f26985d9bccadb6da5be180bb673473ec107`. Two builds matched. It includes bounded-memory exports, a Debian application staging helper and Mastodon replies. No archive was published.
+- RC2 Windows AMD64 passed startup, packaged assets, graceful shutdown and offline backup restore. Startup measured 1548.43 ms. Twenty health requests measured 15.63 ms median and 16.25 ms p95.
+- Hosted RC2 run 47979395384 passed Windows and Ubuntu Python and reproduced the Windows ZIP digest. Ubuntu staged startup, shutdown and restore passed.
+- RC3 adds built-in Windows OCR. `dist/verified/indus-ai-os-0.1.0rc3-beta.zip` is 328,573 bytes, SHA-256 `b7cc9f7277898a53a4c0a41302e8841338f83ce1fe7dc4a40b5ec2466e43d4e6`. Local and hosted Ubuntu builds matched. Windows and hosted Ubuntu staged startup, assets, graceful shutdown and restoration passed. See [the overnight report](OVERNIGHT_REPORT.md).
+
+## T14 maintenance
+
+- T13 checkpoint `8bcdca9` synchronized and passed hosted Windows, Ubuntu and dashboard jobs (47978001706).
+- Declarative plugins run through a fixed isolated worker. Staging requires a trusted digest, compatible manifest, passing fixtures and established permissions. Release artifacts are pinned, checked and staged in version directories. Separate launcher selects them explicitly. Existing model artifacts can be verified by digest.
+- Tests rejected unsafe archives, failed Python compilation, modified staged trees and plugin permission changes. Previously selected release and plugin were recoverable. The Windows Edge dashboard smoke passed. Next is a real candidate packaging and launch test.
+
+## T13 creative studio
+
+- T12 checkpoint `3df0174` synchronized. Integration tests used fixtures and executed zero real provider writes.
+- The studio uses installed FFmpeg for PNG thumbnailing, WAV conversion, short MP4 clips and video frames. It extracts UTF-8 and DOCX text locally. Optional OCR, vision and generation interfaces report host availability.
+- Windows native FFmpeg 9.0.2 passed image, audio, video and invalid input tests. Edge passed real local text extraction. Windows OCR recognized an en-US generated PNG through the API using the installed [Windows OCR engine](https://learn.microsoft.com/en-us/uwp/api/windows.media.ocr.ocrengine?view=winrt-26100). Linux FFmpeg/Tesseract and actual vision/generative models remain pending.
+
+## T12 business integrations
+
+- T11 checkpoint `4384f83` synchronized. Hosted run 47976923787 passed Windows, Ubuntu and dashboard checks.
+- Added a durable approval ledger, local invoice drafts and action reports, and Gmail, Google Calendar, Mastodon, HubSpot and GitHub adapters. Two runtime switches, project account scope and explicit approval are needed to dispatch. Interrupted remote actions require owner reconciliation.
+- Fixture tests passed request construction, enforcement, duplicate prevention and interrupted execution recovery. No real external account was used. Live account actions remain separately authorized.
+
+## T11 knowledge and research
+
+- T10 checkpoint `cc8275b` synchronized. GitHub run 47976174396 passed Windows, Ubuntu and dashboard checks.
+- Project selection scopes chat, memory, tasks, tools and knowledge. SQLite FTS5 indexes bounded UTF-8 documents and returns source excerpts, digests and optional URLs. Embeddings are optional through a fixture-tested provider interface.
+- Windows API regression verifies project isolation, source deduplication and restart persistence. Research HTTPS policy, public address resolution, pinned TLS hostname, HTML extraction and redirect denial were tested with a mock transport. Edge smoke verified real local indexing and cited retrieval.
+
+## T10 durable tasks and schedules
+
+- T09 checkpoint `3d987dd` synchronized. GitHub run 47975645996 passed Windows, Ubuntu and dashboard checks.
+- The runtime starts one sequential worker. Three local workflow recipes delegate to hardware, memory and report roles. SQLite persists approvals, idempotency keys, task states, step results, retries, schedules and events. Interrupted claims can resume from the last saved step. Due schedules coalesce missed intervals and only execute while the runtime is running.
+- Tests exercised approval, scoped retrieval, retry exhaustion, restart recovery, scheduled execution and cancellation. The UI exposes Agents and Workflows with state from the live local API.
+
+## T09 scoped local tools
+
+- T08 checkpoint `32aa4d9` synchronized. Hosted Windows, Ubuntu and dashboard checks passed on run 47975116838.
+- Owner policy, one-use proposals, execution audit and emergency stop protect bounded file, fixed-command and approved loopback browser actions. A manual desktop action opens the workspace. General desktop input and full-display screenshots remain pending.
+- `INDUS_TEST_TOOL_BROWSER=1` with `.venv/Scripts/python -m pytest -q tests/test_tools.py` passed all 3 tests. Windows Edge used a temporary loopback site for inspection, link following, screenshot and escaping-redirect rejection. File scope, policy revocation, timeout and cancellation were verified separately.
+
+## T08 voice
+
+- T07 checkpoint `5a67cdb` synchronized and passed GitHub run 47974088631, including Linux staging shell checks.
+- Added replaceable local speech and speaker interfaces, a Windows SAPI speech provider, PCM WAV validation and silence gating, an optional explicit wake word, and persisted transcript history. The browser asks for microphone access only after a user starts recording and can select a device.
+- The live Windows provider synthesized and recognized “Hello world” in en-US. The Edge smoke exercised microphone capture, transcription and synthesis using a synthetic audio device, with no physical microphone capture.
+- The installed provider exposes only en-US on this host. Urdu, Sindhi, Hindi, Linux speech, physical device tests and a speaker identification provider remain pending.
+
+## T07 Debian boot preparation
+
+- T06 checkpoint `4d2657f` synchronized. GitHub run 47973822305 passed the real launcher lifecycle smoke on Windows and Ubuntu, plus the dashboard build.
+- Added file-only Debian 13 XFCE live-build staging and checksum verification, BIOS and UEFI configuration, approved branding, driver inventory, an explicit portable runtime entry, external GPT layout and recovery/install instructions.
+- The Windows staging test passed. Linux shell syntax will be verified in CI. ISO build, VM boot, host driver acceptance, Secure Boot and external physical boot are pending. This host's WSL disk is missing and the external drive is unavailable.
+
+## T06 portable launchers
+
+- T05 checkpoint `c84db67` synchronized. Run 47973447157 passed hosted Windows and Linux Python checks and the Ubuntu dashboard build.
+- Windows and Linux entry points verify the Python 3.12 environment, support portable homes, hold a per-data-directory OS lock and start foreground loopback Uvicorn. Offline prepare and verified backup use the same lock. The lock is released by process exit.
+- `.venv/Scripts/python -m pytest -q tests/test_lifecycle.py` passed on Windows. The test used a changed working directory, a home with spaces, a shared storage alias, real HTTP, graceful shutdown, verified backup and restart persistence. WSL cannot attach its missing Ubuntu VHDX, so Linux execution is delegated to hosted CI.
+
+## T05 dashboard
+
+- T04 checkpoint `fe1a183` verified on GitHub. Hosted run 47972736934 passed Windows and Ubuntu Python checks.
+- `frontend/` and `backend/indus/dashboard.py` add a same-origin dashboard with the approved SVG, real chat, memory, model inventory, host metrics and runtime settings. Future services display pending scope.
+- Windows evidence: `npm run typecheck`, `npm run build` and `npm run smoke` passed with installed Edge. Smoke uses a real API and SQLite under a temporary home, confirms chat persistence when inference is unavailable, and checks export, responsive layout and all navigation destinations. `npm audit` reported zero known findings at the time of the check.
+
+## T04 chat and memory
+
+- `backend/indus/memory.py`, `backend/indus/chat.py` and existing runtime/manager integration add project-scoped SQLite storage, pagination, search, export, model selection and SSE. The database is initialized under configured `data_root`. Failed or cancelled completions may retain the user message and discard unfinished assistant output.
+- `.venv/Scripts/python -m pytest -q`: 39 passed, with one Starlette TestClient deprecation warning. `git diff --check` passed. Tests exercise fixture generation, restart, migrations, scope isolation, export, deletion and host/origin guards.
+- Initial GitHub CI passed on Linux. Windows failed because the live CLI test searched beside the Python interpreter. The test now uses the installation's scripts directory, pending hosted confirmation.
 
 ## T01 portable API foundation
 

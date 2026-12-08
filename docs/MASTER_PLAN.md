@@ -1,4 +1,6 @@
 # Master specification
+
+The portable beta is the current development delivery. Use the [release acceptance matrix](TEST_MATRIX.md) for verified behavior and pending gates. The beta package stays separate from the bootable operating system, model weights and account credentials.
 ## Mission
 One portable, owner-controlled AI ecosystem, running natively from external USB Debian XFCE or as a Windows/Linux portable application. Same models, project data, memory and branding across modes. No mandatory subscription or cloud connection. User controls model choice, instructions, tools and automation permissions; model capability, laws, platform rules and hardware remain constraints.
 ## Functional scope
