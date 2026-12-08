@@ -24,8 +24,8 @@ def install_media(app: FastAPI, studio: MediaStudio):
         return JSONResponse({"detail": str(error)}, status_code=422)
 
     @app.get("/api/media/capabilities")
-    def caps():
-        return studio.capabilities()
+    async def caps():
+        return await studio.capabilities()
 
     @app.post("/api/media/transform/{operation}")
     async def transform(request: Request, operation: Literal["thumbnail", "audio", "clip", "document", "ocr", "describe"],

@@ -3,6 +3,7 @@ import os
 import shutil
 import struct
 import subprocess
+import sys
 import wave
 import zipfile
 import zlib
@@ -80,3 +81,25 @@ def test_live_ffmpeg_thumbnail_audio_video(tmp_path):
     still = post(client, "thumbnail", video.read_bytes(), "video/mp4")
     assert still.status_code == 200, still.text if still.status_code != 200 else ""
     assert still.content.startswith(b"\x89PNG")
+
+
+@pytest.mark.skipif(sys.platform != "win32" or not os.getenv("INDUS_TEST_WINDOWS_OCR"),
+                    reason="Requires opt-in and installed Windows en-US OCR and FFmpeg")
+def test_live_windows_ocr_recognizes_generated_fixture(tmp_path):
+    script = (
+        "Add-Type -AssemblyName System.Drawing; "
+        "$bitmap=[Drawing.Bitmap]::new(640,160); "
+        "$graphics=[Drawing.Graphics]::FromImage($bitmap); "
+        "$font=[Drawing.Font]::new('Arial',36); "
+        "$graphics.Clear([Drawing.Color]::White); "
+        "$graphics.DrawString('Indus portable runtime',$font,[Drawing.Brushes]::Black,10,20); "
+        "$bitmap.Save('fixture.png',[Drawing.Imaging.ImageFormat]::Png); "
+        "$graphics.Dispose(); $bitmap.Dispose(); $font.Dispose()"
+    )
+    subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+                   cwd=tmp_path, check=True, timeout=10)
+    client = client_for(tmp_path)
+    assert client.get("/api/media/capabilities").json()["ocr_language"] == "en-US"
+    result = post(client, "ocr", (tmp_path / "fixture.png").read_bytes(), "image/png")
+    assert result.status_code == 200, result.text
+    assert result.json()["text"] == "Indus portable runtime"

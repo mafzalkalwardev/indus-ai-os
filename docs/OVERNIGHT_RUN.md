@@ -89,3 +89,8 @@
 - RC2 adds bounded-memory conversation export, a Debian mount-aware staging helper and approved Mastodon reply requests. Windows extended regression passed 62 tests with one Linux-only skip. RC2 was rebuilt byte-for-byte and passed packaged Windows launch and restore.
 - Local candidate SHA-256 `98709ce27092927f58f7dbf2af21f26985d9bccadb6da5be180bb673473ec107`. Commit `4bbbff4` synchronized. Run 47979395384 passed the Ubuntu mount fixture, reproduced the ZIP checksum and verified staged launch and restore. Native Win/Ubuntu regression and dashboard checks passed.
 - Final deliverables are the local RC2 archive, checksum and [overnight report](OVERNIGHT_REPORT.md). Next mandatory task is the T03 live smoke on a resource-appropriate authorized host.
+
+## Third beta checkpoint
+
+- After the RC2 report checkpoint, found the installed Windows OCR language en-US. Added the native provider and verified the complete API path with a generated image. No dependency, screenshot of the owner's display or account access was needed.
+- RC3 supersedes the earlier candidate. Windows staged startup, assets, shutdown and backup/restore passed. The two local builds matched at SHA-256 `b7cc9f7277898a53a4c0a41302e8841338f83ce1fe7dc4a40b5ec2466e43d4e6`.

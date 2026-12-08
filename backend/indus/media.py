@@ -1,6 +1,7 @@
 """Bounded local media and document transforms."""
 
 import asyncio
+from base64 import b64encode
 from io import BytesIO
 from pathlib import Path
 import shutil
@@ -36,6 +37,41 @@ OPERATIONS = {
 }
 TEXT = "text/plain"
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+WINDOWS_OCR = r"""
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+[Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType=WindowsRuntime] | Out-Null
+$engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+if ($null -eq $engine) { exit 2 }
+if (-not (Test-Path -LiteralPath 'image.png')) {
+    [IO.File]::WriteAllText('output.txt', $engine.RecognizerLanguage.LanguageTag)
+    exit 0
+}
+[Windows.Storage.StorageFile, Windows.Storage, ContentType=WindowsRuntime] | Out-Null
+[Windows.Storage.Streams.IRandomAccessStreamWithContentType, Windows.Storage.Streams, ContentType=WindowsRuntime] | Out-Null
+[Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics.Imaging, ContentType=WindowsRuntime] | Out-Null
+[Windows.Graphics.Imaging.SoftwareBitmap, Windows.Graphics.Imaging, ContentType=WindowsRuntime] | Out-Null
+[Windows.Media.Ocr.OcrResult, Windows.Foundation, ContentType=WindowsRuntime] | Out-Null
+$script:asTask = [System.WindowsRuntimeSystemExtensions].GetMethods() |
+    Where-Object { $_.Name -eq 'AsTask' -and $_.IsGenericMethodDefinition -and
+        $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' } |
+    Select-Object -First 1
+function Await($operation, $type) {
+    $task = $script:asTask.MakeGenericMethod($type).Invoke($null, @($operation))
+    $task.GetAwaiter().GetResult()
+}
+$path = (Resolve-Path -LiteralPath 'image.png').Path
+$file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($path)) ([Windows.Storage.StorageFile])
+$stream = Await ($file.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])
+try {
+    $decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+    $bitmap = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+    try {
+        $result = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+        [IO.File]::WriteAllText('output.txt', $result.Text)
+    } finally { $bitmap.Dispose() }
+} finally { $stream.Dispose() }
+"""
 
 
 class MediaError(ValueError):
@@ -114,10 +150,23 @@ class MediaStudio:
         self.tesseract = tesseract or shutil.which("tesseract")
         self.vision = vision
         self.generation = generation
+        self.ocr_language = None
+        self.ocr_checked = False
+        self.ocr_probe = asyncio.Lock()
 
-    def capabilities(self):
+    async def capabilities(self):
+        if self.ffmpeg and not self.ocr_checked:
+            async with self.ocr_probe:
+                if not self.ocr_checked:
+                    if sys.platform == "win32":
+                        try:
+                            self.ocr_language = await windows_ocr()
+                        except MediaError:
+                            pass
+                    self.ocr_checked = True
         return {"transforms": list(OPERATIONS) if self.ffmpeg else [], "document_text": True,
-                "ocr": bool(self.tesseract and self.ffmpeg),
+                "ocr": bool((self.tesseract or self.ocr_language) and self.ffmpeg),
+                "ocr_language": self.ocr_language or ("eng" if self.tesseract and self.ffmpeg else None),
                 "vision": self.vision is not None and bool(self.ffmpeg),
                 "generation": self.generation is not None}
 
@@ -148,12 +197,14 @@ class MediaStudio:
             return await asyncio.to_thread(target.read_bytes), output_kind
 
     async def ocr(self, data: bytes, kind: str):
-        if self.tesseract is None:
-            raise MediaError("Tesseract OCR is unavailable")
+        if not (await self.capabilities())["ocr"]:
+            raise MediaError("No local OCR provider is available")
         if kind not in {"image/png", "image/jpeg"}:
             raise MediaError("OCR accepts PNG or JPEG images")
         # Normalize the input through the bounded decoder first.
         png, _ = await self.transform("thumbnail", data, kind)
+        if self.ocr_language:
+            return await windows_ocr(png)
         with TemporaryDirectory(prefix="indus-ocr-") as folder:
             root = Path(folder)
             source = root / "image.png"
@@ -164,3 +215,17 @@ class MediaStudio:
             if not output.is_file() or output.stat().st_size > MAX_DOCUMENT:
                 raise MediaError("OCR output was missing or exceeded its limit")
             return output.read_text(encoding="utf-8")
+
+
+async def windows_ocr(png: bytes | None = None):
+    command = b64encode(WINDOWS_OCR.encode("utf-16-le")).decode("ascii")
+    with TemporaryDirectory(prefix="indus-windows-ocr-") as folder:
+        root = Path(folder)
+        if png is not None:
+            await asyncio.to_thread((root / "image.png").write_bytes, png)
+        await run_process("powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", command,
+                          cwd=root, timeout=15)
+        output = root / "output.txt"
+        if not output.is_file() or output.stat().st_size > MAX_DOCUMENT:
+            raise MediaError("Windows OCR output is unavailable")
+        return output.read_text(encoding="utf-8")

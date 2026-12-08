@@ -35,7 +35,7 @@ Run `indus hardware` through the same environment to inspect RAM, storage, CPU a
 
 ## Dashboard
 
-Creative Studio exposes installed media capabilities. FFmpeg on PATH enables image thumbnails, short MP4 clips and PCM WAV export. Document text extraction accepts UTF-8 text, Markdown and DOCX. OCR requires both Tesseract and FFmpeg. Multimodal description and image generation require separately configured providers.
+Creative Studio exposes installed media capabilities. FFmpeg on PATH enables image thumbnails, short MP4 clips and PCM WAV export. Document text extraction accepts UTF-8 text, Markdown and DOCX. OCR uses installed Windows OCR or Tesseract with FFmpeg. Multimodal description and image generation require separately configured providers.
 
 The Projects screen selects a workspace for conversations, tools, workflow tasks and research. The Knowledge screen indexes pasted UTF-8 text and local text/Markdown files up to 256 KiB. Research builds cited excerpts from indexed sources. Optional URL import requires `network_tools_enabled` and a project-specific `config/research-policy.json` containing `{"approved_origins":{"local":["https://approved.example"]}}`. The importer permits public HTTPS addresses, verifies the approved TLS hostname, disallows redirects and stores retrieved text as untrusted source data.
 

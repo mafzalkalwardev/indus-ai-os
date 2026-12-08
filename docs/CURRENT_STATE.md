@@ -8,7 +8,8 @@ T01, T02, T04, T05, T06, T10, T11 and T14 are complete on branch `codex/portable
 - Hosted Linux verified the initial candidate at `68cf73d` in run 47978976426, including packaged launch, shutdown, assets and backup restoration. Startup measured 1019.55 ms. Twenty local health requests measured 0.88 ms median and 1.10 ms p95.
 - The current local candidate is `dist/verified/indus-ai-os-0.1.0rc2-beta.zip` with SHA-256 `98709ce27092927f58f7dbf2af21f26985d9bccadb6da5be180bb673473ec107`. Two builds matched. It includes bounded-memory exports, a Debian application staging helper and Mastodon replies. No archive was published.
 - RC2 Windows AMD64 passed startup, packaged assets, graceful shutdown and offline backup restore. Startup measured 1548.43 ms. Twenty health requests measured 15.63 ms median and 16.25 ms p95.
-- Extended Windows Python regression passed 62 with 1 Linux-only skip. Edge, frontend build and type checking passed. Pip and npm advisory scans reported zero known findings. Hosted RC2 run 47979395384 passed Windows and Ubuntu Python and reproduced the Windows ZIP digest. Ubuntu staged startup, shutdown and restore passed. See [the overnight report](OVERNIGHT_REPORT.md).
+- Hosted RC2 run 47979395384 passed Windows and Ubuntu Python and reproduced the Windows ZIP digest. Ubuntu staged startup, shutdown and restore passed.
+- RC3 adds built-in Windows OCR. `dist/verified/indus-ai-os-0.1.0rc3-beta.zip` is 328,573 bytes, SHA-256 `b7cc9f7277898a53a4c0a41302e8841338f83ce1fe7dc4a40b5ec2466e43d4e6`. Two local builds matched. Windows staged startup, assets, graceful shutdown and restoration passed. See [the overnight report](OVERNIGHT_REPORT.md).
 
 ## T14 maintenance
 
@@ -20,7 +21,7 @@ T01, T02, T04, T05, T06, T10, T11 and T14 are complete on branch `codex/portable
 
 - T12 checkpoint `3df0174` synchronized. Integration tests used fixtures and executed zero real provider writes.
 - The studio uses installed FFmpeg for PNG thumbnailing, WAV conversion, short MP4 clips and video frames. It extracts UTF-8 and DOCX text locally. Optional OCR, vision and generation interfaces report host availability.
-- Windows native FFmpeg 9.0.2 passed image, audio, video and invalid input tests. Edge passed real local text extraction. OCR engine, actual vision/generative models, Linux FFmpeg smoke and wider format coverage remain pending.
+- Windows native FFmpeg 9.0.2 passed image, audio, video and invalid input tests. Edge passed real local text extraction. Windows OCR recognized an en-US generated PNG through the API using the installed [Windows OCR engine](https://learn.microsoft.com/en-us/uwp/api/windows.media.ocr.ocrengine?view=winrt-26100). Linux FFmpeg/Tesseract and actual vision/generative models remain pending.
 
 ## T12 business integrations
 
