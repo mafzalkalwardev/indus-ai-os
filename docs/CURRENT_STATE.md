@@ -26,3 +26,9 @@ T02 complete. Next is T03 inference and model manager. T01 checkpoint: `1cd7094`
 - A separate Windows process running `indus infer --home <temporary home> --max-tokens 16` from another working directory made the expected HTTP calls and streamed the fixture response. That smoke used a temporary RAM policy and a loopback fixture, with no actual model weights.
 - Real-model smoke is NOT RUN. Verify available RAM with `indus hardware` after the approved backend is running. Follow the README to configure its artifact and run a short completion, then record the actual server version, model, output and hardware before marking T03 complete. T04 is next after that verification.
 - Linux host execution and hosted CI are NOT RUN. This session reached the three-task limit. No background work is configured.
+
+### Windows smoke preflight, December 7, 2026
+
+- `.venv/Scripts/indus hardware` measured 1,485,463,552 bytes available initially and 1,373,016,064 on recheck. The 2 GiB host reserve left zero inference budget in both runs. The smoke needs at least 2.25 GiB plus the model and KV estimate available after backend startup.
+- `Get-Command llama-server` and the repository artifact search found no backend or GGUF. A candidate for the next host is the [1.19 MB stories260K GGUF](https://huggingface.co/ggml-org/tiny-llamas/blob/def3e2dd70df35ecbf6403ea347de4c5977220c1/stories260K.gguf) paired with an [official Windows x64 CPU build](https://github.com/ggml-org/llama.cpp/releases/). No downloads or inference were performed because the RAM check failed.
+- `.venv/Scripts/python -m pytest -q`: 35 passed. Next: rerun the preflight on a host that meets the RAM requirement, then perform the live smoke and proceed to T04.
