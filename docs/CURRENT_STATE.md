@@ -8,7 +8,7 @@ T01, T02, T04, T05, T06, T10, T11 and T14 are complete on branch `codex/portable
 - Hosted Linux verified the initial candidate at `68cf73d` in run 47978976426, including packaged launch, shutdown, assets and backup restoration. Startup measured 1019.55 ms. Twenty local health requests measured 0.88 ms median and 1.10 ms p95.
 - The current local candidate is `dist/verified/indus-ai-os-0.1.0rc2-beta.zip` with SHA-256 `98709ce27092927f58f7dbf2af21f26985d9bccadb6da5be180bb673473ec107`. Two builds matched. It includes bounded-memory exports, a Debian application staging helper and Mastodon replies. No archive was published.
 - RC2 Windows AMD64 passed startup, packaged assets, graceful shutdown and offline backup restore. Startup measured 1548.43 ms. Twenty health requests measured 15.63 ms median and 16.25 ms p95.
-- Extended Windows Python regression passed 62 with 1 Linux-only skip. Edge, frontend build and type checking passed. Pip and npm advisory scans reported zero known findings. RC2 hosted verification is pending.
+- Extended Windows Python regression passed 62 with 1 Linux-only skip. Edge, frontend build and type checking passed. Pip and npm advisory scans reported zero known findings. Hosted RC2 run 47979395384 passed Windows and Ubuntu Python and reproduced the Windows ZIP digest. Ubuntu staged startup, shutdown and restore passed. See [the overnight report](OVERNIGHT_REPORT.md).
 
 ## T14 maintenance
 

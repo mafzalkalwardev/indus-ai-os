@@ -2,7 +2,7 @@
 | Gate | Evidence at the beta checkpoint |
 | --- | --- |
 | Windows packaged launch and dashboard assets | Pass on local Windows 11 AMD64 with Python 3.12.10. `python scripts/verify_release.py dist/verified/indus-ai-os-0.1.0rc2-beta.zip`. |
-| Linux launcher and hardware probes | Pass on hosted Ubuntu, including the relocated-home and shutdown integration tests. Packaged release run is recorded separately after CI. |
+| Linux launcher and hardware probes | Pass on hosted Ubuntu, including relocated home, shutdown and RC2 package startup/restore. Run 47979395384 reproduced the Windows archive digest. |
 | Portable directory and single writer | Pass on local Windows and hosted Ubuntu for paths containing spaces and separate homes sharing a storage root. Physical drive-letter relocation remains untested. |
 | Chat, fallback, low RAM, model selection and restart | Pass with model fixtures and real SQLite. Live-model output remains pending a compatible server, approved GGUF and sufficient RAM. |
 | Scheduler resume, idempotency and approval | Pass on native and hosted Python suites. Only local workflows execute. |
@@ -12,9 +12,9 @@
 | Creative processing | Windows FFmpeg 9.0.2 image, audio and video fixtures passed. Local TXT/DOCX extraction passed. OCR, real vision and generative models are unverified. |
 | Integration providers | Gmail, Calendar, Mastodon, HubSpot and GitHub used transport fixtures. No live business actions. |
 | Plugin validation and release rollback | Pass for declarative plugin operations, altered archive rejection, capability escalation denial and rollback. |
-| Shutdown, backup and restore | Pass for the packaged Windows beta. SQLite snapshot integrity verified and restored data served by a restarted process. |
+| Shutdown, backup and restore | Pass for the packaged Windows and Ubuntu beta. SQLite snapshot integrity verified and restored data served by a restarted process. |
 | UI keyboard and responsive smoke | Pass in Windows Edge for the skip link, navigation, conversation flows, citation retrieval, studio text extraction and a 390 px viewport. Full accessibility audit and other browsers remain pending. |
-| Release package and checksums | Windows rebuild was byte-identical within the same environment. ZIP SHA-256, manifest hashes, packaged startup and dashboard assets passed. |
+| Release package and checksums | Windows and hosted Ubuntu produced the same RC2 ZIP SHA-256. Manifest hashes, packaged startup and dashboard assets passed. |
 | Physical boot, Secure Boot and external storage | Not run. Build a Debian image in an authorized isolated environment, then run VM and physical checks separately. No host disks or bootloaders were modified. |
 | Authenticated owner UI and encrypted vault | Pending. Runtime is loopback-only with OS-user-local trust. |
 

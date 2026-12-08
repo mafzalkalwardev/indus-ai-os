@@ -87,4 +87,5 @@
 
 - `68cf73d` synchronized and hosted run 47978976426 verified RC1 launch, assets, shutdown and restore on Ubuntu. Provider fixtures passed, and Linux FFmpeg was absent in the runner.
 - RC2 adds bounded-memory conversation export, a Debian mount-aware staging helper and approved Mastodon reply requests. Windows extended regression passed 62 tests with one Linux-only skip. RC2 was rebuilt byte-for-byte and passed packaged Windows launch and restore.
-- Local candidate SHA-256 `98709ce27092927f58f7dbf2af21f26985d9bccadb6da5be180bb673473ec107`. Await this commit's Ubuntu package and mount-helper evidence before ending the packaging checkpoint.
+- Local candidate SHA-256 `98709ce27092927f58f7dbf2af21f26985d9bccadb6da5be180bb673473ec107`. Commit `4bbbff4` synchronized. Run 47979395384 passed the Ubuntu mount fixture, reproduced the ZIP checksum and verified staged launch and restore. Native Win/Ubuntu regression and dashboard checks passed.
+- Final deliverables are the local RC2 archive, checksum and [overnight report](OVERNIGHT_REPORT.md). Next mandatory task is the T03 live smoke on a resource-appropriate authorized host.
