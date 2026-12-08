@@ -29,6 +29,7 @@ COMMANDS = {
     "terminal.lines": "import sys; print(sum(1 for _ in sys.stdin.buffer))",
 }
 RESOURCE_PROBE = (
+    "import sys; sys.path.insert(0, sys.argv[1]); "
     "from dataclasses import asdict; from pathlib import Path; "
     "import json; from indus.hardware import probe; print(json.dumps(asdict(probe(Path.cwd()))))"
 )
@@ -106,7 +107,7 @@ def write_file(path: Path, content: str):
 
 async def run_python(options: tuple[str, ...], payload: bytes, root: Path, description: str):
     process = await asyncio.create_subprocess_exec(
-        sys.executable, "-I", *options,
+        sys.executable, "-I", "-B", *options,
         cwd=root, env=child_environment(), stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.DEVNULL,
     )
@@ -229,7 +230,8 @@ async def extract_document(request: ToolInput, root: Path):
 
 
 async def system_resources(_request: ToolInput, data: Path):
-    output = await run_python(("-c", RESOURCE_PROBE), b"", data, "The resource probe")
+    source = str(Path(__file__).resolve().parents[1])
+    output = await run_python(("-c", RESOURCE_PROBE, source), b"", data, "The resource probe")
     return {"hardware": json.loads(output)}
 
 

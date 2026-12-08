@@ -2,7 +2,7 @@
 
 Order 005 continues on `codex/order-005-intelligence`. Managed conversational inference has fixture evidence and live Qwen remains RAM-gated. RC3 and Order 004 measurements below are historical. See [Order 005](DEVELOPMENT_ORDER_005_REPORT.md) and [current acceptance](ACCEPTANCE_MATRIX.md).
 
-RC5 is the current packaged development candidate. Subsequent changes add registered tool providers, approval previews, document extraction, hardware diagnostics, session-bound tool approvals, and runtime vault lock. The live model and general sandboxed code execution remain pending. Next is approved-tool history in the dashboard.
+RC6 is the current packaged development candidate. It includes registered tool providers, approval previews, document extraction, hardware diagnostics, session-bound tool approvals, the runtime vault lock, and recent project tool outcomes in Terminal. Live Qwen remains RAM-gated. Next independent work is the portable Debian build workflow and its acceptance gates.
 
 Order 004 completed T03 live technical verification with Stories260K and the pinned llama.cpp CPU backend. The successful post-start budget was 271,753,216 bytes with the unchanged 2 GiB reserve. Real dashboard API conversation persistence passed. Next is Qwen conversational verification on a host that meets its separate RAM estimate. See [Order 004](DEVELOPMENT_ORDER_004_REPORT.md).
 

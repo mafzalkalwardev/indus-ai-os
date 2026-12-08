@@ -84,6 +84,9 @@ def verify(archive: Path, expected: str):
         (home / "config").mkdir()
         config = home / "config" / "runtime-defaults.json"
         config.write_text(json.dumps({"port": port}), encoding="utf-8")
+        (config.parent / "tool-policy.json").write_text(json.dumps({
+            "enabled": True, "projects": {"local": ["files.write", "diagnostics.resources"]},
+        }), encoding="utf-8")
         invoke(home, "stage", "release", str(archive), "--sha256", expected)
         invoke(home, "activate", "release", expected)
         with launched(home, port) as startup_ms:
@@ -97,6 +100,19 @@ def verify(archive: Path, expected: str):
                 request(port, "/health")
                 samples.append((time.perf_counter() - before) * 1000)
             hardware = json.loads(request(port, "/api/hardware"))["profile"]
+            tools = "/api/tools/local"
+            proposed = json.loads(request(port, tools + "/propose", "POST", {
+                "action": "files.write", "path": "release-fixture.txt", "content": "Disposable release fixture",
+            }))
+            if proposed["preview"]["path"] != "release-fixture.txt":
+                raise RuntimeError("Packaged tool preview did not match")
+            request(port, tools + "/execute", "POST", {"token": proposed["token"]})
+            probe = json.loads(request(port, tools + "/propose", "POST", {"action": "diagnostics.resources"}))
+            diagnosis = json.loads(request(port, tools + "/execute", "POST", {"token": probe["token"]}))
+            events = json.loads(request(port, tools + "/history"))["events"]
+            completed = {event["action"] for event in events if event["result"] == "succeeded"}
+            if diagnosis["hardware"]["os"] != hardware["os"] or completed != {"files.write", "diagnostics.resources"}:
+                raise RuntimeError("Packaged tool results were not recorded")
             base = "/api/projects/local/conversations"
             item = json.loads(request(port, base, "POST", {"title": "Release restore fixture"}))
         backup = home / "backup.sqlite3"
@@ -115,7 +131,7 @@ def verify(archive: Path, expected: str):
             "sha256": expected, "platform": hardware["os"], "architecture": hardware["arch"],
             "startup_ms": round(startup_ms, 2), "health_median_ms": round(statistics.median(samples), 2),
             "health_p95_ms": round(sorted(samples)[18], 2), "requests": len(samples),
-            "assets": "passed", "shutdown": "passed", "backup_restore": "passed",
+            "assets": "passed", "shutdown": "passed", "backup_restore": "passed", "tool_history": "passed",
         }
 
 

@@ -59,3 +59,12 @@
 - `.venv/Scripts/python -m pytest -q tests/test_owner_access.py tests/test_integrations.py tests/test_tools.py` passed 10 tests with 1 optional browser skip. An encrypted disposable vault and a mock provider proved locking before dispatch prevented outbound work. Browser-origin enforcement, token invalidation and policy checks were tested at the API. No real credentials or providers were used.
 - The full Windows suite with `INDUS_TEST_TOOL_BROWSER=1` passed 80 tests with 4 skips. Dashboard type check, production build and Windows Edge smoke passed.
 - Unlock remains a terminal-start operation. Requests already sent can finish. The lock does not guarantee process-memory zeroization. Next is auditable tool history in the dashboard, followed by portable Debian acceptance.
+- Checkpoint `8515545` passed hosted Windows, Ubuntu and dashboard run 48073182453.
+
+## Tool history and RC6
+
+- Terminal shows the latest tool audit entries for the selected project. The API bounds reads to the latest 256 KiB and returns up to 50 validated entries. Paths, URLs, payloads, output and tokens stay outside the history response, and incomplete entries are ignored.
+- The Windows suite with `INDUS_TEST_TOOL_BROWSER=1` passed 81 tests with 4 skips. `pip check`, `npm run typecheck` and `npm run build` passed. Authenticated Edge smoke passed, including real file approval, recorded execution and vault status.
+- The first staged RC6 run surfaced Python bytecode writes from the diagnostics child during verification. Using the staged source with bytecode writes disabled preserved the exact staged inventory on restart. The rebuilt archive passed the full Windows staged verifier.
+- Two builds of `dist/order-005/verified/indus-ai-os-0.1.0rc6-beta.zip` matched at SHA-256 `c6392511338e253a1e33bbbb876d124e2ee1d13bb3854d502c5739aadf9db0d1` (363,888 bytes). Windows staged startup took 1,570.34 ms. Twenty health requests measured 15.65 ms median and 23.86 ms p95. Dashboard assets, tool history, shutdown and SQLite backup restoration passed.
+- The latest measured RAM was 2,167,357,440 bytes available, leaving a 19,873,792-byte inference budget. Free project storage was 33,505,460,224 bytes. No Qwen download or live conversation, planning or coding was attempted. The next independent milestone is the reproducible portable Debian build workflow. Physical boot and production acceptance remain open.

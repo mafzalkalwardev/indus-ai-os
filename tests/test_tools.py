@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from indus.main import create_app
-from indus.tool_broker import ACTIONS, ToolBroker
+from indus.tool_broker import ACTIONS, AUDIT_WINDOW, ToolBroker
 from indus.tool_providers import COMMANDS, ToolDenied, ToolInput
 
 BASE = "/api/tools/local"
@@ -140,6 +140,37 @@ def test_provider_previews_and_scoped_document(tmp_path, monkeypatch):
     assert opened == [workspace]
     audit = (tmp_path / "runtime-data" / "tool-audit.jsonl").read_text()
     assert "Private document fixture" not in audit and "fixture.docx" not in audit
+
+
+def test_tool_history_is_bounded_and_project_scoped(tmp_path):
+    client = TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765")
+    endpoint = BASE + "/history"
+    assert client.get(endpoint).json() == {"events": []}
+    assert client.get(endpoint, params={"limit": 51}).status_code == 422
+    owner_policy(tmp_path)
+    audit = tmp_path / "runtime-data" / "tool-audit.jsonl"
+    # Simulate an old event outside the read window and an interrupted line.
+    first = {"at": "2026-12-08T12:00:00Z", "project": "local", "action": "files.list", "result": "denied"}
+    audit.write_bytes(json.dumps(first).encode() + b"\n" + b"x" * AUDIT_WINDOW + b"\n")
+    assert client.post("/api/tools/other/propose", json={"action": "files.write"}).status_code == 403
+    proposal = client.post(BASE + "/propose", json={
+        "action": "files.write", "path": "private-filename.txt", "content": "Private history test",
+    }).json()
+    assert client.post(BASE + "/execute", json={"token": proposal["token"]}).status_code == 200
+    with audit.open("ab") as stream:
+        stream.write(b'{"at": "truncated"')
+    response = client.get(endpoint, params={"limit": 2})
+    assert response.status_code == 200
+    assert [(event["action"], event["result"]) for event in response.json()["events"]] == [
+        ("files.write", "succeeded"), ("files.write", "started"),
+    ]
+    assert set(response.json()["events"][0]) == {"at", "action", "result"}
+    assert "truncated" not in response.text and "private-filename" not in response.text
+    assert "Private history" not in response.text and proposal["token"] not in response.text
+    assert [event["result"] for event in client.get(endpoint).json()["events"]] == [
+        "succeeded", "started", "proposed",
+    ]
+    assert [event["result"] for event in client.get("/api/tools/other/history").json()["events"]] == ["denied"]
 
 
 @contextmanager

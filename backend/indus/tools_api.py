@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Path as PathParam, Request
+from fastapi import FastAPI, HTTPException, Path as PathParam, Query, Request
 from pydantic import BaseModel, Field
 
 from indus.owner_access import OwnerAccess
@@ -33,6 +33,14 @@ def install_tools(app: FastAPI, home: Path, data: Path, owner: OwnerAccess):
             return {"actions": broker.permitted(project), "stopped": broker.stopped}
         except ToolDenied as error:
             raise HTTPException(403, str(error)) from None
+
+    @app.get("/api/tools/{project}/history")
+    async def history(project: Project, request: Request, limit: Annotated[int, Query(ge=1, le=50)] = 25):
+        approval_session(request)
+        try:
+            return {"events": broker.history(project, limit)}
+        except (ToolDenied, OSError):
+            raise HTTPException(503, "Tool history is unavailable") from None
 
     @app.post("/api/tools/{project}/propose")
     async def propose(project: Project, data: ToolInput, request: Request):

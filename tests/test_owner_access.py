@@ -80,6 +80,8 @@ def test_tool_approval_is_bound_to_session_and_can_be_discarded(tmp_path, monkey
         first_session = sign_in()
         first = propose(first_session)
         active_session = sign_in()
+        assert client.get(path + "/history", headers=first_session).status_code == 401
+        assert client.get(path + "/history", headers=active_session).status_code == 200
         assert client.post(path + "/execute", json=first, headers=first_session).status_code == 401
         assert client.post(path + "/execute", json=first, headers=active_session).status_code == 403
         blocked = client.post(path + "/propose", json={"action": "files.list"},

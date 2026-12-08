@@ -26,6 +26,9 @@ try {
   await mkdir(config)
   await writeFile(join(config, 'runtime-defaults.json'), JSON.stringify({port}))
   if (authSmoke) {
+    await writeFile(join(config, 'tool-policy.json'), JSON.stringify({
+      enabled: true, projects: {local: ['files.write']},
+    }))
     const prepared = spawnSync(python, ['-c',
       'from pathlib import Path; import sys; from unittest.mock import patch; from indus.owner_access import configure_owner; p=sys.stdin.read(); pctx=patch("getpass.getpass", return_value=p); pctx.start(); configure_owner(Path(sys.argv[1])/"runtime-data")',
       home], {input: fixturePassword, encoding: 'utf-8'})
@@ -137,6 +140,17 @@ try {
   await page.getByRole('button', {name: 'Process locally'}).click()
   await page.getByText('Studio smoke extracted this text.', {exact: true}).waitFor()
   if (authSmoke) {
+    await page.getByRole('link', {name: 'Security', exact: true}).click()
+    await page.getByRole('heading', {name: 'Credential vault', exact: true}).waitFor()
+    await page.getByText('No vault configured', {exact: true}).waitFor()
+    await page.getByRole('link', {name: 'Terminal', exact: true}).click()
+    await page.getByLabel('Operation').selectOption('files.write')
+    await page.getByLabel('Workspace path').fill('tool-smoke.txt')
+    await page.getByLabel('File content').fill('Temporary fixture')
+    await page.getByRole('button', {name: 'Review operation'}).click()
+    await page.getByText('Create or replace a UTF-8 workspace file.', {exact: true}).waitFor()
+    await page.getByRole('button', {name: 'Approve and run'}).click()
+    await page.getByRole('cell', {name: 'succeeded', exact: true}).waitFor()
     await page.getByRole('link', {name: 'Goals', exact: true}).click()
     await page.getByRole('heading', {name: 'Goals', exact: true}).waitFor()
     await page.getByLabel('Objective').fill('Record host evidence')

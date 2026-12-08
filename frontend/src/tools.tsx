@@ -10,6 +10,7 @@ const labels: Record<string, string> = {
 }
 
 type Status = {actions: string[]; stopped: boolean}
+type AuditEvent = {at: string; action: string; result: string}
 type Proposal = {
   token: string; expires_in_seconds: number
   preview: {description: string; path?: string; url?: string; link?: string; content_bytes?: number}
@@ -26,6 +27,8 @@ export function Tools({project}: {project: string}) {
   const [result, setResult] = useState<Record<string, unknown>>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [history, setHistory] = useState<AuditEvent[]>()
+  const [historyError, setHistoryError] = useState('')
   const browser = action.startsWith('browser.')
   const needsTarget = !['desktop.open_workspace', 'diagnostics.resources'].includes(action)
 
@@ -35,8 +38,18 @@ export function Tools({project}: {project: string}) {
     setAction(previous => current.actions.includes(previous) ? previous : current.actions[0] ?? '')
   }
 
+  async function refreshHistory() {
+    try {
+      setHistory((await api<{events: AuditEvent[]}>(endpoint + '/history')).events)
+      setHistoryError('')
+    } catch {
+      setHistoryError('Tool history is unavailable.')
+    }
+  }
+
   useEffect(() => {
     refresh().catch(error => setError(error.message))
+    void refreshHistory()
   }, [])
 
   async function run(operation: () => Promise<void>) {
@@ -44,7 +57,10 @@ export function Tools({project}: {project: string}) {
     setError('')
     try { await operation() } catch (error) {
       setError(error instanceof Error ? error.message : 'Tool request failed')
-    } finally { setBusy(false) }
+    } finally {
+      await refreshHistory()
+      setBusy(false)
+    }
   }
 
   return <section className="panel composer">
@@ -107,5 +123,17 @@ export function Tools({project}: {project: string}) {
     {result && (typeof result.png === 'string'
       ? <img className="tool-capture" src={'data:image/png;base64,' + result.png} alt="Captured local page" />
       : <pre className="tool-output">{String(result.stdout ?? result.text ?? JSON.stringify(result, null, 2))}</pre>)}
+    <section aria-labelledby="tool-history-heading">
+      <h2 id="tool-history-heading">Tool history</h2>
+      {historyError ? <p role="alert">{historyError}</p> : !history ? <p role="status">Reading tool history…</p> :
+        history.length === 0 ? <p>No tool events for this project.</p> :
+          <div className="table-scroll"><table>
+            <thead><tr><th>Time</th><th>Operation</th><th>Outcome</th></tr></thead>
+            <tbody>{history.map((event, index) => <tr key={event.at + '-' + index}>
+              <td><time dateTime={event.at}>{new Date(event.at).toLocaleString()}</time></td>
+              <td>{labels[event.action] ?? event.action}</td><td>{event.result}</td>
+            </tr>)}</tbody>
+          </table></div>}
+    </section>
   </section>
 }

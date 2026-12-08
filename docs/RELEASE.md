@@ -11,6 +11,6 @@ The beta archive contains application source, Windows and Linux launchers, produ
 
 ## Rebuild and verify from source
 
-In the repository use Python 3.12, Node 24 and `npm ci`. Run `npm run typecheck` and `npm run build` in `frontend/`. Install the pinned developer Python requirements and run `python -m pytest`. Use `python scripts/package_release.py` to generate the archive and SHA-256 sidecar. Run `python scripts/verify_release.py <archive>` with the prepared environment to check package integrity, staged launch, dashboard serving, shutdown and restore under a temporary home. Keep artifacts local until the owner approves publication.
+In the repository use Python 3.12, Node 24 and `npm ci`. Run `npm run typecheck` and `npm run build` in `frontend/`. Install the pinned developer Python requirements and run `python -m pytest`. Use `python scripts/package_release.py` to generate the archive and SHA-256 sidecar. Run `python scripts/verify_release.py <archive>` with the prepared environment to check package integrity, staged launch, dashboard serving, tool approval and history, shutdown and restore under a temporary home. Keep artifacts local until the owner approves publication.
 
 An optional browser smoke uses installed Microsoft Edge or the configured Chromium executable. Native speech, tool browser and FFmpeg tests opt in using the environment flags documented in the repository's test matrix. Real model output, boot media, external business writes and hardware-dependent capabilities require their separate verification procedures.

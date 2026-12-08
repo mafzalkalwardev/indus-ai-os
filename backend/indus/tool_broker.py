@@ -9,6 +9,7 @@ import re
 import secrets
 import stat
 import time
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -17,6 +18,7 @@ from indus.tool_providers import TOOLS, ToolDenied, ToolInput, browser_origin, c
 PROJECT = r"^[A-Za-z0-9_-]{1,80}$"
 ACTIONS = frozenset(TOOLS)
 APPROVAL_SECONDS = 60
+AUDIT_WINDOW = 256 * 1024
 
 
 class Policy(BaseModel):
@@ -32,6 +34,13 @@ class ToolApproval:
     request: ToolInput
     expires: float
     session: bytes | None
+
+
+class AuditEvent(BaseModel):
+    at: datetime
+    project: str
+    action: str
+    result: Literal["denied", "proposed", "started", "succeeded", "failed", "cancelled", "discarded"]
 
 
 def read_policy(home: Path):
@@ -56,13 +65,41 @@ class ToolBroker:
     def log(self, project: str, action: str, result: str):
         record = {"at": datetime.now(UTC).isoformat(), "project": project,
                   "action": action if action in ACTIONS else "unknown", "result": result}
+        with self.audit_path().open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(record, ensure_ascii=True) + "\n")
+
+    def audit_path(self):
         path = checked_path(self.audit.parent, self.audit.name)
         if path.exists():
             info = path.lstat()
             if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
                 raise ToolDenied("Audit log must be a private regular file")
-        with path.open("a", encoding="utf-8") as stream:
-            stream.write(json.dumps(record, ensure_ascii=True) + "\n")
+        return path
+
+    def history(self, project: str, limit: int):
+        try:
+            with self.audit_path().open("rb") as stream:
+                end = stream.seek(0, 2)
+                start = max(0, end - AUDIT_WINDOW)
+                stream.seek(start)
+                tail = stream.read(end - start)
+        except FileNotFoundError:
+            return []
+        # A bounded read can begin in the middle of an event. The final part
+        # can be incomplete after an interrupted append.
+        if start:
+            _, _, tail = tail.partition(b"\n")
+        events = []
+        for line in reversed(tail.split(b"\n")[:-1]):
+            try:
+                event = AuditEvent.model_validate_json(line)
+            except ValueError:
+                continue
+            if event.project == project and (event.action in ACTIONS or event.action == "unknown"):
+                events.append(event.model_dump(exclude={"project"}))
+                if len(events) == limit:
+                    break
+        return events
 
     def permitted(self, project: str):
         policy = read_policy(self.home)

@@ -13,6 +13,6 @@ The [original roadmap](ROADMAP.md) remains the platform milestone record.
 | 6 Memory | Scoped working memory, provenance, expiry and bounded retrieval. |
 | 7 Computer operation | Registered providers and approval previews verified. Native desktop smoke, general desktop interaction and clipboard remain open. |
 | 8 Security | Session-bound tool approvals, server-side discard, browser origin checks and runtime vault locking verified. Broader isolation and production recovery remain open. |
-| 9 Dashboard | Connect controls to verified backend functions and expose actual state. |
+| 9 Dashboard | Terminal previews and audit history plus vault status and lock use real APIs. First-run wizard and broader recovery controls remain open. |
 | 10 Portable Debian | Reproducible isolated build and separate boot acceptance. |
-| 11 Release | Cross-platform verification and a new development beta. |
+| 11 Release | RC6 reproduced locally and passed staged Windows tool, dashboard and restore checks. Production and boot acceptance remain open. |
