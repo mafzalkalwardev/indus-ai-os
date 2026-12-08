@@ -6,6 +6,12 @@ type Goal = {id: string; state: string; revision: number; deadline?: number | nu
   results: Record<string, unknown>; history?: {state: string; detail: string; occurred_at: number}[]}
 
 const activeStates = new Set(['PENDING', 'RUNNING', 'RETRYING'])
+const reportCapabilities = [
+  ['hardware', 'Hardware inventory'],
+  ['memory', 'Conversation inventory'],
+  ['summarize', 'Summarize evidence'],
+  ['review', 'Review evidence structure'],
+] as const
 
 export function Goals({project}: {project: string}) {
   const path = projectUrl(project) + '/goals'
@@ -13,8 +19,10 @@ export function Goals({project}: {project: string}) {
   const [selected, select] = useState<Goal>()
   const [authorized, setAuthorized] = useState(false)
   const [objective, setObjective] = useState('')
-  const [criterion, setCriterion] = useState('')
-  const [capability, setCapability] = useState('hardware')
+  const [criteria, setCriteria] = useState('')
+  const [capabilities, setCapabilities] = useState<string[]>(['hardware'])
+  const [priority, setPriority] = useState(0)
+  const [maxSeconds, setMaxSeconds] = useState(120)
   const [modelPlan, setModelPlan] = useState(false)
   const [busy, setBusy] = useState(false)
   const [edit, setEdit] = useState<{id: string; revision: number; steps: string}>()
@@ -72,21 +80,38 @@ export function Goals({project}: {project: string}) {
       <form className="composer" onSubmit={event => {
         event.preventDefault()
         void act(async () => {
+          const checks = criteria.split('\n').map(text => text.trim()).filter(Boolean)
+          if (!checks.length || checks.length > 12 || checks.some(text => text.length > 240)) {
+            throw new Error('Enter 1 to 12 success criteria of up to 240 characters each')
+          }
+          const reports = capabilities.filter(name => name === 'hardware' || name === 'memory')
+          if (!reports.length) throw new Error('Select at least one inventory capability')
           const created = await api<Goal>(path + (modelPlan ? '/plan' : ''), 'POST', {
-            objective, criteria: [criterion], capabilities: [capability],
-            ...(!modelPlan && {steps: [{id: 'collect', capability}]}),
+            objective, criteria: checks, capabilities, priority, max_seconds: maxSeconds,
+            ...(!modelPlan && {steps: capabilities.map(capability => ({
+              id: capability, capability, depends_on: reports.some(report => report === capability) ? [] : reports,
+            }))}),
           })
           setItems(current => [created, ...current])
           select(await api<Goal>(path + '/' + created.id))
           setObjective('')
-          setCriterion('')
+          setCriteria('')
         })
       }}>
         <label>Objective <input required maxLength={1000} value={objective} onChange={e => setObjective(e.target.value)} /></label>
-        <label>Success criterion <input required maxLength={240} value={criterion} onChange={e => setCriterion(e.target.value)} /></label>
-        <label>Read-only capability <select value={capability} onChange={e => setCapability(e.target.value)}>
-          <option value="hardware">Hardware inventory</option><option value="memory">Conversation inventory</option>
-        </select></label>
+        <label>Success criteria, one per line <textarea required rows={3} maxLength={2891} value={criteria}
+          onChange={e => setCriteria(e.target.value)} /></label>
+        <fieldset><legend>Read-only capabilities</legend>
+          {reportCapabilities.map(([name, label]) => <label key={name}>
+            <input type="checkbox" checked={capabilities.includes(name)} onChange={event =>
+              setCapabilities(current => event.target.checked ? [...current, name] : current.filter(item => item !== name))
+            } />{label}
+          </label>)}
+        </fieldset>
+        <label>Priority <input type="number" min={0} max={10} required value={priority}
+          onChange={event => setPriority(event.target.valueAsNumber)} /></label>
+        <label>Execution time limit (seconds) <input type="number" min={5} max={1200} required value={maxSeconds}
+          onChange={event => setMaxSeconds(event.target.valueAsNumber)} /></label>
         <label><input type="checkbox" checked={modelPlan} onChange={e => setModelPlan(e.target.checked)} />
           Ask the local model to propose the steps</label>
         <div className="actions">

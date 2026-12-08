@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Prepared the RC10 beta with multi-capability goal authoring and checkpoint-preserving recovery.
 - Order 005: Kept the sequential worker slot occupied until a timed-out goal callable exits.
 - Order 005: Added classified goal failures and owner-approved recovery that preserves completed checkpoints.
 - Order 005: Prepared the RC9 beta with live goal progress, timestamped execution history and plan revision.

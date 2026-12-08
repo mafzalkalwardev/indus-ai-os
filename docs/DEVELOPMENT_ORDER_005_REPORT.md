@@ -158,3 +158,9 @@
 
 - A timed-out read-only goal records a failure immediately and retains its execution slot until the underlying callable exits. The scheduler waits on that slot before dispatching another goal or workflow. Late output is discarded. Python threads cannot be forcibly stopped by the deadline, so a callable that never returns can stall this worker. Approved general-purpose process isolation remains separate.
 - `.venv/Scripts/python -m pytest -q tests/test_goals.py tests/test_tasks.py` passed 12 tests. The timeout fixture kept a callable alive after its deadline, checked that another claim could not run, and then verified that recovery used only fresh output.
+
+## Multi-capability authoring and RC10
+
+- Goal authoring accepts multiple read-only capabilities, success criteria, a priority and a time limit. The owner can submit a report DAG or request model planning within the same grants. Authenticated Windows Edge created and edited a two-step dependency graph, approved it and saw both evidence records arrive automatically. Type check and build passed.
+- Two builds of `dist/order-005/verified/indus-ai-os-0.1.0rc10-beta.zip` matched SHA-256 `2faa4de23f655a380340e99f2014be12f310cab41f9edfb450cd1612dce4ed19` (381,152 bytes). The Windows staged verifier passed startup, assets, tool history, shutdown and SQLite restore. The archive remains local.
+- The full local Windows suite passed 95 tests with 6 skips.
