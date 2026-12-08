@@ -90,10 +90,20 @@ try {
   await page.setViewportSize({width: 390, height: 800})
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
   for (const name of ['Voice', 'Agents', 'Projects', 'Workflows', 'Terminal', 'Memory',
-    'Plugins', 'Hardware', 'Security', 'Settings', 'Updates and recovery']) {
+    'Knowledge', 'Research', 'Plugins', 'Hardware', 'Security', 'Settings', 'Updates and recovery']) {
     await page.getByRole('link', {name, exact: true}).click()
     await page.getByRole('heading', {name, exact: true, level: 1}).waitFor()
   }
+  await page.getByRole('link', {name: 'Knowledge', exact: true}).click()
+  await page.getByRole('textbox', {name: 'Document title'}).fill('Smoke reference')
+  await page.getByRole('textbox', {name: 'Document text'}).fill('Local reference includes tide measurements.')
+  await page.getByRole('button', {name: 'Index document'}).click()
+  await page.getByText('Smoke reference', {exact: true}).waitFor()
+  await page.getByRole('link', {name: 'Research', exact: true}).click()
+  await page.getByRole('heading', {name: 'Research', exact: true, level: 1}).waitFor()
+  await page.getByRole('textbox', {name: 'Document query'}).fill('tide')
+  await page.getByRole('button', {name: 'Find citations'}).click()
+  await page.getByText('[1] Smoke reference').waitFor()
   if (nativeSpeech) {
     await page.getByRole('link', {name: 'Voice', exact: true}).click()
     await page.getByRole('textbox', {name: 'Text to synthesize'}).fill('Hello world')

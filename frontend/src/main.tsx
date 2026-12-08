@@ -9,17 +9,17 @@ import {Chat} from './chat'
 import {Voice} from './voice'
 import {Tools} from './tools'
 import {Tasks} from './tasks'
+import {Knowledge, Projects} from './knowledge'
 import './style.css'
 
 const groups = [
   ['Overview', 'AI Chat', 'Voice', 'Agents', 'Projects', 'Workflows', 'Terminal'],
-  ['Memory', 'Models', 'Plugins', 'Hardware'],
+  ['Memory', 'Knowledge', 'Research', 'Models', 'Plugins', 'Hardware'],
   ['Security', 'Settings', 'Updates and recovery'],
 ]
 const route = (title: string) => title.toLowerCase().replaceAll(' ', '-')
 const pages = groups.flat()
 const planned: Record<string, string> = {
-  Projects: 'Conversations are stored in the local project. Project management is pending.',
   Plugins: 'Plugin installation and management are pending.',
   'Updates and recovery': 'Update and restore controls are pending.',
 }
@@ -133,6 +133,14 @@ function Overview() {
 
 function App() {
   const [page, setPage] = useState(() => currentPage())
+  const [project, setProject] = useState(() => {
+    const stored = localStorage.getItem('indus-project') ?? 'local'
+    return /^[A-Za-z0-9_-]{1,80}$/.test(stored) ? stored : 'local'
+  })
+  function selectProject(id: string) {
+    setProject(id)
+    localStorage.setItem('indus-project', id)
+  }
   useEffect(() => {
     const onHash = () => setPage(currentPage())
     window.addEventListener('hashchange', onHash)
@@ -156,14 +164,19 @@ function App() {
       </nav>
     </aside>
     <main id="main-content" tabIndex={-1}>
-      <header className="page-header"><h1>{page}</h1></header>
+      <header className="page-header"><h1>{page}</h1>
+        {['AI Chat', 'Agents', 'Workflows', 'Terminal', 'Memory', 'Knowledge', 'Research'].includes(page) &&
+          <a href="#projects" className="muted">Workspace · {project}</a>}</header>
       {page === 'Overview' && <Overview />}
-      {page === 'AI Chat' && <Chat key="chat" />}
+      {page === 'AI Chat' && <Chat project={project} key={'chat-' + project} />}
+      {page === 'Projects' && <Projects active={project} select={selectProject} />}
       {page === 'Voice' && <Voice />}
-      {page === 'Terminal' && <Tools />}
-      {page === 'Agents' && <Tasks key="agents" workflows={false} />}
-      {page === 'Workflows' && <Tasks key="workflows" workflows />}
-      {page === 'Memory' && <Chat key="memory" memoryOnly />}
+      {page === 'Terminal' && <Tools project={project} key={project} />}
+      {page === 'Agents' && <Tasks project={project} key={'agents-' + project} workflows={false} />}
+      {page === 'Workflows' && <Tasks project={project} key={'workflows-' + project} workflows />}
+      {page === 'Memory' && <Chat project={project} key={'memory-' + project} memoryOnly />}
+      {page === 'Knowledge' && <Knowledge project={project} key={'knowledge-' + project} />}
+      {page === 'Research' && <Knowledge project={project} key={'research-' + project} research />}
       {page === 'Hardware' && <HardwareView />}
       {page === 'Models' && <Models />}
       {page === 'Settings' && <Runtime security={false} />}

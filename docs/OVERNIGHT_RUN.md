@@ -51,3 +51,9 @@
 - T09 checkpoint `3d987dd` synchronized. Hosted Windows, Ubuntu and dashboard build passed.
 - Added a verified in-process sequential worker and persistent workflow approvals, checkpoints, backoff and recurrence. Runtime must be open for schedules to execute. Restart tests exercise recovery and missed-run deduplication.
 - Next is T11 persistent document indexing, provenance and project-scoped retrieval.
+
+## T11 knowledge checkpoint
+
+- T10 checkpoint `cc8275b` synchronized and passed hosted Windows, Ubuntu and dashboard jobs. Issue and milestone closed.
+- Real SQLite FTS5 and Edge indexing/citation smoke passed. Scoped HTTPS fetch and embeddings used fixtures. Additional document formats and live external sources are outside the tested scope.
+- Next is T12 permission-scoped integrations tested without live external writes.

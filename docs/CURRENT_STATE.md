@@ -1,6 +1,12 @@
 # Current state
 
-T01, T02, T04, T05, T06 and T10 are complete on branch `codex/portable-foundation`. T03, T07, T08 and T09 retain verification or implementation gaps. Next independent development is T11 research and knowledge.
+T01, T02, T04, T05, T06, T10 and T11 are complete on branch `codex/portable-foundation` at the tested scope. T03, T07, T08 and T09 retain verification or implementation gaps. Next is T12 business integrations.
+
+## T11 knowledge and research
+
+- T10 checkpoint `cc8275b` synchronized. GitHub run 47976174396 passed Windows, Ubuntu and dashboard checks.
+- Project selection scopes chat, memory, tasks, tools and knowledge. SQLite FTS5 indexes bounded UTF-8 documents and returns source excerpts, digests and optional URLs. Embeddings are optional through a fixture-tested provider interface.
+- Windows API regression verifies project isolation, source deduplication and restart persistence. Research HTTPS policy, public address resolution, pinned TLS hostname, HTML extraction and redirect denial were tested with a mock transport. Edge smoke verified real local indexing and cited retrieval.
 
 ## T10 durable tasks and schedules
 

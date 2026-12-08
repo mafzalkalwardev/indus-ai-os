@@ -1,7 +1,8 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react'
-import {api, completion, conversations, type Conversation, type Message, type Model} from './api'
+import {api, completion, projectUrl, type Conversation, type Message, type Model} from './api'
 
-export function Chat({memoryOnly = false}: {memoryOnly?: boolean}) {
+export function Chat({project, memoryOnly = false}: {project: string; memoryOnly?: boolean}) {
+  const conversations = projectUrl(project) + '/conversations'
   const [items, setItems] = useState<Conversation[]>([])
   const [models, setModels] = useState<Model[]>([])
   const [query, setQuery] = useState('')

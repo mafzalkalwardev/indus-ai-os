@@ -11,7 +11,7 @@ Dependencies are sequential by default; document exceptions.
 - [ ] T08 — Voice: Windows en-US STT/TTS verified with synthetic WAV and browser capture. Local provider quality tests, physical microphones, additional locales and speaker identification remain pending.
 - [ ] T09 — Tool broker: Scoped file and fixed-command tools, browser viewport and loopback navigation, permission checks, audit and emergency stop verified. General desktop control and native file manager smoke remain pending.
 - [x] T10 — Agents and scheduler: Durable local workflow queue, role delegation, approvals, bounded retries, checkpoint/resume, schedules and reports. Restart recovery, cancellation and duplicate prevention passed.
-- [ ] T11 — Knowledge and research: Document indexing, retrieval provenance, web research adapter, project isolation. Acceptance: Source citations and cross-project isolation tests.
+- [x] T11 — Knowledge and research: Document indexing, cited retrieval and project isolation verified. Optional HTTPS import and embedding adapters are fixture-tested.
 - [ ] T12 — Business integrations: Authorized social publishing/comments, email, project APIs, invoices and analytics. Acceptance: Mock integration and idempotency tests; live actions separately authorized.
 - [ ] T13 — Vision and creative: Opt-in screenshot/OCR, multimodal adapter, FFmpeg, document and optional image tools. Acceptance: Fixture tests and hardware capability checks.
 - [ ] T14 — Self-extension: Plugin manifests, isolated build/test, staged activation, rollback, immutable recovery. Acceptance: Failed update rollback and permission escalation rejection tests.

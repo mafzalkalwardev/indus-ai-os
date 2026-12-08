@@ -77,6 +77,9 @@ input, textarea, select { max-width: 100%; }
 .voice-layout audio { max-width: 100%; }
 .tool-capture { max-width: 100%; height: auto; }
 .tool-output { white-space: pre-wrap; overflow-wrap: anywhere; font-family: "JetBrains Mono", Consolas, monospace; }
+.workspace-list { padding: 0; list-style: none; }
+.workspace-list li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  border-bottom: 1px solid var(--line); padding: 10px 0; overflow-wrap: anywhere; }
 .error { color: #ffc1b7; background: #471f24; border-radius: 7px; padding: .7rem; }
 .table-scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }

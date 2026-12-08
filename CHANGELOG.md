@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- T11: Added project selection, FTS5 document indexing, cited research and opt-in HTTPS source import.
 - T10: Added approved local workflows, a persistent sequential task queue, schedules, checkpoints and retry recovery.
 - T09: Added project-scoped local file, terminal and browser tools with explicit approvals and audit.
 - T08: Added opt-in speech capture, Windows local STT/TTS, silence and wake-word checks, and transcript history.

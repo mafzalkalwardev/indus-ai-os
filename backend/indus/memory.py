@@ -55,6 +55,21 @@ MIGRATIONS = (
         )""",
         "CREATE INDEX schedules_due ON schedules(enabled, next_at)",
     ),
+    (
+        """CREATE TABLE knowledge (
+            id TEXT PRIMARY KEY, project TEXT NOT NULL, title TEXT NOT NULL, uri TEXT, filename TEXT,
+            body TEXT NOT NULL, sha256 TEXT NOT NULL, provenance TEXT NOT NULL,
+            embedding_id TEXT, vector TEXT,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+            UNIQUE(project, sha256, title, provenance)
+        )""",
+        "CREATE INDEX knowledge_project ON knowledge(project)",
+        "CREATE VIRTUAL TABLE knowledge_fts USING fts5(title, body, tokenize = 'unicode61')",
+        """CREATE TABLE projects (
+            id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT ''
+        )""",
+        "INSERT INTO projects (id, name) VALUES ('local', 'Local workspace')",
+    ),
 )
 
 

@@ -1,14 +1,14 @@
 import {useEffect, useState} from 'react'
-import {api} from './api'
+import {api, projectUrl} from './api'
 
 type Recipe = {id: string; steps: string[]}
 type Job = {id: string; recipe: string; status: string; results: Record<string, unknown>;
   events?: {event: string; detail: string; at: string}[]}
 type Schedule = {id: string; recipe: string; next_at: number; enabled: number}
-const local = '/api/projects/local'
 const label = (id: string) => id.replace('-', ' ')
 
-export function Tasks({workflows}: {workflows: boolean}) {
+export function Tasks({project, workflows}: {project: string; workflows: boolean}) {
+  const local = projectUrl(project)
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [jobs, setJobs] = useState<Job[]>([])
   const [schedules, setSchedules] = useState<Schedule[]>([])

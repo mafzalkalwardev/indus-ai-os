@@ -1,7 +1,7 @@
 export type Conversation = {id: string; title: string; model: string | null; created_at: string}
 export type Message = {id: number; role: 'user' | 'assistant'; content: string}
 export type Model = {id: string; context_tokens: number; estimated_ram: number | null}
-export const conversations = '/api/projects/local/conversations'
+export const projectUrl = (project: string) => '/api/projects/' + encodeURIComponent(project)
 
 export async function check(response: Response) {
   if (response.ok) return

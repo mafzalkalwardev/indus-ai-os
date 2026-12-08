@@ -1,7 +1,6 @@
 import {useEffect, useState} from 'react'
 import {api} from './api'
 
-const endpoint = '/api/tools/local'
 const labels: Record<string, string> = {
   'files.list': 'List workspace files', 'files.read': 'Read workspace text', 'files.write': 'Write workspace text',
   'terminal.sha256': 'Calculate SHA-256', 'terminal.lines': 'Count lines',
@@ -12,7 +11,8 @@ const labels: Record<string, string> = {
 type Status = {actions: string[]; stopped: boolean}
 type Proposal = {token: string; expires_in_seconds: number}
 
-export function Tools() {
+export function Tools({project}: {project: string}) {
+  const endpoint = '/api/tools/' + encodeURIComponent(project)
   const [status, setStatus] = useState<Status>()
   const [action, setAction] = useState('')
   const [target, setTarget] = useState('')

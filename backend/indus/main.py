@@ -19,6 +19,8 @@ from indus.dashboard import install_dashboard
 from indus.hardware import probe, resource_budget
 from indus.inference import InferenceError, MAX_PROMPT_BYTES, ModelManager
 from indus.inference.manifest import load_manifest
+from indus.knowledge import KnowledgeIndex
+from indus.knowledge_api import install_knowledge
 from indus.lifecycle import backup_memory, runtime_lock
 from indus.memory import MemoryStore
 from indus.tasks import TaskQueue
@@ -28,7 +30,8 @@ from indus.voice import install_voice, system_speech
 
 
 def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
-               voice_factory=system_speech, speaker_provider=None, **chat_options) -> FastAPI:
+               voice_factory=system_speech, speaker_provider=None, embedding_provider=None,
+               **chat_options) -> FastAPI:
     queue = None
     if home is not None:
         config = config or load_config(home)
@@ -47,6 +50,7 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         install_dashboard(app, home, config)
         install_tools(app, home, config.data_path(home))
         install_tasks(app, queue)
+        install_knowledge(app, home, config, KnowledgeIndex(store, embedding_provider))
 
         @app.middleware("http")
         async def local_owner_boundary(request: Request, call_next):
