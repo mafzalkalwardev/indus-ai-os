@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Added managed model switching with replacement preflight and attempted rollback.
 - Order 005: Added offline registration for checksum-verified local GGUF artifacts.
 - Order 005: Added bounded local GGUF metadata inspection before model registration.
 - Order 005: Added owner-approved model downloads with byte progress, cancellation and checksum-verified HTTP resumption.

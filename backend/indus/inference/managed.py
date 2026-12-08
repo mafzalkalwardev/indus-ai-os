@@ -62,7 +62,7 @@ class ManagedEngine:
             raise InferenceError(f"Model requires {required} bytes; current inference budget is {budget.ram_bytes or 0} bytes")
         return policy, budget
 
-    def prepare(self, identifier: str | None):
+    def prepare(self, identifier: str | None, *, check_budget: bool = True):
         with (self.home / "config" / "model-runtime.json").open("rb") as source:
             pin = RuntimePin.model_validate_json(source.read(4097))
         executable = (self.home / pin.executable).resolve(strict=True)
@@ -81,7 +81,9 @@ class ManagedEngine:
             model = model.model_copy(update={"context_tokens": min(model.context_tokens, context_limit)})
             try:
                 artifact = (self.home / model.artifact).resolve(strict=True)
-                self.budget(model.estimated_ram(artifact))
+                required = model.estimated_ram(artifact)
+                if check_budget:
+                    self.budget(required)
                 verify_digest(artifact, model.sha256)
             except (OSError, ValueError, InferenceError) as error:
                 reasons.append(str(error) if isinstance(error, InferenceError) else "unavailable GGUF artifact")
@@ -96,6 +98,30 @@ class ManagedEngine:
                 raise InferenceError("Stop the active managed model before switching")
             await self.stop()
         executable, pin, artifact, model = await asyncio.to_thread(self.prepare, identifier)
+        await self.launch(executable, pin, artifact, model)
+
+    async def switch(self, identifier: str):
+        previous = self.active
+        if previous is None or previous.process.returncode is not None:
+            await self.start(identifier)
+            return
+        if previous.model.id == identifier:
+            return
+        # Verify files first. Admit the new model only after releasing the
+        # old process's memory, with the same reserve used for a cold start.
+        executable, pin, artifact, model = await asyncio.to_thread(self.prepare, identifier, check_budget=False)
+        await self.stop()
+        try:
+            await asyncio.to_thread(self.budget, model.estimated_ram(artifact))
+            await self.launch(executable, pin, artifact, model)
+        except (InferenceError, OSError, ValueError, BackendError, TimeoutError) as error:
+            try:
+                await self.start(previous.model.id)
+            except (InferenceError, OSError, ValueError, BackendError, TimeoutError):
+                raise InferenceError("Model switch failed and the previous model could not be restored") from None
+            raise InferenceError("Model switch failed. The previous model was restored.") from error
+
+    async def launch(self, executable: Path, pin: RuntimePin, artifact: Path, model: Model):
         with socket.socket() as reservation:
             reservation.bind(("127.0.0.1", 0))
             port = reservation.getsockname()[1]

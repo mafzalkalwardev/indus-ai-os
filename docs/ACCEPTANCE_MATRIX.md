@@ -7,6 +7,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | Repository | Verified `f0576b2`; PR #16 targets main, PR #17 targets its development branch. Both are drafts. |
 | Managed CPU backend | Checksum rejection, authenticated startup handshake and post-launch memory rejection passed with fixtures. A real guardian process exited after its owning pipe closed. |
 | Managed downloads | Fixture tests passed authenticated approval, byte progress, cancellation and resumption after restart via validated HTTP range, exact checksum completion and unapproved redirect denial. No actual vendor model was downloaded for this checkpoint. |
+| Managed switching | Fixtures covered rejecting an unknown model before stopping, measuring memory after stopping, restoring the previous model after denied admission, and successful replacement. Live switching remains open. |
 | GGUF metadata | CLI inspected the existing Stories260K file. Binary fixtures covered both v3 byte orders and truncation with a tokenizer array present. Tensor and backend compatibility remain separate. |
 | Conversational inference | Pending positive measured RAM for Qwen. Order 004's Stories260K test was technical inference only. |
 | Frontend | Type checking and production build passed. Managed controls use the real API. |

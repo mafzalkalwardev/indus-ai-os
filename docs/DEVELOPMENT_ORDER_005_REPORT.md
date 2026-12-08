@@ -105,3 +105,8 @@
 ## Offline local model registration
 
 - `indus register-model --model-record <reviewed-record.json>` verifies a GGUF already placed in runtime storage and appends its manifest entry under the offline runtime lock. The command checks the reviewed license, bounded GGUF metadata, and trusted SHA-256. CLI tests covered acceptance, wrong digest and duplicate ID preservation. Managed switching and live conversational compatibility remain open.
+
+## Managed model switching
+
+- The authenticated model switch verifies the replacement files before stopping the current backend and then checks memory after stopping. It attempts to restore the prior model after a failed replacement. The same inference slot, reserve and startup identity checks apply.
+- `.venv/Scripts/python -m pytest -q tests/test_managed_inference.py tests/test_model_transfers.py` passed 6 tests. Dashboard type checking and build passed. Switching used process fixtures. The hardware probe returned 885,522,432 bytes available RAM and zero inference budget. The 2 GiB reserve is unchanged. Next is managed health monitoring and compatible runtime profiles.

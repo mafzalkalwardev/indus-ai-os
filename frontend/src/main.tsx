@@ -99,7 +99,7 @@ function Models() {
     poll()
     return () => { active = false; window.clearInterval(timer) }
   }, [])
-  async function control(action: 'start' | 'stop', model?: string) {
+  async function control(action: 'start' | 'stop' | 'switch', model?: string) {
     setBusy(true)
     setRuntimeError('')
     try {
@@ -139,8 +139,10 @@ function Models() {
           `${gib(model.estimated_ram)} required / ${gib(model.available_budget)} available. ${model.suggested
             ? 'Suggested by RAM' : model.fits ? 'Fits measured budget' : 'Insufficient measured RAM'}`}
           {model.license && <p className="muted">{model.license}</p>}</td>
-        <td>{model.chat_template !== 'plain' && <button disabled={busy || !!runtime?.model}
-          onClick={() => control('start', model.id)}>Start managed model</button>}
+        <td>{model.chat_template !== 'plain' && runtime?.model !== model.id && <button disabled={busy}
+          onClick={() => control(runtime?.model ? 'switch' : 'start', model.id)}>
+          {runtime?.model ? 'Switch managed model' : 'Start managed model'}
+        </button>}
           {hasOwnerToken() && model.download_enabled && model.estimated_ram === null &&
             <button disabled={busy || transferring} onClick={() => download('start', model.id)}>
               Approve download{model.download_bytes ? ` · ${(model.download_bytes / 1024 ** 2).toFixed(1)} MiB` : ''}

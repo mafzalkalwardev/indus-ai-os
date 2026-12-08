@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -81,6 +82,43 @@ def test_prepare_rejects_tampered_weights(tmp_path, monkeypatch):
     artifact.write_bytes(b"GGUF different file")
     with pytest.raises(InferenceError, match="checksum"):
         engine.prepare(None)
+
+
+def test_switch_validates_before_stop_and_restores_on_failed_admission(tmp_path, monkeypatch):
+    engine, artifact = fixture(tmp_path)
+    manifest_path = tmp_path / "config/models.json"
+    original = Manifest.model_validate_json(manifest_path.read_bytes()).models[0]
+    replacement = original.model_copy(update={"id": "replacement"})
+    manifest_path.write_text(Manifest(models=[original, replacement]).model_dump_json())
+    events = []
+
+    async def stop():
+        events.append("stop")
+        engine.active = None
+
+    def budget(_):
+        assert engine.active is None
+        events.append("budget")
+        if events == ["stop", "budget"]:
+            raise InferenceError("Insufficient memory")
+
+    async def launch(_executable, _pin, path, model):
+        assert path == artifact
+        events.append(model.id)
+        engine.active = SimpleNamespace(model=model, process=SimpleNamespace(returncode=None))
+
+    monkeypatch.setattr(engine, "stop", stop)
+    monkeypatch.setattr(engine, "budget", budget)
+    monkeypatch.setattr(engine, "launch", launch)
+    engine.active = SimpleNamespace(model=original, process=SimpleNamespace(returncode=None))
+    with pytest.raises(InferenceError, match="No registered"):
+        asyncio.run(engine.switch("unknown"))
+    assert events == []
+    with pytest.raises(InferenceError, match="previous model was restored"):
+        asyncio.run(engine.switch(replacement.id))
+    assert events == ["stop", "budget", "budget", "local"]
+    asyncio.run(engine.switch(replacement.id))
+    assert events[-3:] == ["stop", "budget", "replacement"]
 
 
 def test_guardian_exits_after_owner_pipe_closes():

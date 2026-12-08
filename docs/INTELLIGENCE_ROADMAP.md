@@ -5,7 +5,7 @@ The [original roadmap](ROADMAP.md) remains the platform milestone record.
 | Order 005 phase | Delivery gate |
 | --- | --- |
 | 0 Reconciliation | Verify stacked drafts, preserve private diagnostics and keep historical evidence distinct. |
-| 1 Managed inference | Pinned lifecycle, measured admission and resumable transfers are fixture-verified. General model import, backend compatibility and live Qwen remain open. |
+| 1 Managed inference | Pinned lifecycle, measured admission, local registration, resumable transfers and managed switching have test evidence. Broader backend compatibility, continuous monitoring and live Qwen remain open. |
 | 2 Persistent goals | Scoped durable states, bounded execution, recovery and owner controls. |
 | 3 Orchestration | Validated dependency graph, bounded replanning and verified results. |
 | 4 Roles | Shared task and memory infrastructure, delegation and review under explicit capabilities. |

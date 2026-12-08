@@ -143,14 +143,20 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
             return await transfers.stop()
 
         @app.post("/api/model-runtime/start")
-        async def managed_start(data: ModelStart):
+        @app.post("/api/model-runtime/switch")
+        async def managed_start(data: ModelStart, request: Request):
             if not owner.enabled:
                 raise HTTPException(403, "Initialize owner authentication before managing model processes")
             if inference_slot.locked():
                 raise HTTPException(409, "Inference or a model operation is already in progress")
             async with inference_slot:
                 try:
-                    await engine.start(data.model)
+                    if request.url.path.endswith("/switch"):
+                        if data.model is None:
+                            raise InferenceError("Select a model to switch to")
+                        await engine.switch(data.model)
+                    else:
+                        await engine.start(data.model)
                 except InferenceError as error:
                     raise HTTPException(409, str(error)) from None
                 except (OSError, ValueError, BackendError, TimeoutError):
