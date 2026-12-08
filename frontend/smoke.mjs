@@ -156,6 +156,10 @@ try {
     await page.getByLabel('Objective').fill('Record host evidence')
     await page.getByLabel('Success criterion').fill('Hardware inventory is present')
     await page.getByRole('button', {name: 'Create goal'}).click()
+    await page.getByRole('button', {name: 'Edit plan', exact: true}).click()
+    await page.getByLabel('Plan steps (JSON)').fill(JSON.stringify([{id: 'host', capability: 'hardware'}]))
+    await page.getByRole('button', {name: 'Save plan changes'}).click()
+    await page.getByText('WAITING_FOR_APPROVAL · owner edited plan').waitFor()
     await page.getByRole('button', {name: 'Approve plan'}).click()
     const verify = page.getByRole('button', {name: 'Confirm criteria met'})
     for (let index = 0; index < 15 && !await verify.isVisible(); index++) {

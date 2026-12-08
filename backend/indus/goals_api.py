@@ -8,7 +8,7 @@ from starlette.concurrency import run_in_threadpool
 
 from indus.agent_roles import ROLES
 from indus.goal_planner import InvalidPlan, propose
-from indus.goals import GoalConflict, GoalIntent, GoalSpec
+from indus.goals import GoalConflict, GoalIntent, GoalSpec, Step
 from indus.inference import InferenceError
 from indus.voice import while_connected
 
@@ -20,6 +20,12 @@ class Action(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     action: Literal["approve", "pause", "resume", "cancel", "verify-pass", "verify-fail"]
     revision: int = Field(ge=0)
+
+
+class PlanEdit(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    revision: int = Field(ge=0)
+    steps: list[Step] = Field(min_length=1, max_length=12)
 
 
 def install_goals(app, goals, owner, inference_slot, manager_factory):
@@ -74,6 +80,18 @@ def install_goals(app, goals, owner, inference_slot, manager_factory):
             raise HTTPException(409, str(error)) from None
         except KeyError:
             raise HTTPException(404, "Goal not found") from None
+
+    @app.put("/api/projects/{project}/goals/{identifier}/plan")
+    def replace_steps(project: Project, identifier: Identifier, data: PlanEdit):
+        require_owner()
+        try:
+            return goals.replace_steps(project, identifier, data.revision, data.steps)
+        except GoalConflict as error:
+            raise HTTPException(409, str(error)) from None
+        except KeyError:
+            raise HTTPException(404, "Goal not found") from None
+        except ValueError:
+            raise HTTPException(422, "Check plan dependencies and the goal's allowed capabilities") from None
 
     @app.post("/api/goals/emergency-stop")
     def stop():

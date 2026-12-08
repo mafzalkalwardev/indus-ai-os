@@ -126,6 +126,18 @@ class GoalEngine:
             )]
             return result
 
+    def replace_steps(self, project, identifier, revision, steps):
+        with self.store.connect(write=True) as db:
+            row = self.row(db, project, identifier)
+            if row["revision"] != revision or row["state"] != "WAITING_FOR_APPROVAL":
+                raise GoalConflict("Only the current unapproved plan can be edited")
+            updated = json.loads(row["specification"])
+            updated["steps"] = [step.model_dump() | {"role": step.assigned_role} for step in steps]
+            spec = GoalSpec.model_validate(updated)
+            db.execute("UPDATE goals SET specification=? WHERE id=?", (spec.model_dump_json(), identifier))
+            self.state(db, identifier, "WAITING_FOR_APPROVAL", "owner edited plan")
+            return self.snapshot(self.row(db, project, identifier))
+
     def transition(self, project, identifier, action, revision):
         with self.store.connect(write=True) as db:
             row = self.row(db, project, identifier)

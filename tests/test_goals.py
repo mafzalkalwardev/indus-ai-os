@@ -82,7 +82,26 @@ def test_goal_validation_and_owner_boundary(tmp_path, monkeypatch):
     assert client.post(url, json=malicious).status_code == 422
     created = client.post(url, json=SPEC)
     assert created.status_code == 201
-    assert client.get(url.replace("/local/", "/other/") + "/" + created.json()["id"]).status_code == 404
+    goal = created.json()
+    path = url + "/" + goal["id"]
+    other = path.replace("/local/", "/other/")
+    edit = {"revision": goal["revision"], "steps": [{"id": "replacement", "capability": "memory"}]}
+    assert client.get(other).status_code == 404
+    assert client.put(other + "/plan", json=edit).status_code == 404
+    unauthorized = {"revision": goal["revision"], "steps": [{"id": "x", "capability": "review", "depends_on": ["x"]}]}
+    assert client.put(path + "/plan", json=unauthorized).status_code == 422
+    cyclic = {"revision": goal["revision"], "steps": [{"id": "x", "capability": "hardware", "depends_on": ["x"]}]}
+    assert client.put(path + "/plan", json=cyclic).status_code == 422
+    changed = client.put(path + "/plan", json=edit).json()
+    assert changed["state"] == "WAITING_FOR_APPROVAL"
+    assert changed["specification"]["objective"] == SPEC["objective"]
+    assert changed["specification"]["capabilities"] == SPEC["capabilities"]
+    assert changed["specification"]["steps"][0]["id"] == "replacement"
+    assert client.get(path).json()["history"][-1]["detail"] == "owner edited plan"
+    assert client.put(path + "/plan", json=edit).status_code == 409
+    assert client.post(path + "/transition", json={"action": "approve", "revision": goal["revision"]}).status_code == 409
+    assert client.post(path + "/transition", json={"action": "approve", "revision": changed["revision"]}).status_code == 200
+    assert client.put(path + "/plan", json=edit | {"revision": changed["revision"] + 1}).status_code == 409
 
 
 def test_role_delegation_hands_off_only_approved_dependencies(tmp_path):

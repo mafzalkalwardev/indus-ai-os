@@ -17,6 +17,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | Frontend | Type checking and production build passed. Managed controls use the real API. |
 | Persistent goals | DAG validation, owner access, dependency order, approval, checkpoint recovery, stale result rejection and explicit evidence confirmation passed local tests. |
 | Model-generated graphs | Fixtures rejected an unauthorized capability and cyclic graph. Valid output remained pending owner approval. Live model acceptance remains open. |
+| Pending plan edits | API tests rejected cross-project, unauthorized, cyclic, stale and already-approved edits. Authenticated Edge edited and approved a plan, then reached evidence review. |
 | Role delegation | Twelve registered role profiles. Fixture tests verified role capability gates, persisted assignments and dependency-only evidence review. |
 | Developer workspace | Fixture-based calculator repair passed the trusted test after approval. Verified traversal denial, syntax without execution, revision replay denial and rollback. Live planning and general sandboxed execution are open. |
 | Curated context | Local tests passed deduplication, expiry, source scope, byte budget, explicit opt-in and original-message preservation. Edge saved a note. Live retrieval quality remains open. |

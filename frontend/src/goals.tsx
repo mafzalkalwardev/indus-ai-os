@@ -15,6 +15,7 @@ export function Goals({project}: {project: string}) {
   const [capability, setCapability] = useState('hardware')
   const [modelPlan, setModelPlan] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [edit, setEdit] = useState<{id: string; revision: number; steps: string}>()
   const [error, setError] = useState('')
   const report = (failure: unknown) => setError(failure instanceof Error ? failure.message : 'Goal request failed')
   async function refresh() {
@@ -74,6 +75,7 @@ export function Goals({project}: {project: string}) {
         </div>
       </form>
       <ul>{items.map(item => <li key={item.id}><button disabled={busy} onClick={() => act(async () => {
+        setEdit(undefined)
         select(await api<Goal>(path + '/' + item.id))
       })}>{item.specification.objective} · {item.state}</button></li>)}</ul>
       {selected && <section>
@@ -83,9 +85,27 @@ export function Goals({project}: {project: string}) {
         <ol>{selected.specification.steps.map(step => <li key={step.id}>
           {step.id} · {step.role ? step.role + ' · ' : ''}{step.capability}{step.depends_on.length ? ' · after ' + step.depends_on.join(', ') : ''}
         </li>)}</ol>
+        {selected.state === 'WAITING_FOR_APPROVAL' && (edit?.id === selected.id ?
+          <form className="composer" onSubmit={event => {
+            event.preventDefault()
+            void act(async () => {
+              const steps: unknown = JSON.parse(edit.steps)
+              if (!Array.isArray(steps)) throw new Error('Enter an array of plan steps')
+              await api(path + '/' + edit.id + '/plan', 'PUT', {steps, revision: edit.revision})
+              setEdit(undefined)
+              await refresh()
+            })
+          }}>
+            <label>Plan steps (JSON) <textarea rows={10} maxLength={16000} value={edit.steps}
+              onChange={event => setEdit({...edit, steps: event.target.value})} /></label>
+            <div className="actions"><button disabled={busy}>Save plan changes</button>
+              <button type="button" disabled={busy} onClick={() => setEdit(undefined)}>Discard changes</button></div>
+          </form> :
+          <button disabled={busy} onClick={() => setEdit({id: selected.id, revision: selected.revision,
+            steps: JSON.stringify(selected.specification.steps, null, 2)})}>Edit plan</button>)}
         <ol>{selected.history?.map((event, index) => <li key={index}>{event.state} · {event.detail}</li>)}</ol>
         <pre>{JSON.stringify(selected.results, null, 2)}</pre>
-        <div className="actions">{controls.map(([action, label]) => <button key={action} disabled={busy}
+        <div className="actions">{controls.map(([action, label]) => <button key={action} disabled={busy || edit?.id === selected.id}
           onClick={() => act(async () => {
             await api(path + '/' + selected.id + '/transition', 'POST', {action, revision: selected.revision})
             await refresh()

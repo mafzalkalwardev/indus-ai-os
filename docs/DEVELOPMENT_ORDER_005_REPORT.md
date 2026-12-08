@@ -132,3 +132,8 @@
 ## Managed model recommendations
 
 - The dashboard calculates the memory estimate at the same context limit as managed startup. A technical model can report a fit without appearing as the recommended conversational model. A fixture gave the runtime exactly the capped estimate, with a technical model listed first. The managed inference and transfer suite passed 10 tests, and the dashboard type check passed. Host reserve and post-start memory checks remain unchanged.
+
+## Memory accounting and pending goal edits
+
+- The prior live Stories260K run recorded a 49,152,000-byte decline in host available memory and a 19,742,720-byte process working set. Applying the full model estimate after startup includes a conservative allowance for some already-resident memory. The working set and host delta differ, and neither establishes how much memory remains needed during generation. Keep the existing post-start check until there are phase-by-phase allocation measurements for the conversational target. The current host reported 1,522,405,376 bytes available and zero inference budget.
+- Owners can edit the steps of a pending goal without changing its capability grant or other intent. Validation reuses the normal dependency and role checks. The edit creates a new revision, invalidating earlier approval requests. `.venv/Scripts/python -m pytest -q tests/test_goals.py tests/test_managed_inference.py` passed 13 tests. Dashboard typecheck, build and authenticated Windows Edge smoke passed, including edit, approval and evidence review.
