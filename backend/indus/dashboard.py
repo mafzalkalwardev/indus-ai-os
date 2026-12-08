@@ -31,15 +31,17 @@ def install_dashboard(app: FastAPI, home: Path, config: RuntimeConfig):
         budget = resource_budget(probe(config.data_path(home)), policy)
         inventory = []
         for model in manifest.models:
+            model = model.model_copy(update={"context_tokens": min(model.context_tokens, policy.default_context_tokens)})
             try:
                 artifact = (home / model.artifact).resolve()
                 ram = model.estimated_ram(artifact)
             except (OSError, RuntimeError, ValueError):
                 ram = None
             fits = ram is not None and budget.max_parallel > 0 and ram <= (budget.ram_bytes or 0)
-            inventory.append({"id": model.id, "context_tokens": min(model.context_tokens, policy.default_context_tokens),
+            inventory.append({"id": model.id, "context_tokens": model.context_tokens,
                               "estimated_ram": ram, "available_budget": budget.ram_bytes, "fits": fits,
-                              "suggested": fits and not any(item["fits"] for item in inventory),
+                              "suggested": fits and model.chat_template != "plain"
+                              and not any(item["suggested"] for item in inventory),
                               "license": model.license, "chat_template": model.chat_template,
                               "download_bytes": model.download.size_bytes if model.download else None,
                               "download_enabled": bool(config.network_tools_enabled and model.download

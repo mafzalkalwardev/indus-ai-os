@@ -11,6 +11,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | Managed health | Fixture verified the continuous identity probe detects failure and recovery without dashboard polling and ends on shutdown. |
 | Managed CLI compatibility | Fixture tests selected both generations of UI and proxy flag names and rejected a missing safeguard. The installed Windows llama.cpp executable passed the bounded help probe. Live inference with an additional backend build remains unverified. |
 | Managed startup fallback | Fixture auto-selection tried the next approved model after failure. Explicit selection returned the failure without substituting a model. |
+| Model recommendations | Fixture verified the dashboard uses the capped context and recommends the fitting conversational entry even when a technical model appears first. |
 | GGUF metadata | CLI inspected the existing Stories260K file. Binary fixtures covered both v3 byte orders and truncation with a tokenizer array present. Tensor and backend compatibility remain separate. |
 | Conversational inference | Pending positive measured RAM for Qwen. Order 004's Stories260K test was technical inference only. |
 | Frontend | Type checking and production build passed. Managed controls use the real API. |

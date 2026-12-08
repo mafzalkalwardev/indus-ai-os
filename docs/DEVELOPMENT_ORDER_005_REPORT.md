@@ -128,3 +128,7 @@
 ## Automatic managed startup fallback
 
 - Models can start the recommended conversational model. If its launch fails and the backend is gone, the runtime can try the next approved candidate once and measures admission again. A model selected by name still returns its own error. The targeted managed inference and transfer suite passed 9 tests.
+
+## Managed model recommendations
+
+- The dashboard calculates the memory estimate at the same context limit as managed startup. A technical model can report a fit without appearing as the recommended conversational model. A fixture gave the runtime exactly the capped estimate, with a technical model listed first. The managed inference and transfer suite passed 10 tests, and the dashboard type check passed. Host reserve and post-start memory checks remain unchanged.

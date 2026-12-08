@@ -7,6 +7,7 @@ import sys
 from types import SimpleNamespace
 
 import pytest
+from fastapi.testclient import TestClient
 
 from indus.hardware import GIB, ResourceBudget
 from indus.inference import InferenceError
@@ -14,6 +15,7 @@ from indus.inference.managed import ManagedEngine, Running, compatibility_guards
 from indus.inference.llama import BackendError
 from indus.inference.manifest import Manifest, Model
 from indus.config import ModelPolicy
+from indus.main import create_app
 
 
 def fixture(tmp_path):
@@ -118,6 +120,21 @@ def test_automatic_start_retries_once_and_explicit_start_never_substitutes(tmp_p
     with pytest.raises(InferenceError, match="Fixture startup failure"):
         asyncio.run(engine.start(model.id))
     assert launches == [model.id]
+
+
+def test_dashboard_recommends_conversation_using_managed_context_limit(tmp_path, monkeypatch):
+    _, artifact = fixture(tmp_path)
+    manifest_path = tmp_path / "config/models.json"
+    model = Manifest.model_validate_json(manifest_path.read_bytes()).models[0]
+    technical = model.model_copy(update={"id": "technical", "chat_template": "plain"})
+    manifest_path.write_text(Manifest(models=[technical, model]).model_dump_json())
+    monkeypatch.setattr("indus.dashboard.load_model_policy", lambda _: ModelPolicy(default_context_tokens=128))
+    required = artifact.stat().st_size + 128 * model.kv_bytes_per_token + model.runtime_overhead_bytes
+    monkeypatch.setattr("indus.dashboard.resource_budget", lambda *_: ResourceBudget(required, 20 * GIB, 1))
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765") as client:
+        rows = client.get("/api/models").json()
+    assert rows[0]["fits"] and not rows[0]["suggested"]
+    assert rows[1]["suggested"] and rows[1]["estimated_ram"] == required
 
 
 def test_switch_validates_before_stop_and_restores_on_failed_admission(tmp_path, monkeypatch):

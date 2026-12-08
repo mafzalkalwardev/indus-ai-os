@@ -131,7 +131,7 @@ function Models() {
     {transferring && <button disabled={busy} onClick={() => download('cancel')}>Cancel download</button>}
     {runtime?.model && <p role="status">{runtime.model} · {runtime.verified ? 'Verified backend' : 'Backend unavailable'}</p>}
     {runtime?.model && <button disabled={busy} onClick={() => control('stop')}>Stop managed model</button>}
-    {!runtime?.model && hasOwnerToken() && models.some(model => model.chat_template !== 'plain' && model.fits) &&
+    {!runtime?.model && hasOwnerToken() && models.some(model => model.suggested) &&
       <button disabled={busy} onClick={() => control('start')}>Start recommended model</button>}
     {models.length ? <div className="table-scroll"><table>
       <thead><tr><th>Model</th><th>Context tokens</th><th>Memory fit</th><th>Backend</th></tr></thead>
