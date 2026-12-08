@@ -12,6 +12,7 @@ import {Tasks} from './tasks'
 import {Knowledge, Projects} from './knowledge'
 import {Business} from './business'
 import {Studio} from './studio'
+import {Maintenance} from './maintenance'
 import './style.css'
 
 const groups = [
@@ -21,10 +22,6 @@ const groups = [
 ]
 const route = (title: string) => title.toLowerCase().replaceAll(' ', '-')
 const pages = groups.flat()
-const planned: Record<string, string> = {
-  Plugins: 'Plugin installation and management are pending.',
-  'Updates and recovery': 'Update and restore controls are pending.',
-}
 
 type Hardware = {
   profile: {
@@ -181,11 +178,12 @@ function App() {
       {page === 'Knowledge' && <Knowledge project={project} key={'knowledge-' + project} />}
       {page === 'Research' && <Knowledge project={project} key={'research-' + project} research />}
       {page === 'Creative Studio' && <Studio />}
+      {page === 'Plugins' && <Maintenance key="plugins" plugins />}
+      {page === 'Updates and recovery' && <Maintenance key="recovery" plugins={false} />}
       {page === 'Hardware' && <HardwareView />}
       {page === 'Models' && <Models />}
       {page === 'Settings' && <Runtime security={false} />}
       {page === 'Security' && <Runtime security />}
-      {planned[page] && <section className="panel"><p>{planned[page]}</p></section>}
     </main>
   </div>
 }

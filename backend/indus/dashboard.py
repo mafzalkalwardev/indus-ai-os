@@ -47,9 +47,9 @@ def install_dashboard(app: FastAPI, home: Path, config: RuntimeConfig):
             "voice_microphone_default": config.voice_microphone_default,
         }
 
-    web_root = home / "frontend" / "dist"
+    web_root = Path(__file__).resolve().parents[2] / "frontend" / "dist"
     if not (web_root / "index.html").is_file():
-        web_root = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+        web_root = home / "frontend" / "dist"
     has_build = (web_root / "index.html").is_file() and (web_root / "assets").is_dir()
     if has_build:
         app.mount("/assets", StaticFiles(directory=web_root / "assets"), name="dashboard-assets")

@@ -1,6 +1,12 @@
 # Current state
 
-T01, T02, T04, T05, T06, T10 and T11 are complete on branch `codex/portable-foundation` at the tested scope. T12 external integrations are fixture-verified. T13 local processing passed native Windows FFmpeg tests, with OCR and model providers pending. Next is T14 isolated extension and recovery.
+T01, T02, T04, T05, T06, T10 and T11 are complete on branch `codex/portable-foundation` at the tested scope. T12 is fixture-verified and T13 native media smoke passed. T14 staged updates and declarative plugin rollback passed; candidate runtime launch is tracked by T15.
+
+## T14 maintenance
+
+- T13 checkpoint `8bcdca9` synchronized and passed hosted Windows, Ubuntu and dashboard jobs (47978001706).
+- Declarative plugins run through a fixed isolated worker. Staging requires a trusted digest, compatible manifest, passing fixtures and established permissions. Release artifacts are pinned, checked and staged in version directories. Separate launcher selects them explicitly. Existing model artifacts can be verified by digest.
+- Tests rejected unsafe archives, failed Python compilation, modified staged trees and plugin permission changes. Previously selected release and plugin were recoverable. The Windows Edge dashboard smoke passed. Next is a real candidate packaging and launch test.
 
 ## T13 creative studio
 

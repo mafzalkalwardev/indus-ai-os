@@ -69,3 +69,9 @@
 - T12 checkpoint `3df0174` synchronized. The business integration suite used only provider fixtures.
 - Windows FFmpeg 9.0.2 processed synthetic PNG, WAV and MP4 fixtures. Edge verified the studio routed a local text upload to the actual document API. No new media package or model was downloaded.
 - Tesseract is unavailable and multimodal/generative providers were not configured. Next is T14 extension staging, permission checks and rollback.
+
+## T14 maintenance checkpoint
+
+- T13 checkpoint `8bcdca9` synchronized; hosted Windows, Ubuntu and dashboard checks passed.
+- Declarative plugins, versioned release staging, trusted digests, checksum-based model verification, manual activation and rollback implemented. Failed validation and permission expansion were rejected. Candidate execution as a separately staged process is the next T15 check.
+- Next is packaging, configuration, security review, benchmark, candidate startup and formal overnight report.
