@@ -11,6 +11,8 @@ build/
 *.log
 runtime-data/
 runtime.lock
+tool-audit.jsonl
+workspaces/
 models/
 secrets/
 backups/

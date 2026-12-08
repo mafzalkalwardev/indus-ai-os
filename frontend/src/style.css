@@ -75,6 +75,8 @@ input, textarea, select { max-width: 100%; }
 .voice-layout { display: grid; gap: 14px; }
 .voice-layout .actions + .actions { margin-top: 12px; }
 .voice-layout audio { max-width: 100%; }
+.tool-capture { max-width: 100%; height: auto; }
+.tool-output { white-space: pre-wrap; overflow-wrap: anywhere; font-family: "JetBrains Mono", Consolas, monospace; }
 .error { color: #ffc1b7; background: #471f24; border-radius: 7px; padding: .7rem; }
 .table-scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }

@@ -7,6 +7,7 @@ import '@fontsource/jetbrains-mono/latin-400.css'
 import {api, type Model} from './api'
 import {Chat} from './chat'
 import {Voice} from './voice'
+import {Tools} from './tools'
 import './style.css'
 
 const groups = [
@@ -20,7 +21,6 @@ const planned: Record<string, string> = {
   Agents: 'The task queue and agent controls are pending.',
   Projects: 'Conversations are stored in the local project. Project management is pending.',
   Workflows: 'Workflow execution and scheduling are pending.',
-  Terminal: 'The permission-scoped terminal is pending.',
   Plugins: 'Plugin installation and management are pending.',
   'Updates and recovery': 'Update and restore controls are pending.',
 }
@@ -161,6 +161,7 @@ function App() {
       {page === 'Overview' && <Overview />}
       {page === 'AI Chat' && <Chat key="chat" />}
       {page === 'Voice' && <Voice />}
+      {page === 'Terminal' && <Tools />}
       {page === 'Memory' && <Chat key="memory" memoryOnly />}
       {page === 'Hardware' && <HardwareView />}
       {page === 'Models' && <Models />}

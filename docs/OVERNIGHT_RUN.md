@@ -39,3 +39,9 @@
 - Voice fixture tests and real Windows en-US SAPI round trip passed. Edge used an explicit virtual microphone WAV to verify browser-to-provider speech capture. The brief initial syllable loss in the synthetic fixture was corrected by adding a startup silence interval before the speech.
 - Browser worklet capture, transcript-only history, WAV synthesis, device selection, silence detection and optional transcript wake word are available. Physical microphone evidence and other locale/provider tests remain pending.
 - Next executable task is T09, with explicitly approved local scope.
+
+## T09 tool checkpoint
+
+- T08 checkpoint `32aa4d9` synchronized and passed hosted CI. T08 stays open for pending hardware, language and speaker checks.
+- Windows tests verified the workspace and command boundaries and used a real browser against an isolated loopback fixture. Test logs contain no real external account activity. The native file manager launch has no live verification.
+- Next is T10 durable queue, sequential workers and schedule recovery.

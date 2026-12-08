@@ -1,6 +1,12 @@
 # Current state
 
-T01, T02, T04, T05 and T06 are complete on branch `codex/portable-foundation`. T03 live verification remains pending. T07 preparation is checkpointed while VM and physical acceptance remain pending. T08 Windows en-US speech is implemented and verified with a virtual microphone. T09 is next.
+T01, T02, T04, T05 and T06 are complete on branch `codex/portable-foundation`. T03 live verification and T07 boot verification remain pending. T08 Windows en-US speech passed with a virtual microphone. T09 scoped tools are checkpointed with general desktop control pending. Next is T10 durable agents and scheduling.
+
+## T09 scoped local tools
+
+- T08 checkpoint `32aa4d9` synchronized. Hosted Windows, Ubuntu and dashboard checks passed on run 47975116838.
+- Owner policy, one-use proposals, execution audit and emergency stop protect bounded file, fixed-command and approved loopback browser actions. A manual desktop action opens the workspace. General desktop input and full-display screenshots remain pending.
+- `INDUS_TEST_TOOL_BROWSER=1` with `.venv/Scripts/python -m pytest -q tests/test_tools.py` passed all 3 tests. Windows Edge used a temporary loopback site for inspection, link following, screenshot and escaping-redirect rejection. File scope, policy revocation, timeout and cancellation were verified separately.
 
 ## T08 voice
 

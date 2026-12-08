@@ -9,7 +9,7 @@ Dependencies are sequential by default; document exceptions.
 - [x] T06 — Portable launchers: Windows and Linux startup, relative paths, loopback, graceful shutdown, single-instance lock. Launcher path, shutdown and backup passed on local Windows and hosted Windows/Ubuntu.
 - [ ] T07 — Bootable OS: Debian XFCE staging, GRUB/UEFI inputs, storage layout, diagnostics and installation/recovery guide prepared. ISO build and VM boot pending; physical USB test separately authorized.
 - [ ] T08 — Voice: Windows en-US STT/TTS verified with synthetic WAV and browser capture. Local provider quality tests, physical microphones, additional locales and speaker identification remain pending.
-- [ ] T09 — Tool broker: Scoped files, terminal sandbox, browser and desktop adapters, permissions, audit, emergency stop. Acceptance: Denied paths/actions and timeout tests; no unauthorized external side effects.
+- [ ] T09 — Tool broker: Scoped file and fixed-command tools, browser viewport and loopback navigation, permission checks, audit and emergency stop verified. General desktop control and native file manager smoke remain pending.
 - [ ] T10 — Agents and scheduler: Durable task queue, project roles, bounded retries, checkpoint/resume, reports. Acceptance: Restart recovery, cancellation and duplicate prevention tests.
 - [ ] T11 — Knowledge and research: Document indexing, retrieval provenance, web research adapter, project isolation. Acceptance: Source citations and cross-project isolation tests.
 - [ ] T12 — Business integrations: Authorized social publishing/comments, email, project APIs, invoices and analytics. Acceptance: Mock integration and idempotency tests; live actions separately authorized.
