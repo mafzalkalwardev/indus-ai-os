@@ -156,6 +156,7 @@ def install_chat(app: FastAPI, home: Path, config: RuntimeConfig, store: MemoryS
                     async with aclosing(manager.stream(
                         format_prompt(history, data.message), data.max_tokens,
                         model_id=conversation["model"],
+                        chat=(history, data.message),
                     )) as completion:
                         async for chunk in completion:
                             chunks.append(chunk)

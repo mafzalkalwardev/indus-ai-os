@@ -18,7 +18,7 @@ import zipfile
 from pydantic import BaseModel, ConfigDict, Field
 
 from indus.config import load_config, resolve_home
-from indus.inference.manifest import load_manifest
+from indus.inference.manifest import Manifest, Model, load_manifest
 from indus.lifecycle import runtime_lock
 
 CHANNEL = Literal["stable", "beta", "development"]
@@ -340,6 +340,15 @@ def main():
     model = commands.add_parser("verify-model")
     model.add_argument("id")
     model.add_argument("--sha256", required=True)
+    register = commands.add_parser("register-model")
+    register.add_argument("id")
+    register.add_argument("artifact", type=Path)
+    register.add_argument("--sha256", required=True)
+    register.add_argument("--license", required=True)
+    register.add_argument("--endpoint", required=True)
+    register.add_argument("--context", type=int, default=512)
+    register.add_argument("--kv-bytes-per-token", type=int, required=True)
+    register.add_argument("--chat-template", choices=("plain", "qwen2.5"), default="plain")
     commands.add_parser("status")
     commands.add_parser("start-active")
     args = parser.parse_args()
@@ -368,6 +377,22 @@ def main():
                 if file_sha(path) != args.sha256:
                     raise MaintenanceError("Model artifact checksum mismatch")
                 print(json.dumps({"id": args.id, "sha256": args.sha256, "estimated_ram": estimate}))
+            elif args.command == "register-model":
+                require_digest(args.sha256)
+                artifact = (home / args.artifact).resolve()
+                if not artifact.is_relative_to(home / "models") and not artifact.is_relative_to(data):
+                    raise MaintenanceError("Place approved weights in the portable models or runtime storage first")
+                model = Model(id=args.id, artifact=os.path.relpath(artifact, home), endpoint=args.endpoint,
+                              context_tokens=args.context, kv_bytes_per_token=args.kv_bytes_per_token,
+                              runtime_overhead_bytes=256 * 1024**2, chat_template=args.chat_template,
+                              license=args.license, sha256=args.sha256)
+                estimate = model.estimated_ram(artifact)
+                if file_sha(artifact) != args.sha256:
+                    raise MaintenanceError("Model artifact checksum mismatch")
+                existing = load_manifest(home).models
+                manifest = Manifest(models=[*existing, model])
+                publish(home / "config" / "models.json", manifest.model_dump_json(indent=2).encode("utf-8"))
+                print(json.dumps({"id": args.id, "estimated_ram": estimate}))
             elif args.command == "start-active":
                 digest = manager.state()["active"]
                 if not digest:

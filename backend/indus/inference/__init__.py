@@ -21,6 +21,27 @@ class InferenceError(RuntimeError):
     """No usable inference route or an interrupted completion."""
 
 
+def qwen_prompt(history, message):
+    def turn(role, content):
+        if role not in {"user", "assistant"} or "<|" in content:
+            raise BackendError("A chat message contains unsupported role or control markers")
+        return f"<|im_start|>{role}\n{content}<|im_end|>\n"
+
+    prefix = "<|im_start|>system\nYou are a helpful assistant.<|im_end|>\n"
+    suffix = turn("user", message) + "<|im_start|>assistant\n"
+    size = len((prefix + suffix).encode("utf-8"))
+    if size > MAX_PROMPT_BYTES:
+        raise BackendError("Chat prompt exceeds the size limit")
+    recent = []
+    for item in history:
+        entry = turn(item["role"], item["content"])
+        size += len(entry.encode("utf-8"))
+        if size > MAX_PROMPT_BYTES:
+            break
+        recent.append(entry)
+    return prefix + "".join(reversed(recent)) + suffix
+
+
 class ModelManager:
     def __init__(self, home: Path, manifest: Manifest, budget: ResourceBudget, context_limit: int):
         self.home = home
@@ -36,6 +57,7 @@ class ModelManager:
         *,
         transport: httpx.AsyncBaseTransport | None = None,
         model_id: str | None = None,
+        chat: tuple[list[dict[str, str]], str] | None = None,
     ) -> AsyncIterator[str]:
         """Cancel the consuming task to close the HTTP stream immediately."""
         if not prompt.strip() or len(prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
@@ -68,7 +90,11 @@ class ModelManager:
                     continue
                 adapter = LlamaServer(client, model, artifact)
                 try:
-                    async with aclosing(adapter.stream(prompt, max_tokens, self.context_limit)) as stream:
+                    chatml = model.chat_template == "qwen2.5" and chat is not None
+                    rendered = qwen_prompt(*chat) if chatml else prompt
+                    async with aclosing(adapter.stream(
+                        rendered, max_tokens, self.context_limit, chatml=chatml,
+                    )) as stream:
                         while True:
                             async with asyncio.timeout_at(deadline):
                                 chunk = await anext(stream, None)

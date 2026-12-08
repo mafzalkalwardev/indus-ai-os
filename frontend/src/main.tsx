@@ -75,15 +75,25 @@ function HardwareView({overview = false}: {overview?: boolean}) {
 function Models() {
   const [models, setModels] = useState<Model[]>()
   const [error, setError] = useState('')
+  const [health, setHealth] = useState<Record<string, string>>({})
   useEffect(() => { api<Model[]>('/api/models').then(setModels).catch(error => setError(error.message)) }, [])
   if (error) return <p role="alert" className="error">{error}</p>
   if (!models) return <p role="status">Reading configured models…</p>
   return <section className="panel">
     {models.length ? <div className="table-scroll"><table>
-      <thead><tr><th>Model</th><th>Context tokens</th><th>Estimated RAM</th></tr></thead>
+      <thead><tr><th>Model</th><th>Context tokens</th><th>Memory fit</th><th>Backend</th></tr></thead>
       <tbody>{models.map(model => <tr key={model.id}><th scope="row">{model.id}</th>
         <td>{model.context_tokens.toLocaleString()}</td>
-        <td>{model.estimated_ram === null ? 'Artifact unavailable' : gib(model.estimated_ram)}</td></tr>)}</tbody>
+        <td>{model.estimated_ram === null ? 'Artifact unavailable' :
+          `${gib(model.estimated_ram)} required / ${gib(model.available_budget)} available. ${model.suggested
+            ? 'Suggested by RAM' : model.fits ? 'Fits measured budget' : 'Insufficient measured RAM'}`}
+          {model.license && <p className="muted">{model.license}</p>}</td>
+        <td><button onClick={() => {
+          setHealth(value => ({...value, [model.id]: 'Checking…'}))
+          api<{verified: boolean}>('/api/models/' + encodeURIComponent(model.id) + '/health')
+            .then(result => setHealth(value => ({...value, [model.id]: result.verified ? 'Verified identity' : 'Unavailable or unverified'})))
+            .catch(() => setHealth(value => ({...value, [model.id]: 'Health check failed'})))
+        }}>Check health</button><p role="status">{health[model.id]}</p></td></tr>)}</tbody>
     </table></div> : <p>No models configured. Add an approved local model to <code>config/models.json</code>.</p>}
   </section>
 }

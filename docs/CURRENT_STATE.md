@@ -1,5 +1,7 @@
 # Current state
 
+Order 004 staged the verified Windows CPU runtime and Stories260K in ignored storage. The 2 GiB reserve left 24,379,392 bytes on the last guarded preflight, below the 269,751,904-byte estimate. Run the owner-operated smoke after a clean memory check. Qwen chat formatting passed a fixture test. See [Order 004](DEVELOPMENT_ORDER_004_REPORT.md).
+
 T01, T02, T04, T05, T06, T10, T11 and T14 are complete on branch `codex/portable-foundation` at the verified scope. T12 is fixture-verified and T13 native media smoke passed. The T15 beta is packaged and verified locally on Windows. Outstanding gates are listed in the acceptance matrix.
 
 ## T15 beta archive and recovery

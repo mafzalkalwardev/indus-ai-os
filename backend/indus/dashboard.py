@@ -4,12 +4,14 @@ from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+import httpx
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from indus.config import RuntimeConfig, load_model_policy
 from indus.hardware import probe, resource_budget
 from indus.inference.manifest import load_manifest
+from indus.inference.llama import BackendError, LlamaServer
 
 
 def install_dashboard(app: FastAPI, home: Path, config: RuntimeConfig):
@@ -25,6 +27,8 @@ def install_dashboard(app: FastAPI, home: Path, config: RuntimeConfig):
             manifest = load_manifest(home)
         except ValueError:
             raise HTTPException(503, "Model manifest is invalid") from None
+        policy = load_model_policy(home)
+        budget = resource_budget(probe(config.data_path(home)), policy)
         inventory = []
         for model in manifest.models:
             try:
@@ -32,8 +36,29 @@ def install_dashboard(app: FastAPI, home: Path, config: RuntimeConfig):
                 ram = model.estimated_ram(artifact)
             except (OSError, RuntimeError, ValueError):
                 ram = None
-            inventory.append({"id": model.id, "context_tokens": model.context_tokens, "estimated_ram": ram})
+            fits = ram is not None and budget.max_parallel > 0 and ram <= (budget.ram_bytes or 0)
+            inventory.append({"id": model.id, "context_tokens": min(model.context_tokens, policy.default_context_tokens),
+                              "estimated_ram": ram, "available_budget": budget.ram_bytes, "fits": fits,
+                              "suggested": fits and not any(item["fits"] for item in inventory),
+                              "license": model.license, "chat_template": model.chat_template})
         return inventory
+
+    @app.get("/api/models/{identifier}/health")
+    async def model_health(identifier: str):
+        try:
+            model = next((item for item in load_manifest(home).models if item.id == identifier), None)
+        except ValueError:
+            raise HTTPException(503, "Model manifest is invalid") from None
+        if model is None:
+            raise HTTPException(404, "Model not configured")
+        try:
+            artifact = (home / model.artifact).resolve()
+            model.estimated_ram(artifact)
+            async with httpx.AsyncClient(trust_env=False, follow_redirects=False, timeout=2) as client:
+                await LlamaServer(client, model, artifact).probe()
+        except (BackendError, httpx.HTTPError, OSError, ValueError, TypeError, KeyError):
+            return {"verified": False}
+        return {"verified": True}
 
     @app.get("/api/runtime")
     def runtime():

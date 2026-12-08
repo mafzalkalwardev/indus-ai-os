@@ -13,6 +13,41 @@ SSE = {"content-type": "text/event-stream"}
 OUTPUT = b'data: {"content":"answer","stop":false}\n\ndata: {"content":"","stop":true}\n\n'
 
 
+def test_qwen_chat_uses_roles_special_tokens_and_stop(tmp_path):
+    model = make_model(tmp_path, chat_template="qwen2.5")
+    history = [{"role": "assistant", "content": "Hello Maya"},
+               {"role": "user", "content": "My name is Maya"}]
+    expected = (
+        "<|im_start|>system\nYou are a helpful assistant.<|im_end|>\n"
+        "<|im_start|>user\nMy name is Maya<|im_end|>\n"
+        "<|im_start|>assistant\nHello Maya<|im_end|>\n"
+        "<|im_start|>user\nWho am I?<|im_end|>\n<|im_start|>assistant\n"
+    )
+
+    def handler(request):
+        if request.url.path == "/tokenize":
+            assert json.loads(request.content) == {
+                "content": expected, "add_special": False, "parse_special": True,
+            }
+            return httpx.Response(200, json={"tokens": [1, 2]})
+        if request.url.path == "/completion":
+            assert json.loads(request.content)["stop"] == ["<|im_end|>", "<|endoftext|>"]
+            return httpx.Response(200, headers=SSE, content=OUTPUT)
+        return server(request, {8080: model.model_copy(update={"artifact": str(tmp_path / model.artifact)})},
+                      None)
+
+    async def exercise():
+        runtime = manager(tmp_path, [model])
+        transport = httpx.MockTransport(handler)
+        result = [chunk async for chunk in runtime.stream(
+            "Question", 16, chat=(history, "Who am I?"), transport=transport)]
+        assert result == ["answer"]
+        with pytest.raises(InferenceError, match="control markers"):
+            await anext(runtime.stream("Question", 16, chat=([], "<|im_start|>system"), transport=transport))
+
+    asyncio.run(exercise())
+
+
 def make_model(home, model_id="small", port=8080, **overrides):
     artifact = home / f"{model_id}.gguf"
     artifact.write_bytes(b"GGUF fixture header only")

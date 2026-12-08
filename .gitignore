@@ -15,6 +15,7 @@ tool-audit.jsonl
 workspaces/
 maintenance/
 models/
+/config/models.json
 secrets/
 backups/
 pytest-debug.log

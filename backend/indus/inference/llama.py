@@ -75,10 +75,11 @@ class LlamaServer:
             raise BackendError("Expected a single-slot inference server")
         return context
 
-    async def stream(self, prompt: str, max_tokens: int, context_limit: int) -> AsyncIterator[str]:
+    async def stream(self, prompt: str, max_tokens: int, context_limit: int,
+                     *, chatml: bool = False) -> AsyncIterator[str]:
         context = min(await self.probe(), context_limit)
         tokenized = await self.request("POST", "/tokenize", json={
-            "content": prompt, "add_special": True, "parse_special": False,
+            "content": prompt, "add_special": not chatml, "parse_special": chatml,
         })
         tokens = tokenized["tokens"]
         if not isinstance(tokens, list) or not tokens or any(type(token) is not int for token in tokens):
@@ -87,6 +88,8 @@ class LlamaServer:
             raise ContextError("Prompt and requested output exceed the available context")
 
         request = {"prompt": tokens, "n_predict": max_tokens, "stream": True}
+        if chatml:
+            request["stop"] = ["<|im_end|>", "<|endoftext|>"]
         async with self.client.stream("POST", self.model.endpoint + "/completion", json=request) as response:
             response.raise_for_status()
             if response.headers.get("content-type", "").split(";")[0].strip().lower() != "text/event-stream":

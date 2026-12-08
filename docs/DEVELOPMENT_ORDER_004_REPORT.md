@@ -1,0 +1,18 @@
+# Development Order 004
+
+Starting checkpoint `710f4d3`. The existing private development history and the owner's untracked hardware report were preserved. Order 004 uses `codex/order-004-inference`.
+
+## Live inference preparation
+
+- Downloaded the official [llama.cpp b13074 Windows x64 CPU archive](https://github.com/ggml-org/llama.cpp/releases/tag/b13074), 25,641,752 bytes. Local SHA-256 matched GitHub's release digest `0517f097a8aceadc76eb1cadb30029adbfcd4ab0fc401defcdb7191f7f07208b`. The executable reported 1.1.1-dev, commit `4f4b5b261`, for Windows x86_64. The upstream runtime is MIT-licensed.
+- Downloaded [Stories260K](https://huggingface.co/ggml-org/tiny-llamas/blob/def3e2dd70df35ecbf6403ea347de4c5977220c1/stories260K.gguf), 1,185,376 bytes. SHA-256 matched publisher LFS metadata `047bf46455a544931cff6fef14d7910154c56afbc23ab1c5e56a72e69912c04b`. Its model card does not specify a weights license. Keep it local for technical verification. Registered it in the ignored model manifest.
+- The [official Qwen Q4_K_M file](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/blob/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf) is Apache-2.0, 491,400,032 bytes, SHA-256 `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db`. Download and conversational testing remain pending the measured budget. The Qwen ChatML path is fixture-tested.
+- The smoke preflight observed 2,171,863,040 bytes available. The reserve left 24,379,392 bytes, below the 269,751,904-byte Stories estimate. No model server or real inference ran. Startup, time to first token and throughput are unmeasured. T03 remains open.
+
+Run `./scripts/verify_live_inference.ps1` from a regular PowerShell with Codex and any unneeded applications closed. It uses the pinned files under `runtime-data/order-004`, applies the unchanged policy before and after startup, and uses a temporary chat database. It checks real generation, cancellation, backend failure and persistence if the preflight passes. The dashboard check calls its actual ASGI API and does not launch a browser. Use `-Qwen` only after placing the verified Qwen file in the same ignored folder and meeting the 764,029,792-byte inference estimate after reservation.
+
+## Independent implementation
+
+- Added registered-model metadata, offline SHA-256 registration, dashboard memory fit and an explicit backend identity check. Existing ordered fallback uses the same reserve. Managed general-purpose start/stop, download progress and live monitoring are pending.
+- `.venv/Scripts/python -m pytest -q tests/test_inference.py tests/test_chat.py`: 22 passed. `npm run typecheck` and `npm run build` passed.
+- T03 remains the next live gate after the owner can restore clean available memory.
