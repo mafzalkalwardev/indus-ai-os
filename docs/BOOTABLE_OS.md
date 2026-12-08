@@ -11,6 +11,8 @@ The image target is Debian 13 Trixie amd64 with XFCE, live-boot, Intel firmware,
 
 For file-only validation, run `python os/debian/prepare_live.py --stage build/indus-live` against a new directory under an existing build parent, then `python os/debian/prepare_live.py --verify build/indus-live`. Linux also validates shell syntax.
 
+Prepare the portable application's Python dependencies separately from the ISO. Use a matching Linux CPython 3.12 environment and the release's [offline wheelhouse workflow](RELEASE.md#prepare-an-offline-python-environment), then use its `.venv` directly from the release directory.
+
 ## External installation
 
 The staged live image is diagnostic and contains no unattended partitioner. For a permanent external installation, use the official Debian installer in a separately authorized session, first reproducing the procedure in a disposable VM. Identify the target by capacity, hardware serial and existing contents. Keep host disks disconnected from the install environment. Use the GPT layout in `os/debian/storage-layout.json` and put EFI files on the external ESP. Use the firmware boot menu and verify a host-independent removable boot path before reconnecting internal storage.

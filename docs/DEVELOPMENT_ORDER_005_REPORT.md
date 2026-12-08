@@ -75,3 +75,9 @@
 - Added a Debian 13 amd64 build entry point with a preview of snapshot mirrors and the source epoch. Build activities run in a fresh directory on the authorized host and preserve input hashes, build-tool versions, package inventory, boot catalog and output hashes. Historical archive freshness is relaxed for pinned inputs while signature checks remain enabled.
 - `.venv/Scripts/python -m pytest -q tests/test_boot_preparation.py` passed 3 tests with 1 Linux-only skip. Tests checked repeatable plans, preflight rejection on Windows, staged checksums and withholding successful evidence for a nonbootable UEFI fixture. Git's `sh -n` validated `configure.sh`. The image build and catalog test used fixtures. No ISO or boot is verified.
 - `wsl -d Ubuntu --exec /bin/true` again returned `ERROR_PATH_NOT_FOUND` for its registered virtual disk. Windows reported 2,004,680,704 bytes available RAM, zero inference budget and 33,504,628,736 bytes free. Next independent scope is offline runtime preparation.
+- Snapshot workflow checkpoint `c539344` passed hosted Windows, Ubuntu and dashboard run 48074791961.
+
+## Offline runtime preparation
+
+- Added a release-carried wheelhouse command. It downloads the existing pins for the connected target, issues a manifest digest, and verifies that digest, platform, requirements and all wheels before creating a fresh environment. Installation disables package indexes and build isolation and verifies dependency consistency and the FastAPI import.
+- `.venv/Scripts/python -m pytest -q tests/test_offline_runtime.py tests/test_boot_preparation.py` passed 4 tests with 1 Linux-only skip. Tests rejected wrong manifest and wheel bytes before environment creation. A separate Windows install used 21 real wheels, passed `pip check`, imported the application and prepared SQLite in a disposable home. Wheels remained local. Next is shared-storage diagnostics and a packaged checkpoint.
