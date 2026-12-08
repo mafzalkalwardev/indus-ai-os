@@ -13,3 +13,6 @@ runtime-data/
 models/
 secrets/
 backups/
+pytest-debug.log
+.pytest_cache/
+*.egg-info/
