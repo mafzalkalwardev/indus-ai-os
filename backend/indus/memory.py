@@ -25,6 +25,15 @@ MIGRATIONS = (
         "CREATE INDEX conversations_project ON conversations(project, created_at)",
         "CREATE INDEX messages_conversation ON messages(conversation_id, id)",
     ),
+    (
+        """CREATE TABLE voice_history (
+            id INTEGER PRIMARY KEY,
+            operation TEXT NOT NULL CHECK (operation IN ('transcribe', 'synthesize')),
+            language TEXT NOT NULL,
+            content TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+        )""",
+    ),
 )
 
 
@@ -139,3 +148,19 @@ class MemoryStore:
                 (conversation_id,),
             )
             yield from map(dict, rows)
+
+    def record_voice(self, operation: str, language: str, text: str):
+        with self.connect(write=True) as db:
+            db.execute(
+                "INSERT INTO voice_history (operation, language, content) VALUES (?, ?, ?)",
+                (operation, language, text),
+            )
+
+    def voice_history(self):
+        with self.connect() as db:
+            rows = db.execute("SELECT * FROM voice_history ORDER BY id DESC LIMIT 50")
+            return [dict(row) for row in rows]
+
+    def clear_voice_history(self):
+        with self.connect(write=True) as db:
+            db.execute("DELETE FROM voice_history")

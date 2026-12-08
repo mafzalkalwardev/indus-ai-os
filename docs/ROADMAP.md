@@ -8,7 +8,7 @@ Dependencies are sequential by default; document exceptions.
 - [x] T05 — Dashboard: React TypeScript UI with approved SVG, chat, hardware, models, settings and runtime status. Build, type checking and Windows Edge UI smoke passed. Future services display pending scope.
 - [x] T06 — Portable launchers: Windows and Linux startup, relative paths, loopback, graceful shutdown, single-instance lock. Launcher path, shutdown and backup passed on local Windows and hosted Windows/Ubuntu.
 - [ ] T07 — Bootable OS: Debian XFCE staging, GRUB/UEFI inputs, storage layout, diagnostics and installation/recovery guide prepared. ISO build and VM boot pending; physical USB test separately authorized.
-- [ ] T08 — Voice: Push-to-talk STT/TTS, language selection, cancellation, then wake word and speaker recognition optional. Acceptance: Audio fixtures and actual language quality tests; unsupported languages reported.
+- [ ] T08 — Voice: Windows en-US STT/TTS verified with synthetic WAV and browser capture. Local provider quality tests, physical microphones, additional locales and speaker identification remain pending.
 - [ ] T09 — Tool broker: Scoped files, terminal sandbox, browser and desktop adapters, permissions, audit, emergency stop. Acceptance: Denied paths/actions and timeout tests; no unauthorized external side effects.
 - [ ] T10 — Agents and scheduler: Durable task queue, project roles, bounded retries, checkpoint/resume, reports. Acceptance: Restart recovery, cancellation and duplicate prevention tests.
 - [ ] T11 — Knowledge and research: Document indexing, retrieval provenance, web research adapter, project isolation. Acceptance: Source citations and cross-project isolation tests.

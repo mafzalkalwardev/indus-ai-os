@@ -155,3 +155,4 @@ def install_chat(app: FastAPI, home: Path, config: RuntimeConfig, manager_factor
         )
 
     app.include_router(router)
+    return store

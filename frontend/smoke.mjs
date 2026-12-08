@@ -39,9 +39,30 @@ try {
     await sleep(125)
   }
   assert(healthy, 'Backend did not start')
-  browser = await chromium.launch(process.env.INDUS_SMOKE_BROWSER
-    ? {executablePath: process.env.INDUS_SMOKE_BROWSER} : {channel: 'msedge'})
+  const nativeSpeech = process.env.INDUS_TEST_NATIVE_SPEECH === '1'
+  const browserArgs = []
+  if (nativeSpeech) {
+    const response = await fetch(base + '/api/voice/synthesize', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text: 'Hello world', language: 'en-US'}),
+    })
+    assert(response.ok, await response.clone().text())
+    const fixture = join(home, 'native-speech.wav')
+    const waveform = Buffer.from(await response.arrayBuffer())
+    const padded = Buffer.concat([waveform.subarray(0, 44), Buffer.alloc(32_000), waveform.subarray(44)])
+    padded.writeUInt32LE(padded.length - 8, 4)
+    padded.writeUInt32LE(padded.length - 44, 40)
+    await writeFile(fixture, padded)
+    browserArgs.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
+      '--use-file-for-fake-audio-capture=' + fixture)
+  }
+  browser = await chromium.launch({
+    ...(process.env.INDUS_SMOKE_BROWSER
+      ? {executablePath: process.env.INDUS_SMOKE_BROWSER} : {channel: 'msedge'}),
+    args: browserArgs,
+  })
   const page = await browser.newPage({viewport: {width: 1150, height: 850}})
+  if (nativeSpeech) await page.context().grantPermissions(['microphone'], {origin: base})
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(base)
@@ -73,11 +94,29 @@ try {
     await page.getByRole('link', {name, exact: true}).click()
     await page.getByRole('heading', {name, exact: true, level: 1}).waitFor()
   }
+  if (nativeSpeech) {
+    await page.getByRole('link', {name: 'Voice', exact: true}).click()
+    await page.getByRole('textbox', {name: 'Text to synthesize'}).fill('Hello world')
+    await page.getByRole('button', {name: 'Generate audio'}).click()
+    await page.locator('audio').waitFor()
+    await page.getByRole('button', {name: 'Start recording'}).click()
+    const stop = page.getByRole('button', {name: 'Stop and transcribe'})
+    await stop.waitFor()
+    await sleep(3700) // Supply the two-word audio fixture to the microphone path.
+    const [transcribed] = await Promise.all([
+      page.waitForResponse(response => response.url().includes('/api/voice/transcribe?'), {timeout: 7_000}),
+      stop.click(),
+    ])
+    const result = await transcribed.json()
+    assert.match(result.text || '', /hello world/i, JSON.stringify(result))
+    await page.getByRole('status').filter({hasText: /hello world/i}).waitFor()
+    console.log('Voice smoke passed: real en-US provider with virtual microphone input.')
+  }
   assert.deepEqual(errors, [])
   console.log('Dashboard smoke passed: real API, portable home, persistence, navigation, export and mobile layout.')
 } finally {
   await browser?.close()
   backend?.kill()
   await exited
-  await rm(home, {recursive: true, force: true})
+  await rm(home, {recursive: true, force: true, maxRetries: 6, retryDelay: 150})
 }

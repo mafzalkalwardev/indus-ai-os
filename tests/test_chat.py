@@ -5,7 +5,7 @@ import pytest
 
 from indus.inference import InferenceError
 from indus.main import create_app
-from indus.memory import MemoryStore
+from indus.memory import MIGRATIONS, MemoryStore
 
 BASE = "/api/projects/island/conversations"
 
@@ -18,12 +18,13 @@ def client_for(home, factory=None):
 def test_migrations_and_future_schema(tmp_path):
     path = tmp_path / "memory.sqlite3"
     with sqlite3.connect(path) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (0,)
-    store = MemoryStore(path)
-    item = store.create("island", "Existing", None)
-    assert MemoryStore(path).get("island", item["id"])["title"] == "Existing"
+        for statement in MIGRATIONS[0]:
+            db.execute(statement)
+        db.execute("PRAGMA user_version = 1")
+        db.execute("INSERT INTO conversations (id, project, title) VALUES ('existing', 'island', 'Existing')")
+    assert MemoryStore(path).get("island", "existing")["title"] == "Existing"
     with sqlite3.connect(path) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (1,)
+        assert db.execute("PRAGMA user_version").fetchone() == (2,)
         db.execute("PRAGMA user_version = 9")
     with pytest.raises(ValueError, match="newer"):
         MemoryStore(path)

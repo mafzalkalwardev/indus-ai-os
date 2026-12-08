@@ -39,6 +39,8 @@ To build the dashboard, run `npm ci`, `npm run typecheck` and `npm run build` in
 
 ## Portable launch and recovery
 
+The Voice screen uses installed Windows speech engines when available. It supports opt-in microphone capture, mono 16 kHz PCM16 WAV upload, text-to-speech playback and transcript history. The wake word is checked only against explicitly captured speech. The current Windows host was verified for en-US using a virtual microphone. Other languages appear only when the installed provider advertises them, and each requires its own quality test.
+
 After setting up the pinned Python 3.12 environment on the current OS, start with `./launchers/windows/start.ps1` in PowerShell or `sh launchers/linux/start.sh` on Linux. Both launchers default to the checkout and its platform-specific `.venv`. Set `INDUS_HOME` to move the runtime home and `INDUS_PYTHON` to use a different prepared interpreter. Stop the foreground launcher with Ctrl+C before unplugging or moving storage. Recreate virtual environments on the destination OS rather than copying them.
 
 Use Windows `-Mode prepare` or Linux `prepare` to initialize/migrate conversation storage offline. Back up before switching application versions. Use Windows `-Mode backup -BackupPath <new-file>` or Linux `backup --backup-to <new-file>` while the runtime is stopped. An existing backup is preserved. Backups require a destination filesystem with hard-link support, such as NTFS or ext4. See [storage recovery](docs/RECOVERY.md).

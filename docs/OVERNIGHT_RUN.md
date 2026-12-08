@@ -32,3 +32,10 @@
 - T06 checkpoint `4d2657f` synchronized. Hosted CI passed the native Windows and Ubuntu launcher checks.
 - File-only Debian build staging passed Windows verification and rejected tampered or existing inputs. No block devices were written. Image, VM and physical boot verification remain pending.
 - Next is T08 voice. Windows exposes en-US SAPI speech recognition and synthesis. Other languages need installed, tested providers.
+
+## T08 voice checkpoint
+
+- T07 checkpoint `5a67cdb` is synchronized. Linux shell syntax and both Python runners passed hosted CI.
+- Voice fixture tests and real Windows en-US SAPI round trip passed. Edge used an explicit virtual microphone WAV to verify browser-to-provider speech capture. The brief initial syllable loss in the synthetic fixture was corrected by adding a startup silence interval before the speech.
+- Browser worklet capture, transcript-only history, WAV synthesis, device selection, silence detection and optional transcript wake word are available. Physical microphone evidence and other locale/provider tests remain pending.
+- Next executable task is T09, with explicitly approved local scope.

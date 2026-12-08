@@ -1,6 +1,13 @@
 # Current state
 
-T01, T02, T04, T05 and T06 are complete on branch `codex/portable-foundation`. T03 live verification remains pending. T07 preparation is checkpointed while VM and physical acceptance remain pending. Next independent development is T08 voice.
+T01, T02, T04, T05 and T06 are complete on branch `codex/portable-foundation`. T03 live verification remains pending. T07 preparation is checkpointed while VM and physical acceptance remain pending. T08 Windows en-US speech is implemented and verified with a virtual microphone. T09 is next.
+
+## T08 voice
+
+- T07 checkpoint `5a67cdb` synchronized and passed GitHub run 47974088631, including Linux staging shell checks.
+- Added replaceable local speech and speaker interfaces, a Windows SAPI speech provider, PCM WAV validation and silence gating, an optional explicit wake word, and persisted transcript history. The browser asks for microphone access only after a user starts recording and can select a device.
+- The live Windows provider synthesized and recognized “Hello world” in en-US. The Edge smoke exercised microphone capture, transcription and synthesis using a synthetic audio device, with no physical microphone capture.
+- The installed provider exposes only en-US on this host. Urdu, Sindhi, Hindi, Linux speech, physical device tests and a speaker identification provider remain pending.
 
 ## T07 Debian boot preparation
 

@@ -21,9 +21,11 @@ from indus.inference import InferenceError, MAX_PROMPT_BYTES, ModelManager
 from indus.inference.manifest import load_manifest
 from indus.lifecycle import backup_memory, runtime_lock
 from indus.memory import MemoryStore
+from indus.voice import install_voice, system_speech
 
 
-def create_app(home: Path | None = None, config: RuntimeConfig | None = None, **chat_options) -> FastAPI:
+def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
+               voice_factory=system_speech, speaker_provider=None, **chat_options) -> FastAPI:
     app = FastAPI(title="INDUS AI OS")
 
     @app.get("/health")
@@ -32,7 +34,8 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, **
 
     if home is not None:
         config = config or load_config(home)
-        install_chat(app, home, config, **chat_options)
+        store = install_chat(app, home, config, **chat_options)
+        install_voice(app, store, voice_factory(), speaker_provider)
         install_dashboard(app, home, config)
 
         @app.middleware("http")

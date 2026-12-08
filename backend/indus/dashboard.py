@@ -61,6 +61,7 @@ def install_dashboard(app: FastAPI, home: Path, config: RuntimeConfig):
             raise HTTPException(404, "Dashboard build missing. Run npm run build in frontend.")
         return FileResponse(index, headers={
             "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; "
-                                       "frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+                                       "media-src 'self' blob:; frame-ancestors 'none'; "
+                                       "base-uri 'none'; form-action 'self'",
             "X-Content-Type-Options": "nosniff",
         })

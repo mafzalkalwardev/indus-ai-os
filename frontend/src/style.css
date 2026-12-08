@@ -72,6 +72,9 @@ input, textarea, select { max-width: 100%; }
 .message p { margin: .3rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .composer { display: grid; gap: 8px; }
 .composer textarea { width: 100%; resize: vertical; }
+.voice-layout { display: grid; gap: 14px; }
+.voice-layout .actions + .actions { margin-top: 12px; }
+.voice-layout audio { max-width: 100%; }
 .error { color: #ffc1b7; background: #471f24; border-radius: 7px; padding: .7rem; }
 .table-scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }

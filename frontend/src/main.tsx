@@ -6,6 +6,7 @@ import '@fontsource/inter/latin-700.css'
 import '@fontsource/jetbrains-mono/latin-400.css'
 import {api, type Model} from './api'
 import {Chat} from './chat'
+import {Voice} from './voice'
 import './style.css'
 
 const groups = [
@@ -16,7 +17,6 @@ const groups = [
 const route = (title: string) => title.toLowerCase().replaceAll(' ', '-')
 const pages = groups.flat()
 const planned: Record<string, string> = {
-  Voice: 'Microphone and speech provider controls are pending.',
   Agents: 'The task queue and agent controls are pending.',
   Projects: 'Conversations are stored in the local project. Project management is pending.',
   Workflows: 'Workflow execution and scheduling are pending.',
@@ -160,6 +160,7 @@ function App() {
       <header className="page-header"><h1>{page}</h1></header>
       {page === 'Overview' && <Overview />}
       {page === 'AI Chat' && <Chat key="chat" />}
+      {page === 'Voice' && <Voice />}
       {page === 'Memory' && <Chat key="memory" memoryOnly />}
       {page === 'Hardware' && <HardwareView />}
       {page === 'Models' && <Models />}
