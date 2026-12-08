@@ -2,7 +2,7 @@
 Dependencies are sequential by default; document exceptions.
 
 - [x] T01 — Foundation: Create Python package, minimal FastAPI health endpoint, config loader, path resolution, pytest and CI; preserve logo. Acceptance: Health endpoint and config/path tests pass; clean install documented.
-- [ ] T02 — Hardware detection: Implement cross-platform hardware profile and resource budget, fixture tests. Acceptance: Reports available RAM, shared vs dedicated GPU, disk and OS; unknown fields explicit.
+- [x] T02 — Hardware detection: Implement cross-platform hardware profile and resource budget, fixture tests. Acceptance: Reports available RAM, shared vs dedicated GPU, disk and OS; unknown fields explicit.
 - [ ] T03 — Inference and model manager: Implement llama.cpp server adapter, model manifest, resource estimates, fallback, cancellation; mock tests then approved real model smoke test. Acceptance: Mock tests pass; real inference only marked verified with actual output.
 - [ ] T04 — Chat and memory: SQLite migrations, conversation CRUD, streaming chat, model switch, export/delete. Acceptance: Restart preserves history; migration and isolation tests pass.
 - [ ] T05 — Dashboard: React TypeScript UI with approved SVG, chat, hardware, models, status; accessible layout. Acceptance: Build and UI smoke tests pass; no fabricated status.

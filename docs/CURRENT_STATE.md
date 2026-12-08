@@ -6,3 +6,12 @@ T01 complete on branch `codex/portable-foundation`. Next task is T02 hardware de
 - Files: `backend/indus/`, `pyproject.toml`, pinned requirements, `tests/test_foundation.py`, Python CI workflow, README and checkpoint docs.
 - Windows evidence: `python -m venv .venv`; `.venv/Scripts/python -m pip install -r requirements-dev.txt -e .`; `.venv/Scripts/python -m pytest -q` (11 passed); `.venv/Scripts/python -m pip check` (clean). A live `indus --home` smoke from a different directory with a space in the home name returned HTTP 200 and the expected JSON on loopback. Branding diff and whitespace checks passed.
 - GitHub Actions and Linux have no execution evidence at this checkpoint. No model or boot media has been installed.
+
+## T02 hardware detection
+
+T02 complete. Next is T03 inference and model manager. T01 checkpoint: `1cd7094`.
+
+- Files: `backend/indus/hardware/`, hardware CLI integration, hardware tests, README and checkpoint docs.
+- Windows evidence: `.venv/Scripts/indus hardware` detected Iris Xe as shared with 0 dedicated bytes, 2,066,448,384 bytes available RAM and 28,776,804,352 bytes free storage. The model policy left zero RAM budget at that moment. `.venv/Scripts/python -m pytest -q` passed 19 tests, including Linux procfs/DRM fixtures, budget tests and a live Windows CLI test.
+- `wsl.exe -d Ubuntu --exec python3 --version` failed because Ubuntu's registered VHDX path is missing. Linux hardware execution and hosted CI remain unverified. GPU memory fields are unknown when the platform cannot classify them. Windows CPU flags are currently unknown.
+- `llama-server`, Ollama and Qwen were absent from PATH. No listener was found on the checked default inference ports. The real T03 smoke requires a compatible local backend, approved weights and sufficient available RAM.
