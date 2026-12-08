@@ -3,7 +3,9 @@ import {api, projectUrl} from './api'
 
 type Goal = {id: string; state: string; revision: number; specification: {objective: string; criteria: string[];
   steps: {id: string; role?: string | null; capability: string; depends_on: string[]}[]};
-  results: Record<string, unknown>; history?: {state: string; detail: string}[]}
+  results: Record<string, unknown>; history?: {state: string; detail: string; occurred_at: number}[]}
+
+const activeStates = new Set(['PENDING', 'RUNNING', 'RETRYING'])
 
 export function Goals({project}: {project: string}) {
   const path = projectUrl(project) + '/goals'
@@ -29,6 +31,27 @@ export function Goals({project}: {project: string}) {
       if (status.authenticated) await refresh()
     }).catch(report)
   }, [])
+  const selectedId = selected?.id
+  const selectedState = selected?.state
+  useEffect(() => {
+    if (!selectedId || !selectedState || !activeStates.has(selectedState)) return
+    let active = true
+    let timer: number
+    const poll = async () => {
+      try {
+        const latest = await api<Goal>(path + '/' + selectedId)
+        if (!active) return
+        select(current => current?.id === latest.id && current.revision <= latest.revision ? latest : current)
+        setItems(current => current.map(item => item.id === latest.id && item.revision <= latest.revision ? latest : item))
+      } catch (failure) {
+        if (active) report(failure)
+      } finally {
+        if (active) timer = window.setTimeout(poll, 1500)
+      }
+    }
+    timer = window.setTimeout(poll, 1500)
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [path, selectedId, selectedState])
   async function act(operation: () => Promise<void>) {
     setBusy(true)
     setError('')
@@ -118,7 +141,13 @@ export function Goals({project}: {project: string}) {
               onChange={event => setFeedback(event.target.value)} /></label>
             <button disabled={busy || !feedback.trim()}>Request revised plan</button>
           </form>}
-        <ol>{selected.history?.map((event, index) => <li key={index}>{event.state} · {event.detail}</li>)}</ol>
+        <h3>Execution history</h3>
+        <p>{Object.keys(selected.results).length} of {selected.specification.steps.length} steps recorded</p>
+        <ol>{selected.history?.map((event, index) => <li key={index}>
+          <time dateTime={new Date(event.occurred_at * 1000).toISOString()}>
+            {new Date(event.occurred_at * 1000).toLocaleTimeString()}
+          </time>{' · '}{event.state} · {event.detail}
+        </li>)}</ol>
         <pre>{JSON.stringify(selected.results, null, 2)}</pre>
         <div className="actions">{controls.map(([action, label]) => <button key={action} disabled={busy || edit?.id === selected.id}
           onClick={() => act(async () => {

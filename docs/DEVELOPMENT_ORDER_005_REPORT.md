@@ -141,3 +141,9 @@
 ## Owner-requested model plan revision
 
 - Owners can request a bounded model revision of an unapproved plan with brief feedback. Two attempts are recorded per goal, including rejected proposals. The local model receives the previous steps and feedback as untrusted data. Output is checked against the original intent and replaces only the same pending revision. Successful proposals still need approval. The targeted suite passed 13 tests, including capability expansion rejection, stale revision checks and the attempt cap. Dashboard type check and build passed. Live model revision and replanning on execution failure remain open.
+
+## Live goal timeline and RC9
+
+- The selected running goal refreshes progress automatically while its worker is pending, running or retrying. The timeline shows timestamps and the number of recorded steps. Authenticated Edge verified pending plan editing, approval, live evidence progress and final owner review.
+- Two builds of `dist/order-005/verified/indus-ai-os-0.1.0rc9-beta.zip` matched SHA-256 `9c8ca4edcea46c686e5f421fe09cef9ac96f630ea7cc44de62622d573f137d79` (379,940 bytes). The staged Windows verifier passed startup, assets, tool history, shutdown and SQLite restore. The archive stays local.
+- The full local Windows suite passed 93 tests with 6 skips.

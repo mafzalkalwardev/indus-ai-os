@@ -159,13 +159,11 @@ try {
     await page.getByRole('button', {name: 'Edit plan', exact: true}).click()
     await page.getByLabel('Plan steps (JSON)').fill(JSON.stringify([{id: 'host', capability: 'hardware'}]))
     await page.getByRole('button', {name: 'Save plan changes'}).click()
-    await page.getByText('WAITING_FOR_APPROVAL · owner edited plan').waitFor()
+    await page.getByText(/WAITING_FOR_APPROVAL · owner edited plan/).waitFor()
     await page.getByRole('button', {name: 'Approve plan'}).click()
     const verify = page.getByRole('button', {name: 'Confirm criteria met'})
-    for (let index = 0; index < 15 && !await verify.isVisible(); index++) {
-      await page.getByRole('button', {name: 'Refresh goals'}).click()
-      await sleep(250)
-    }
+    await verify.waitFor({timeout: 15_000})
+    await page.getByText('1 of 1 steps recorded', {exact: true}).waitFor()
     await verify.click()
     await page.getByText('COMPLETED', {exact: true}).waitFor()
     await page.getByRole('link', {name: 'Developer', exact: true}).click()
