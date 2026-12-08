@@ -54,3 +54,22 @@ def load_config(home: Path) -> RuntimeConfig:
         return RuntimeConfig.model_validate(json.loads(contents))
     except ValueError as error:
         raise ValueError(f"Invalid runtime config {path}") from error
+
+
+class ModelPolicy(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True, frozen=True)
+
+    minimum_host_reserve_gib: int = Field(default=2, ge=0)
+    max_parallel_on_8gb: int = Field(default=1, ge=1)
+    default_context_tokens: int = Field(default=2048, ge=2)
+
+
+def load_model_policy(home: Path) -> ModelPolicy:
+    path = home / "config" / "model-policy.json"
+    try:
+        runtime = json.loads(path.read_text(encoding="utf-8"))["runtime"]
+        return ModelPolicy.model_validate(runtime)
+    except FileNotFoundError:
+        return ModelPolicy()
+    except (OSError, KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"Invalid model policy {path}") from error

@@ -1,0 +1,97 @@
+"""Resource-gated inference with ordered fallback and bounded streaming."""
+
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import aclosing
+import logging
+from pathlib import Path
+
+import httpx
+
+from indus.hardware import ResourceBudget
+from indus.inference.llama import BackendError, LlamaServer
+from indus.inference.manifest import Manifest
+
+MAX_PROMPT_BYTES = 64 * 1024
+MAX_OUTPUT_BYTES = 256 * 1024
+LOGGER = logging.getLogger(__name__)
+
+
+class InferenceError(RuntimeError):
+    """No usable inference route or an interrupted completion."""
+
+
+class ModelManager:
+    def __init__(self, home: Path, manifest: Manifest, budget: ResourceBudget, context_limit: int):
+        self.home = home
+        self.manifest = manifest
+        self.budget = budget
+        self.context_limit = context_limit
+        self._slot = asyncio.Semaphore(1)
+
+    async def stream(
+        self,
+        prompt: str,
+        max_tokens: int = 128,
+        *,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> AsyncIterator[str]:
+        """Cancel the consuming task to close the HTTP stream immediately."""
+        if not prompt.strip() or len(prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
+            raise InferenceError("Prompt is empty or too large")
+        if not 1 <= max_tokens < self.context_limit:
+            raise InferenceError("Output token limit must fit within the context policy")
+        if not self.budget.ram_bytes or self.budget.max_parallel < 1:
+            raise InferenceError("No verified RAM budget is available for inference")
+        if self._slot.locked():
+            raise InferenceError("An inference request is already running")
+
+        yielded = False
+        emitted_bytes = 0
+        reasons = set()
+        deadline = asyncio.get_running_loop().time() + 120
+        async with self._slot, httpx.AsyncClient(
+            transport=transport, trust_env=False, follow_redirects=False, timeout=30
+        ) as client:
+            for model in self.manifest.models:
+                try:
+                    artifact = (self.home / model.artifact).resolve()
+                    needed = model.estimated_ram(artifact)
+                except (OSError, RuntimeError, ValueError):
+                    reasons.add("invalid artifact")
+                    continue
+                if needed > self.budget.ram_bytes:
+                    reasons.add("insufficient RAM")
+                    continue
+                adapter = LlamaServer(client, model, artifact)
+                try:
+                    async with aclosing(adapter.stream(prompt, max_tokens, self.context_limit)) as stream:
+                        while True:
+                            async with asyncio.timeout_at(deadline):
+                                chunk = await anext(stream, None)
+                            if chunk is None:
+                                break
+                            emitted_bytes += len(chunk.encode("utf-8"))
+                            if emitted_bytes > MAX_OUTPUT_BYTES:
+                                raise BackendError("Model output exceeded the size limit")
+                            yielded = True
+                            yield chunk
+                    if not yielded:
+                        raise BackendError("Server completed without generating text")
+                    return
+                except (
+                    BackendError, TimeoutError, httpx.HTTPError,
+                    ValueError, KeyError, TypeError, AttributeError,
+                ) as error:
+                    failure = type(error).__name__
+                    if isinstance(error, (BackendError, TimeoutError)):
+                        failure = str(error) or failure
+                    LOGGER.info("model_attempt_failed", extra={"model_id": model.id, "reason": failure})
+                    if yielded:
+                        raise InferenceError("Inference stopped after partial output") from None
+                    reasons.add(failure)
+                    emitted_bytes = 0
+                    if asyncio.get_running_loop().time() >= deadline:
+                        break
+        detail = ", ".join(sorted(reasons)) or "empty manifest"
+        raise InferenceError(f"No configured model could complete the request ({detail})")

@@ -30,3 +30,22 @@ The launcher resolves the runtime home from `--home`, then `INDUS_HOME`, then th
 See [current state](docs/CURRENT_STATE.md), [roadmap](docs/ROADMAP.md) and [architecture](docs/ARCHITECTURE.md). Resume development with [the resume prompt](prompts/RESUME.md).
 
 Run `indus hardware` through the same environment to inspect RAM, storage, CPU and GPU data and the current inference budget. JSON `null` means an unknown measurement. The Windows adapter queries DXGI and Direct3D for GPU memory classification. The Linux adapter reads procfs and DRM sysfs and reports dedicated VRAM when the Xe driver exposes a physical size. GPU memory is excluded from the CPU inference budget. A single inference slot is allowed when RAM remains after the host reserve.
+
+## Local text completion
+
+Use a compatible llama.cpp server and a local GGUF you have approved. Start the server on loopback with one slot and CPU-only inference. Pass an absolute path to the GGUF and set the server alias to the manifest ID. Set a context size at or below the manifest's `context_tokens`. The adapter probes the server's health, model list, artifact path, context and slot count before sending the prompt. [llama.cpp HTTP server documentation](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
+
+Create `config/models.json` under the runtime home. Add entries in preferred-to-fallback order. Each entry has these fields:
+
+| Field | Value |
+| --- | --- |
+| `id` | Server alias using letters, digits, periods, hyphens or underscores |
+| `artifact` | GGUF path, absolute or relative to the runtime home |
+| `endpoint` | Owner-managed server URL, such as `http://127.0.0.1:8080` |
+| `context_tokens` | Maximum configured server context |
+| `kv_bytes_per_token` | Estimated KV cache bytes per token for this model and server configuration |
+| `runtime_overhead_bytes` | Runtime estimate in bytes, with a 256 MiB minimum |
+
+The manifest's top-level object contains a `models` array. The RAM check adds the GGUF file size, KV estimate for the full configured context, and runtime overhead, and compares that total with the RAM left after the host reserve. A running server can reduce available RAM and cause this conservative check to reject it.
+
+Run `indus infer --max-tokens 16` through the same environment and pipe a UTF-8 prompt to stdin. Output streams to stdout. Ctrl+C closes the client request. A backend failure before output can select a fallback. A failure after output returns a nonzero exit status with the partial text already written. Windows tests use mocked llama.cpp responses. Live inference is pending a compatible backend, approved weights and sufficient RAM.

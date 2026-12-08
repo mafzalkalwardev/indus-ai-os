@@ -1,11 +1,12 @@
 """Platform probes and the conservative resource budget used for model selection."""
 
 from dataclasses import dataclass
-import json
 import os
 from pathlib import Path
 import platform
 import shutil
+
+from indus.config import ModelPolicy
 
 GIB = 1024**3
 
@@ -63,22 +64,10 @@ def probe(path: Path) -> HardwareProfile:
     )
 
 
-def resource_budget(profile: HardwareProfile, home: Path) -> ResourceBudget:
-    policy = home / "config" / "model-policy.json"
-    try:
-        runtime = json.loads(policy.read_text(encoding="utf-8"))["runtime"]
-        reserve = runtime["minimum_host_reserve_gib"]
-        max_parallel = runtime["max_parallel_on_8gb"]
-        if type(reserve) is not int or reserve < 0 or type(max_parallel) is not int or max_parallel < 1:
-            raise ValueError("expected a nonnegative integer reserve and positive concurrency")
-    except FileNotFoundError:
-        reserve, max_parallel = 2, 1
-    except (OSError, KeyError, TypeError, ValueError) as error:
-        raise ValueError(f"Invalid model policy {policy}") from error
-
+def resource_budget(profile: HardwareProfile, policy: ModelPolicy) -> ResourceBudget:
     ram = profile.available_ram_bytes
     if ram is not None:
-        ram = max(0, ram - reserve * GIB)
+        ram = max(0, ram - policy.minimum_host_reserve_gib * GIB)
     # Higher concurrency requires measured backend performance.
-    parallel = min(max_parallel, 1) if ram else 0
+    parallel = min(policy.max_parallel_on_8gb, 1) if ram else 0
     return ResourceBudget(ram, profile.storage_free_bytes, parallel)

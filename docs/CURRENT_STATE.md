@@ -1,6 +1,8 @@
 # Current state
 
-T01 complete on branch `codex/portable-foundation`. Next task is T02 hardware detection.
+T01 and T02 are complete on branch `codex/portable-foundation`. T03 implementation and mock verification are checkpointed. The next task is the T03 live-model smoke on a host with sufficient RAM, an approved local GGUF, and a compatible llama.cpp server.
+
+## T01 portable API foundation
 
 - Host baseline: Windows 11 Pro, Intel Core i7-1165G7, Iris Xe, 8 GB installed RAM, roughly 460 MiB available initially and 1.60 GiB on recheck. D: had 26.85 GiB free and C: about 4.64 GiB. Python 3.12.10, Git 2.55.0.windows.5, Node 24.19.0 and npm 11.17.0 were observed.
 - Files: `backend/indus/`, `pyproject.toml`, pinned requirements, `tests/test_foundation.py`, Python CI workflow, README and checkpoint docs.
@@ -15,3 +17,12 @@ T02 complete. Next is T03 inference and model manager. T01 checkpoint: `1cd7094`
 - Windows evidence: `.venv/Scripts/indus hardware` detected Iris Xe as shared with 0 dedicated bytes, 2,066,448,384 bytes available RAM and 28,776,804,352 bytes free storage. The model policy left zero RAM budget at that moment. `.venv/Scripts/python -m pytest -q` passed 19 tests, including Linux procfs/DRM fixtures, budget tests and a live Windows CLI test.
 - `wsl.exe -d Ubuntu --exec python3 --version` failed because Ubuntu's registered VHDX path is missing. Linux hardware execution and hosted CI remain unverified. GPU memory fields are unknown when the platform cannot classify them. Windows CPU flags are currently unknown.
 - `llama-server`, Ollama and Qwen were absent from PATH. No listener was found on the checked default inference ports. The real T03 smoke requires a compatible local backend, approved weights and sufficient available RAM.
+
+
+## T03 inference and model manager
+
+- T02 checkpoint: `068a5d2`. Files: `backend/indus/inference/`, config/policy and CLI integration, pinned HTTP dependencies, inference tests, README and checkpoint docs.
+- Windows evidence: `.venv/Scripts/python -m pip install -r requirements-dev.txt -e .` succeeded, `.venv/Scripts/python -m pip check` found no broken requirements, and `.venv/Scripts/python -m pytest -q` passed 35 tests. Mock coverage includes bad endpoints, GGUF estimates, insufficient RAM, context overflow, failed candidates, partial output and cancellation with response cleanup and slot reuse.
+- A separate Windows process running `indus infer --home <temporary home> --max-tokens 16` from another working directory made the expected HTTP calls and streamed the fixture response. That smoke used a temporary RAM policy and a loopback fixture, with no actual model weights.
+- Real-model smoke is NOT RUN. Verify available RAM with `indus hardware` after the approved backend is running. Follow the README to configure its artifact and run a short completion, then record the actual server version, model, output and hardware before marking T03 complete. T04 is next after that verification.
+- Linux host execution and hosted CI are NOT RUN. This session reached the three-task limit. No background work is configured.

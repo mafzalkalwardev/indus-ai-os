@@ -6,6 +6,7 @@ import sys
 
 import pytest
 
+from indus.config import ModelPolicy, load_model_policy
 from indus.hardware import GIB, HardwareProfile, ResourceBudget, linux, resource_budget
 
 
@@ -46,9 +47,9 @@ def test_linux_missing_procfs(tmp_path):
 @pytest.mark.parametrize(("available", "expected", "parallel"), [
     (None, None, 0), (GIB, 0, 0), (3 * GIB, GIB, 1),
 ])
-def test_budget_reserves_ram(tmp_path, available, expected, parallel):
+def test_budget_reserves_ram(available, expected, parallel):
     profile = HardwareProfile("Linux", "x86_64", None, 4, 8 * GIB, available, 3 * GIB, None)
-    assert resource_budget(profile, tmp_path) == ResourceBudget(expected, 3 * GIB, parallel)
+    assert resource_budget(profile, ModelPolicy()) == ResourceBudget(expected, 3 * GIB, parallel)
 
 
 def test_configured_budget_and_invalid_policy(tmp_path):
@@ -56,10 +57,10 @@ def test_configured_budget_and_invalid_policy(tmp_path):
     path.parent.mkdir()
     path.write_text('{"runtime":{"minimum_host_reserve_gib":3,"max_parallel_on_8gb":1}}')
     profile = HardwareProfile("Linux", "x86_64", None, 4, 8 * GIB, 4 * GIB, None, None)
-    assert resource_budget(profile, tmp_path) == ResourceBudget(GIB, None, 1)
+    assert resource_budget(profile, load_model_policy(tmp_path)) == ResourceBudget(GIB, None, 1)
     path.write_text('{"runtime":{"minimum_host_reserve_gib":-1,"max_parallel_on_8gb":1}}')
     with pytest.raises(ValueError, match="Invalid model policy"):
-        resource_budget(profile, tmp_path)
+        resource_budget(profile, load_model_policy(tmp_path))
 
 
 def test_live_hardware_cli(tmp_path):
