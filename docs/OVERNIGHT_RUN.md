@@ -94,3 +94,4 @@
 
 - After the RC2 report checkpoint, found the installed Windows OCR language en-US. Added the native provider and verified the complete API path with a generated image. No dependency, screenshot of the owner's display or account access was needed.
 - RC3 supersedes the earlier candidate. Windows staged startup, assets, shutdown and backup/restore passed. The two local builds matched at SHA-256 `b7cc9f7277898a53a4c0a41302e8841338f83ce1fe7dc4a40b5ec2466e43d4e6`.
+- Software checkpoint `454b9c9` synchronized. Run 47980212574 reproduced the exact RC3 ZIP on Ubuntu and passed staged launch and restore. The full Windows opt-in suite passed 63 tests with one Linux-only skip. Final deliverables are the local RC3 package, checksum and overnight report.

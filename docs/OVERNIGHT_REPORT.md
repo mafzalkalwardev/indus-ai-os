@@ -1,16 +1,16 @@
 # INDUS AI OS overnight report
 
-Session 003 delivered the private **0.1.0rc2 beta**. Windows and hosted Ubuntu checked the same package SHA-256 and successfully launched it, served the dashboard, shut it down gracefully and restored a conversation from backup. The candidate is for development review. Production acceptance remains open.
+Session 003 delivered the private **0.1.0rc3 beta**. Windows and hosted Ubuntu checked the same package SHA-256 and successfully launched it, served the dashboard, shut it down gracefully and restored a conversation from backup. The candidate is for development review. Production acceptance remains open.
 
 ## Session and delivery
 
 | Item | Result |
 | --- | --- |
-| Development interval | December 7, 2026, 21:36:39–22:32:14 EST. About 55 minutes 35 seconds through the final hosted verification. |
+| Development interval | December 7, 2026, 21:36:39–22:38:01 EST. About 1 hour 1 minute 22 seconds through hosted software verification. |
 | Starting source | `d3228c66c4bd4905d9c406ec9ce3f07f157e5749` |
-| Ending software checkpoint | `4bbbff4f89d9f29c0450997ce898a8405598ea17`. The subsequent documentation checkpoint is available on the same branch. |
+| Ending software checkpoint | `454b9c916c264d181b9df52593c98461e81368e7`. The subsequent documentation and CI checkpoint is on the same branch. |
 | GitHub | [Private repository](https://github.com/mafzalkalwardev/indus-ai-os), branch `codex/portable-foundation`, [draft PR #16](https://github.com/mafzalkalwardev/indus-ai-os/pull/16). All 15 issues and milestones were created. The `main` branch remains at the initial foundation snapshot. Its original Windows CI failure was corrected on the development branch. |
-| RC2 package | `dist/verified/indus-ai-os-0.1.0rc2-beta.zip`, 327,520 bytes. SHA-256 `98709ce27092927f58f7dbf2af21f26985d9bccadb6da5be180bb673473ec107`. Reproduced locally and byte-identical to hosted Ubuntu. |
+| RC3 package | `dist/verified/indus-ai-os-0.1.0rc3-beta.zip`, 328,573 bytes. SHA-256 `b7cc9f7277898a53a4c0a41302e8841338f83ce1fe7dc4a40b5ec2466e43d4e6`. Reproduced locally and byte-identical to hosted Ubuntu. |
 | Publication | Verified source pushed privately. The ZIP and SHA-256 sidecar remain local. |
 
 ## Milestone status
@@ -29,16 +29,16 @@ Session 003 delivered the private **0.1.0rc2 beta**. Windows and hosted Ubuntu c
 | T10 Agents and scheduling | Complete for the registered local roles and workflows. Tested SQLite approvals, checkpointing, sequential dispatch, retries, recurrence, deduplication, cancellation and restart recovery. |
 | T11 Knowledge | Complete at the tested scope. FTS5, project isolation, citations and document persistence passed. HTTPS policy and embedding adapter used fixtures. |
 | T12 Business | Partially complete. Invoice drafts and action reports plus five provider adapters tested with fixtures. Mastodon scheduling and replies were exercised with mock payloads. Live account verification remains separately authorized. |
-| T13 Creative Studio | Partially complete. Windows FFmpeg 9.0.2 processed fixture images, WAV and MP4. UTF-8/DOCX extraction and browser studio smoke passed. Hosted Linux lacked FFmpeg. Tesseract, real vision and generation providers remain unverified. |
+| T13 Creative Studio | Partially complete. Windows FFmpeg 9.0.2 processed fixture images, WAV and MP4. UTF-8/DOCX extraction, browser studio smoke and native Windows en-US OCR passed. Hosted Linux lacked FFmpeg. Tesseract, real vision and generation providers remain unverified. |
 | T14 Maintenance | Complete for declarative plugins and offline release management. Digest, capability checks, staged release startup and rollback passed. Model artifact verification is available without downloading weights. |
 | T15 Release engineering | Beta packaging, versioning, manifests, checksums, benchmarks, restore and the acceptance matrix are verified. Production readiness and official publication remain pending. |
 
 ## Verification
 
-- **Windows local regression.** `python -m pytest -q` with all three native opt-ins passed 62 tests, with zero failures and one Linux-only skip. Native checks covered Windows en-US speech, Edge loopback tool operations and FFmpeg. FastAPI's test client emitted a Starlette/httpx deprecation warning.
-- **Hosted CI.** [RC2 run 47979395384](https://github.com/mafzalkalwardev/indus-ai-os/actions/runs/47979395384) passed. Windows ran 59 passing tests and four capability/platform skips. Ubuntu ran 60 passing tests and three native-capability skips. The mount staging helper passed on hosted Ubuntu with a filesystem fixture. Ubuntu also built, staged and ran the exact same RC2 archive.
+- **Windows local regression.** `python -m pytest -q` with all four native opt-ins passed 63 tests, with zero failures and one Linux-only skip. Native checks covered Windows en-US speech, Edge loopback tool operations, FFmpeg and en-US OCR. FastAPI's test client emitted a Starlette/httpx deprecation warning.
+- **Hosted CI.** [RC3 run 47980212574](https://github.com/mafzalkalwardev/indus-ai-os/actions/runs/47980212574) passed. Windows ran 59 passing tests and five capability/platform skips. Ubuntu ran 60 passing tests and four native-capability skips. The mount staging helper passed on hosted Ubuntu with a filesystem fixture. Ubuntu also built, staged and ran the exact same RC3 archive.
 - **Frontend.** `npm run typecheck`, `npm run build` and `npm run smoke` passed. Edge exercised keyboard focus, 390 px layout, SQLite chat and export, citations, document extraction and speech capture with a virtual input.
-- **Package measurements.** Windows startup 1548.43 ms, health median 15.63 ms and p95 16.25 ms. Hosted Ubuntu startup 1017.12 ms, health median 0.62 ms and p95 0.66 ms. Each measurement used 20 loopback requests on its own host and does not represent model throughput.
+- **Package measurements.** Windows startup 1571.36 ms, health median 15.73 ms and p95 16.11 ms. Hosted Ubuntu startup 922.11 ms, health median 0.88 ms and p95 1.06 ms. Each measurement used 20 loopback requests on its own host and does not represent model throughput.
 - **Security.** `pip check`, pinned-runtime `pip-audit` and `npm audit` passed. Reviewed tracked paths, outgoing diffs and credential patterns before private synchronization. The approved logo and tagline were preserved. The beta trusts the local OS user and stores runtime records in local SQLite. Owner authentication, an encrypted vault and broader desktop isolation remain production gates.
 - **Dependencies and storage.** Used existing Python 3.12.10, Node 24.19, installed Edge, Windows SAPI and FFmpeg. Added pinned React, Vite, TypeScript, Playwright Core and local Inter/JetBrains Mono packages in the frontend environment and pip-audit 2.10.1 in an ignored audit environment. The frontend dependency tree measured 95.10 MiB, audit environment 39.46 MiB and Python environment 41.98 MiB. D: remained about 31.33 GiB free against the 10 GiB minimum. No global application, VM or model was installed.
 

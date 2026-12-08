@@ -9,7 +9,7 @@ T01, T02, T04, T05, T06, T10, T11 and T14 are complete on branch `codex/portable
 - The current local candidate is `dist/verified/indus-ai-os-0.1.0rc2-beta.zip` with SHA-256 `98709ce27092927f58f7dbf2af21f26985d9bccadb6da5be180bb673473ec107`. Two builds matched. It includes bounded-memory exports, a Debian application staging helper and Mastodon replies. No archive was published.
 - RC2 Windows AMD64 passed startup, packaged assets, graceful shutdown and offline backup restore. Startup measured 1548.43 ms. Twenty health requests measured 15.63 ms median and 16.25 ms p95.
 - Hosted RC2 run 47979395384 passed Windows and Ubuntu Python and reproduced the Windows ZIP digest. Ubuntu staged startup, shutdown and restore passed.
-- RC3 adds built-in Windows OCR. `dist/verified/indus-ai-os-0.1.0rc3-beta.zip` is 328,573 bytes, SHA-256 `b7cc9f7277898a53a4c0a41302e8841338f83ce1fe7dc4a40b5ec2466e43d4e6`. Two local builds matched. Windows staged startup, assets, graceful shutdown and restoration passed. See [the overnight report](OVERNIGHT_REPORT.md).
+- RC3 adds built-in Windows OCR. `dist/verified/indus-ai-os-0.1.0rc3-beta.zip` is 328,573 bytes, SHA-256 `b7cc9f7277898a53a4c0a41302e8841338f83ce1fe7dc4a40b5ec2466e43d4e6`. Local and hosted Ubuntu builds matched. Windows and hosted Ubuntu staged startup, assets, graceful shutdown and restoration passed. See [the overnight report](OVERNIGHT_REPORT.md).
 
 ## T14 maintenance
 
