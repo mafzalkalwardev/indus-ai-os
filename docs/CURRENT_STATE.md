@@ -2,6 +2,8 @@
 
 Order 005 continues on `codex/order-005-intelligence`. Managed conversational inference has fixture evidence and live Qwen remains RAM-gated. RC3 and Order 004 measurements below are historical. See [Order 005](DEVELOPMENT_ORDER_005_REPORT.md) and [current acceptance](ACCEPTANCE_MATRIX.md).
 
+RC4 is the local development candidate. Persistent owner goals and model-suggested read-only DAGs are implemented. Model output was tested with fixtures and the manually approved goal flow passed in Edge. Next is the role registry and bounded delegation.
+
 Order 004 completed T03 live technical verification with Stories260K and the pinned llama.cpp CPU backend. The successful post-start budget was 271,753,216 bytes with the unchanged 2 GiB reserve. Real dashboard API conversation persistence passed. Next is Qwen conversational verification on a host that meets its separate RAM estimate. See [Order 004](DEVELOPMENT_ORDER_004_REPORT.md).
 
 Owner authentication and the encrypted integration vault are available as offline opt-in configuration. The current owner home was left uninitialized so the owner can enter their own passphrases.

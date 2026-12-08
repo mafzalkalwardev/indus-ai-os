@@ -82,3 +82,32 @@ def test_goal_validation_and_owner_boundary(tmp_path, monkeypatch):
     created = client.post(url, json=SPEC)
     assert created.status_code == 201
     assert client.get(url.replace("/local/", "/other/") + "/" + created.json()["id"]).status_code == 404
+
+
+def test_model_cannot_expand_owner_capabilities(tmp_path, monkeypatch):
+    password = "Dedicated planner test passphrase"
+    monkeypatch.setattr("getpass.getpass", lambda _: password)
+    configure_owner(tmp_path / "runtime-data")
+    payloads = iter([
+        '{"steps":[{"id":"read","capability":"memory"}]}',
+        '{"steps":[{"id":"host","capability":"hardware","depends_on":["host"]}]}',
+        '{"steps":[{"id":"host","capability":"hardware"}]}',
+    ])
+
+    class ModelFixture:
+        async def stream(self, _, limit, **options):
+            assert limit == 256 and options["require_chat_template"]
+            yield next(payloads)
+
+    app = create_app(tmp_path, manager_factory=lambda *_: ModelFixture())
+    client = TestClient(app, base_url="http://127.0.0.1:8765")
+    url = "/api/projects/local/goals"
+    token = client.post("/api/auth/login", json={"password": password}).json()["token"]
+    client.headers["Authorization"] = "Bearer " + token
+    intent = {"objective": "Read system RAM", "criteria": ["Verify RAM"], "capabilities": ["hardware"]}
+    assert client.post(url + "/plan", json=intent).status_code == 422
+    assert client.post(url + "/plan", json=intent).status_code == 422
+    assert client.get(url).json() == []
+    accepted = client.post(url + "/plan", json=intent)
+    assert accepted.status_code == 201
+    assert accepted.json()["state"] == "WAITING_FOR_APPROVAL"

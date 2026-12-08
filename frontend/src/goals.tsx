@@ -13,6 +13,7 @@ export function Goals({project}: {project: string}) {
   const [objective, setObjective] = useState('')
   const [criterion, setCriterion] = useState('')
   const [capability, setCapability] = useState('hardware')
+  const [modelPlan, setModelPlan] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const report = (failure: unknown) => setError(failure instanceof Error ? failure.message : 'Goal request failed')
@@ -46,9 +47,9 @@ export function Goals({project}: {project: string}) {
       <form className="composer" onSubmit={event => {
         event.preventDefault()
         void act(async () => {
-          const created = await api<Goal>(path, 'POST', {
+          const created = await api<Goal>(path + (modelPlan ? '/plan' : ''), 'POST', {
             objective, criteria: [criterion], capabilities: [capability],
-            steps: [{id: 'collect', capability}],
+            ...(!modelPlan && {steps: [{id: 'collect', capability}]}),
           })
           setItems(current => [created, ...current])
           select(await api<Goal>(path + '/' + created.id))
@@ -61,6 +62,8 @@ export function Goals({project}: {project: string}) {
         <label>Read-only capability <select value={capability} onChange={e => setCapability(e.target.value)}>
           <option value="hardware">Hardware inventory</option><option value="memory">Conversation inventory</option>
         </select></label>
+        <label><input type="checkbox" checked={modelPlan} onChange={e => setModelPlan(e.target.checked)} />
+          Ask the local model to propose the steps</label>
         <div className="actions">
           <button disabled={busy}>Create goal</button>
           <button type="button" disabled={busy} onClick={() => act(refresh)}>Refresh goals</button>

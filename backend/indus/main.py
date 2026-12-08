@@ -87,7 +87,7 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         install_dashboard(app, home, config)
         install_tools(app, home, config.data_path(home))
         install_tasks(app, queue, owner, inference_slot, lambda: model_factory(home, config))
-        install_goals(app, queue.goals, owner)
+        install_goals(app, queue.goals, owner, inference_slot, lambda: model_factory(home, config))
         install_knowledge(app, home, config, KnowledgeIndex(store, embedding_provider))
         install_integrations(app, home, config, store, integration_transport, credentials)
         install_media(app, media_studio or MediaStudio())

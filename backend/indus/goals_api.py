@@ -2,10 +2,14 @@
 
 from typing import Annotated, Literal
 
-from fastapi import HTTPException, Path
+from fastapi import HTTPException, Path, Request
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.concurrency import run_in_threadpool
 
-from indus.goals import GoalConflict, GoalSpec
+from indus.goal_planner import InvalidPlan, propose
+from indus.goals import GoalConflict, GoalIntent, GoalSpec
+from indus.inference import InferenceError
+from indus.voice import while_connected
 
 Project = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{1,80}$")]
 Identifier = Annotated[str, Path(pattern=r"^[a-f0-9]{32}$")]
@@ -17,7 +21,7 @@ class Action(BaseModel):
     revision: int = Field(ge=0)
 
 
-def install_goals(app, goals, owner):
+def install_goals(app, goals, owner, inference_slot, manager_factory):
     def require_owner():
         if not owner.enabled:
             raise HTTPException(403, "Initialize owner authentication to use persistent goals")
@@ -31,6 +35,21 @@ def install_goals(app, goals, owner):
     def submit(project: Project, spec: GoalSpec):
         require_owner()
         return goals.submit(project, spec)
+
+    @app.post("/api/projects/{project}/goals/plan", status_code=201)
+    async def plan(project: Project, request: Request, intent: GoalIntent):
+        require_owner()
+        if inference_slot.locked():
+            raise HTTPException(409, "An inference request is already running")
+        async with inference_slot:
+            try:
+                manager = await run_in_threadpool(manager_factory)
+                spec = await while_connected(request, propose(manager, intent))
+            except InvalidPlan as error:
+                raise HTTPException(422, str(error)) from None
+            except InferenceError as error:
+                raise HTTPException(503, str(error)) from None
+        return await run_in_threadpool(goals.submit, project, spec)
 
     @app.get("/api/projects/{project}/goals/{identifier}")
     def inspect(project: Project, identifier: Identifier):

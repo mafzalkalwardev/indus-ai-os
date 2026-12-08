@@ -15,3 +15,10 @@
 - Plans require explicit owner approval. After evidence collection, owner verification records acceptance or failure against the stored criteria. In-flight evidence is discarded after pause or cancel. Recovery resumes interrupted eligible work within its attempt budget.
 - New Goals dashboard supports manual creation, plan review and state transitions. The API supports multi-step DAGs. Targeted goal, task and lifecycle tests passed (11). Type check and frontend build passed.
 - Next is model-driven proposal of the same strictly validated, read-only graph.
+
+## Model planning and development beta
+
+- A conversational local model can propose bounded DAG steps. The result is parsed under an exact schema and revalidated against owner capabilities and dependencies before a pending approval is written. Malformed, cyclic and unauthorized results create no goal. Live Qwen planning remains RAM-gated. Automatic replanning and broader agent roles remain open.
+- Authenticated Edge smoke created and approved a goal, collected a real host report and confirmed its criteria. Full Windows Python regression passed 71 tests with 5 optional/platform skips. Dependency consistency, frontend type check and build passed.
+- RC4 is a development candidate. The next independent milestone is the extensible role registry and bounded delegation over the existing goal queue, followed by the other gates in the intelligence roadmap.
+- Two local RC4 builds matched at SHA-256 `0470a1cc535f8e70783fcbdaddd65f3253f46b6de192a704b9057730d933875a` (347,376 bytes). Windows staged startup, dashboard assets, shutdown, and backup restoration passed using `scripts/verify_release.py`. The archive remains local under `dist/order-005/verified`.

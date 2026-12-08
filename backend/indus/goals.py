@@ -22,20 +22,27 @@ class Step(BaseModel):
     depends_on: list[StepId] = Field(default_factory=list, max_length=12)
 
 
-class GoalSpec(BaseModel):
+class GoalIntent(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     objective: str = Field(min_length=1, max_length=1000)
     criteria: list[str] = Field(min_length=1, max_length=12)
     capabilities: list[Capability] = Field(min_length=1, max_length=2)
-    steps: list[Step] = Field(min_length=1, max_length=12)
     priority: int = Field(default=0, ge=0, le=10)
     max_seconds: int = Field(default=120, ge=5, le=1200)
     max_retries: int = Field(default=1, ge=0, le=2)
 
     @model_validator(mode="after")
-    def validate_plan(self):
+    def validate_intent(self):
         if not self.objective.strip() or any(not item.strip() or len(item) > 240 for item in self.criteria):
             raise ValueError("Provide an objective and bounded success criteria")
+        return self
+
+
+class GoalSpec(GoalIntent):
+    steps: list[Step] = Field(min_length=1, max_length=12)
+
+    @model_validator(mode="after")
+    def validate_plan(self):
         ids = {step.id for step in self.steps}
         if len(ids) != len(self.steps):
             raise ValueError("Step IDs must be unique")
