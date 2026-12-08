@@ -97,6 +97,29 @@ def test_discovered_cli_keeps_all_guardrails():
         compatibility_guards("--no-ui --no-ui-mcp-proxy " + common.replace("--no-agent", "--no-agent-extra"))
 
 
+def test_automatic_start_retries_once_and_explicit_start_never_substitutes(tmp_path, monkeypatch):
+    engine, artifact = fixture(tmp_path)
+    manifest_path = tmp_path / "config/models.json"
+    model = Manifest.model_validate_json(manifest_path.read_bytes()).models[0]
+    fallback = model.model_copy(update={"id": "fallback"})
+    manifest_path.write_text(Manifest(models=[model, fallback]).model_dump_json())
+    launches = []
+    monkeypatch.setattr(engine, "budget", lambda _: None)
+
+    async def launch(_executable, _pin, _artifact, candidate):
+        launches.append(candidate.id)
+        if candidate.id == model.id:
+            raise InferenceError("Fixture startup failure")
+
+    monkeypatch.setattr(engine, "launch", launch)
+    asyncio.run(engine.start(None))
+    assert launches == [model.id, fallback.id]
+    launches.clear()
+    with pytest.raises(InferenceError, match="Fixture startup failure"):
+        asyncio.run(engine.start(model.id))
+    assert launches == [model.id]
+
+
 def test_switch_validates_before_stop_and_restores_on_failed_admission(tmp_path, monkeypatch):
     engine, artifact = fixture(tmp_path)
     manifest_path = tmp_path / "config/models.json"

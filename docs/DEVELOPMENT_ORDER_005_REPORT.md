@@ -124,3 +124,7 @@
 
 - Hosted RC8 run 48145415897 passed and reproduced the local archive checksum. The next branch checkpoint adds opt-in `"profile": "discover"` in `config/model-runtime.json`. The managed launcher checks the pinned digest before the bounded `--help` probe. It accepts documented UI and proxy aliases and still requires API key, agent-disable and CORS controls. [Upstream server options](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
 - The existing Windows llama.cpp executable passed the bounded help probe without opening a listening server or loading weights. Managed inference and transfer tests passed 8 cases, including failure when safeguards are absent. Measured available RAM was 980,533,248 bytes and the inference budget was zero. The 2 GiB reserve remains in place. Live compatibility with a second backend build and the memory-accounting investigation remain open.
+
+## Automatic managed startup fallback
+
+- Models can start the recommended conversational model. If its launch fails and the backend is gone, the runtime can try the next approved candidate once and measures admission again. A model selected by name still returns its own error. The targeted managed inference and transfer suite passed 9 tests.

@@ -104,7 +104,7 @@ class ManagedEngine:
             raise InferenceError(f"Model requires {required} bytes; current inference budget is {budget.ram_bytes or 0} bytes")
         return policy, budget
 
-    def prepare(self, identifier: str | None, *, check_budget: bool = True):
+    def prepare(self, identifier: str | None, *, check_budget: bool = True, tried: frozenset[str] = frozenset()):
         with (self.home / "config" / "model-runtime.json").open("rb") as source:
             pin = RuntimePin.model_validate_json(source.read(4097))
         executable = (self.home / pin.executable).resolve(strict=True)
@@ -115,6 +115,8 @@ class ManagedEngine:
         reasons = []
         context_limit = load_model_policy(self.home).default_context_tokens
         for model in load_manifest(self.home).models:
+            if model.id in tried:
+                continue
             if identifier is not None and identifier != model.id:
                 continue
             if model.chat_template == "plain":
@@ -139,8 +141,29 @@ class ManagedEngine:
             if self.active.process.returncode is None:
                 raise InferenceError("Stop the active managed model before switching")
             await self.stop()
-        executable, pin, artifact, model = await asyncio.to_thread(self.prepare, identifier)
-        await self.launch(executable, pin, artifact, model)
+        if identifier is not None:
+            await self.launch(*await asyncio.to_thread(self.prepare, identifier))
+            return
+        tried = set()
+        last_error = None
+        # Allow one fallback on low-memory hosts. Each candidate has to
+        # pass admission using a fresh memory measurement.
+        for _ in range(2):
+            try:
+                candidate = await asyncio.to_thread(self.prepare, None, tried=frozenset(tried))
+            except InferenceError:
+                if last_error is None:
+                    raise
+                break
+            try:
+                await self.launch(*candidate)
+                return
+            except (InferenceError, OSError, BackendError, TimeoutError) as error:
+                if self.active is not None:
+                    raise
+                last_error = error
+                tried.add(candidate[3].id)
+        raise last_error
 
     async def switch(self, identifier: str):
         previous = self.active

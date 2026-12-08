@@ -103,7 +103,7 @@ function Models() {
     setBusy(true)
     setRuntimeError('')
     try {
-      setRuntime(await api('/api/model-runtime/' + action, 'POST', action === 'start' ? {model} : undefined))
+      setRuntime(await api('/api/model-runtime/' + action, 'POST', action === 'stop' ? undefined : {model}))
     } catch (error) {
       setRuntimeError(error instanceof Error ? error.message : 'Managed model operation failed')
     } finally { setBusy(false) }
@@ -131,6 +131,8 @@ function Models() {
     {transferring && <button disabled={busy} onClick={() => download('cancel')}>Cancel download</button>}
     {runtime?.model && <p role="status">{runtime.model} · {runtime.verified ? 'Verified backend' : 'Backend unavailable'}</p>}
     {runtime?.model && <button disabled={busy} onClick={() => control('stop')}>Stop managed model</button>}
+    {!runtime?.model && hasOwnerToken() && models.some(model => model.chat_template !== 'plain' && model.fits) &&
+      <button disabled={busy} onClick={() => control('start')}>Start recommended model</button>}
     {models.length ? <div className="table-scroll"><table>
       <thead><tr><th>Model</th><th>Context tokens</th><th>Memory fit</th><th>Backend</th></tr></thead>
       <tbody>{models.map(model => <tr key={model.id}><th scope="row">{model.id}</th>
