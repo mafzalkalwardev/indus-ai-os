@@ -48,12 +48,15 @@ async def _lines(response) -> AsyncIterator[bytes]:
 
 
 class LlamaServer:
-    def __init__(self, client: httpx.AsyncClient, model: Model, artifact: Path):
+    def __init__(self, client: httpx.AsyncClient, model: Model, artifact: Path, key: str | None = None):
         self.client = client
         self.model = model
         self.artifact = artifact
+        self.key = key
 
     def headers(self):
+        if self.key is not None:
+            return {"Authorization": "Bearer " + self.key}
         if self.model.backend_key_env is None:
             return {}
         token = os.environ.get(self.model.backend_key_env)

@@ -1,0 +1,96 @@
+import asyncio
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+from indus.hardware import GIB, ResourceBudget
+from indus.inference import InferenceError
+from indus.inference.managed import ManagedEngine
+from indus.inference.manifest import Manifest, Model
+from indus.config import ModelPolicy
+
+
+def fixture(tmp_path):
+    data = tmp_path / "runtime-data"
+    config = tmp_path / "config"
+    data.mkdir()
+    config.mkdir()
+    executable = data / ("llama-server.exe" if sys.platform == "win32" else "llama-server")
+    executable.write_bytes(b"test executable")
+    artifact = data / "model.gguf"
+    artifact.write_bytes(b"GGUF test artifact")
+    digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+    (config / "model-runtime.json").write_text(json.dumps({
+        "executable": str(executable), "sha256": digest(executable),
+    }))
+    model = Model(id="local", artifact=str(artifact), endpoint="http://127.0.0.1:8080",
+                  context_tokens=512, kv_bytes_per_token=256, runtime_overhead_bytes=256 * 1024**2,
+                  sha256=digest(artifact), chat_template="qwen2.5")
+    (config / "models.json").write_text(Manifest(models=[model]).model_dump_json())
+    return ManagedEngine(tmp_path, data), artifact
+
+
+def test_pinned_start_and_failed_post_start_budget_close_guardian(tmp_path, monkeypatch):
+    engine, _ = fixture(tmp_path)
+    checks = []
+
+    def budget(required):
+        checks.append(required)
+        if len(checks) == 2:
+            raise InferenceError("Budget fell after startup")
+        return ModelPolicy(), ResourceBudget(GIB, 20 * GIB, 1)
+
+    class Process:
+        returncode = None
+        stdin = None
+
+        def close(self):
+            self.returncode = 0
+
+        async def wait(self):
+            assert self.returncode == 0
+
+    process = Process()
+    process.stdin = process
+
+    async def launch(*args, **options):
+        assert options["env"]["LLAMA_API_KEY"] not in args
+        assert args[args.index("--host") + 1] == "127.0.0.1"
+        assert args[args.index("--parallel") + 1] == "1"
+        return process
+
+    async def identity(server):
+        assert server.headers()["Authorization"].startswith("Bearer ")
+
+    monkeypatch.setattr(engine, "budget", budget)
+    monkeypatch.setattr("indus.inference.managed.asyncio.create_subprocess_exec", launch)
+    monkeypatch.setattr("indus.inference.managed.LlamaServer.probe", identity)
+    with pytest.raises(InferenceError, match="fell after startup"):
+        asyncio.run(engine.start(None))
+    assert checks[0] == checks[1]
+    assert process.returncode == 0 and engine.active is None
+
+
+def test_prepare_rejects_tampered_weights(tmp_path, monkeypatch):
+    engine, artifact = fixture(tmp_path)
+    monkeypatch.setattr(engine, "budget", lambda _: None)
+    artifact.write_bytes(b"GGUF different file")
+    with pytest.raises(InferenceError, match="checksum"):
+        engine.prepare(None)
+
+
+def test_guardian_exits_after_owner_pipe_closes():
+    path = Path(__file__).resolve().parents[1] / "backend/indus/inference/guardian.py"
+    process = subprocess.Popen([sys.executable, str(path), sys.executable, "-c",
+                                "import time; time.sleep(60)"], stdin=subprocess.PIPE)
+    try:
+        process.communicate(b"", timeout=15)
+        assert process.poll() is not None
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait(5)

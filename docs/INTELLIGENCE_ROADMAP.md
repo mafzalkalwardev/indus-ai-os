@@ -1,0 +1,18 @@
+# Intelligence roadmap
+
+The [original roadmap](ROADMAP.md) remains the platform milestone record.
+
+| Order 005 phase | Delivery gate |
+| --- | --- |
+| 0 Reconciliation | Verify stacked drafts, preserve private diagnostics and keep historical evidence distinct. |
+| 1 Managed inference | Pinned process lifecycle, measured admission, identity, guarded transfers and live Qwen. |
+| 2 Persistent goals | Scoped durable states, bounded execution, recovery and owner controls. |
+| 3 Orchestration | Validated dependency graph, bounded replanning and verified results. |
+| 4 Roles | Shared task and memory infrastructure, delegation and review under explicit capabilities. |
+| 5 Developer workspace | Authorized disposable project patches, allowlisted checks and rollback. |
+| 6 Memory | Scoped working memory, provenance, expiry and bounded retrieval. |
+| 7 Computer operation | Modular providers with previews, isolation and fixture validation. |
+| 8 Security | Review session/vault lifecycle, approvals, broker boundaries and recovery. |
+| 9 Dashboard | Connect controls to verified backend functions and expose actual state. |
+| 10 Portable Debian | Reproducible isolated build and separate boot acceptance. |
+| 11 Release | Cross-platform verification and a new development beta. |

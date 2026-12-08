@@ -76,10 +76,36 @@ function Models() {
   const [models, setModels] = useState<Model[]>()
   const [error, setError] = useState('')
   const [health, setHealth] = useState<Record<string, string>>({})
+  const [runtime, setRuntime] = useState<{model: string | null; verified: boolean}>()
+  const [runtimeError, setRuntimeError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const refresh = () => api<{model: string | null; verified: boolean}>('/api/model-runtime')
+  useEffect(() => {
+    let active = true
+    const timer = window.setInterval(poll, 5000)
+    function poll() {
+      refresh().then(value => { if (active) setRuntime(value) })
+        .catch(() => { if (active) setRuntime(undefined) })
+    }
+    poll()
+    return () => { active = false; window.clearInterval(timer) }
+  }, [])
+  async function control(action: 'start' | 'stop', model?: string) {
+    setBusy(true)
+    setRuntimeError('')
+    try {
+      setRuntime(await api('/api/model-runtime/' + action, 'POST', action === 'start' ? {model} : undefined))
+    } catch (error) {
+      setRuntimeError(error instanceof Error ? error.message : 'Managed model operation failed')
+    } finally { setBusy(false) }
+  }
   useEffect(() => { api<Model[]>('/api/models').then(setModels).catch(error => setError(error.message)) }, [])
   if (error) return <p role="alert" className="error">{error}</p>
   if (!models) return <p role="status">Reading configured models…</p>
   return <section className="panel">
+    {runtimeError && <p className="error" role="alert">{runtimeError}</p>}
+    {runtime?.model && <p role="status">{runtime.model} · {runtime.verified ? 'Verified backend' : 'Backend unavailable'}</p>}
+    {runtime?.model && <button disabled={busy} onClick={() => control('stop')}>Stop managed model</button>}
     {models.length ? <div className="table-scroll"><table>
       <thead><tr><th>Model</th><th>Context tokens</th><th>Memory fit</th><th>Backend</th></tr></thead>
       <tbody>{models.map(model => <tr key={model.id}><th scope="row">{model.id}</th>
@@ -88,7 +114,9 @@ function Models() {
           `${gib(model.estimated_ram)} required / ${gib(model.available_budget)} available. ${model.suggested
             ? 'Suggested by RAM' : model.fits ? 'Fits measured budget' : 'Insufficient measured RAM'}`}
           {model.license && <p className="muted">{model.license}</p>}</td>
-        <td><button onClick={() => {
+        <td>{model.chat_template !== 'plain' && <button disabled={busy || !!runtime?.model}
+          onClick={() => control('start', model.id)}>Start managed model</button>}
+          <button onClick={() => {
           setHealth(value => ({...value, [model.id]: 'Checking…'}))
           api<{verified: boolean}>('/api/models/' + encodeURIComponent(model.id) + '/health')
             .then(result => setHealth(value => ({...value, [model.id]: result.verified ? 'Verified identity' : 'Unavailable or unverified'})))

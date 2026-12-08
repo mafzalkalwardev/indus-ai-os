@@ -2,7 +2,7 @@
 
 import argparse
 import asyncio
-from contextlib import aclosing
+from contextlib import aclosing, asynccontextmanager
 from dataclasses import asdict
 import getpass
 import json
@@ -10,8 +10,9 @@ from pathlib import Path
 import sqlite3
 import sys
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 import uvicorn
 
 from indus.chat import build_manager, install_chat
@@ -20,6 +21,8 @@ from indus.dashboard import install_dashboard
 from indus.hardware import probe, resource_budget
 from indus.inference import InferenceError, MAX_PROMPT_BYTES, ModelManager
 from indus.inference.manifest import load_manifest
+from indus.inference.managed import ManagedEngine
+from indus.inference.llama import BackendError
 from indus.integrations_api import install_integrations
 from indus.knowledge import KnowledgeIndex
 from indus.knowledge_api import install_knowledge
@@ -36,6 +39,11 @@ from indus.voice import install_voice, system_speech
 from indus.vault import configure_secret, open_vault
 
 
+class ModelStart(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    model: str | None = Field(default=None, pattern=r"^[A-Za-z0-9._-]{1,128}$")
+
+
 def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
                voice_factory=system_speech, speaker_provider=None, embedding_provider=None,
                integration_transport=None, media_studio=None, credentials=None,
@@ -47,7 +55,17 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         store = MemoryStore(data_path / "memory.sqlite3")
         queue = TaskQueue(store, data_path, config.max_task_retries)
         owner = OwnerAccess(data_path)
-    app = FastAPI(title="INDUS AI OS", lifespan=queue.lifespan if queue else None)
+        engine = ManagedEngine(home, data_path)
+
+    @asynccontextmanager
+    async def managed_lifespan(app):
+        try:
+            async with queue.lifespan(app):
+                yield
+        finally:
+            await engine.stop()
+
+    app = FastAPI(title="INDUS AI OS", lifespan=managed_lifespan if queue else None)
 
     @app.get("/health")
     async def health() -> dict[str, str]:
@@ -55,17 +73,51 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
 
     if home is not None:
         inference_slot = asyncio.Lock()
+        default_factory = chat_options.get("manager_factory", build_manager)
+
+        def model_factory(model_home, model_config):
+            return engine.manager() or default_factory(model_home, model_config)
+
+        chat_options["manager_factory"] = model_factory
         install_chat(app, home, config, store, **chat_options, slot=inference_slot)
         install_voice(app, store, voice_factory(), speaker_provider)
         install_dashboard(app, home, config)
         install_tools(app, home, config.data_path(home))
-        install_tasks(app, queue, owner, inference_slot,
-                      lambda: chat_options.get("manager_factory", build_manager)(home, config))
+        install_tasks(app, queue, owner, inference_slot, lambda: model_factory(home, config))
         install_knowledge(app, home, config, KnowledgeIndex(store, embedding_provider))
         install_integrations(app, home, config, store, integration_transport, credentials)
         install_media(app, media_studio or MediaStudio())
         install_maintenance(app, data_path)
         owner.install(app)
+
+        @app.get("/api/model-runtime")
+        async def managed_status():
+            return await engine.status()
+
+        @app.post("/api/model-runtime/start")
+        async def managed_start(data: ModelStart):
+            if not owner.enabled:
+                raise HTTPException(403, "Initialize owner authentication before managing model processes")
+            if inference_slot.locked():
+                raise HTTPException(409, "Inference or a model operation is already in progress")
+            async with inference_slot:
+                try:
+                    await engine.start(data.model)
+                except InferenceError as error:
+                    raise HTTPException(409, str(error)) from None
+                except (OSError, ValueError, BackendError, TimeoutError):
+                    raise HTTPException(503, "Pinned model runtime is unavailable or failed startup") from None
+                return await engine.status()
+
+        @app.post("/api/model-runtime/stop")
+        async def managed_stop():
+            if not owner.enabled:
+                raise HTTPException(403, "Initialize owner authentication before managing model processes")
+            if inference_slot.locked():
+                raise HTTPException(409, "Cancel active inference before stopping the backend")
+            async with inference_slot:
+                await engine.stop()
+                return await engine.status()
 
         @app.middleware("http")
         async def local_owner_boundary(request: Request, call_next):

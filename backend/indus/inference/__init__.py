@@ -43,11 +43,13 @@ def qwen_prompt(history, message):
 
 
 class ModelManager:
-    def __init__(self, home: Path, manifest: Manifest, budget: ResourceBudget, context_limit: int):
+    def __init__(self, home: Path, manifest: Manifest, budget: ResourceBudget, context_limit: int,
+                 *, backend_key: str | None = None):
         self.home = home
         self.manifest = manifest
         self.budget = budget
         self.context_limit = context_limit
+        self.backend_key = backend_key
         self._slot = asyncio.Semaphore(1)
 
     async def stream(
@@ -92,7 +94,7 @@ class ModelManager:
                 if needed > self.budget.ram_bytes:
                     reasons.add("insufficient RAM")
                     continue
-                adapter = LlamaServer(client, model, artifact)
+                adapter = LlamaServer(client, model, artifact, self.backend_key)
                 try:
                     chatml = model.chat_template == "qwen2.5" and chat is not None
                     rendered = qwen_prompt(*chat) if chatml else prompt

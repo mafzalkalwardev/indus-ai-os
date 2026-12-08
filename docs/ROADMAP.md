@@ -1,6 +1,8 @@
 # Roadmap
 Dependencies are sequential by default; document exceptions.
 
+The [intelligence roadmap](INTELLIGENCE_ROADMAP.md) tracks Order 005 separately from these platform milestones.
+
 - [x] T01 — Foundation: Create Python package, minimal FastAPI health endpoint, config loader, path resolution, pytest and CI; preserve logo. Acceptance: Health endpoint and config/path tests pass; clean install documented.
 - [x] T02 — Hardware detection: Implement cross-platform hardware profile and resource budget, fixture tests. Acceptance: Reports available RAM, shared vs dedicated GPU, disk and OS; unknown fields explicit.
 - [x] T03 — Inference and model manager: Stories260K passed real gated Windows CPU inference, streaming, cancellation, shutdown and dashboard API persistence. Conversational Qwen verification remains RAM-gated.

@@ -1,0 +1,165 @@
+"""Owner-managed CPU backend for an explicitly pinned local runtime."""
+
+import asyncio
+from dataclasses import dataclass
+import hashlib
+import os
+from pathlib import Path
+import secrets
+import socket
+import sys
+
+import httpx
+from pydantic import BaseModel, ConfigDict, Field
+
+from indus.config import load_model_policy
+from indus.hardware import GIB, probe, resource_budget
+from indus.inference import InferenceError, ModelManager
+from indus.inference.llama import BackendError, LlamaServer
+from indus.inference.manifest import Manifest, Model, load_manifest
+
+MIN_DISK_BYTES = 10 * GIB
+
+
+class RuntimePin(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    executable: str = Field(min_length=1, max_length=1024)
+    sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    threads: int = Field(default=2, ge=1, le=8)
+
+
+@dataclass
+class Running:
+    process: asyncio.subprocess.Process
+    model: Model
+    artifact: Path
+    key: str
+
+
+def verify_digest(path: Path, expected: str | None):
+    if expected is None:
+        raise InferenceError("An owner-approved checksum is required")
+    with path.open("rb") as source:
+        if hashlib.file_digest(source, "sha256").hexdigest() != expected:
+            raise InferenceError("Pinned inference artifact failed its checksum")
+
+
+class ManagedEngine:
+    def __init__(self, home: Path, data: Path):
+        self.home = home
+        self.data = data
+        self.active: Running | None = None
+
+    def budget(self, required: int):
+        policy = load_model_policy(self.home)
+        if policy.minimum_host_reserve_gib < 2:
+            raise InferenceError("Managed inference requires a host reserve of at least 2 GiB")
+        profile = probe(self.data)
+        budget = resource_budget(profile, policy)
+        if (profile.storage_free_bytes or 0) < MIN_DISK_BYTES:
+            raise InferenceError("Managed inference requires at least 10 GiB of free storage")
+        if not budget.max_parallel or required > (budget.ram_bytes or 0):
+            raise InferenceError(f"Model requires {required} bytes; current inference budget is {budget.ram_bytes or 0} bytes")
+        return policy, budget
+
+    def prepare(self, identifier: str | None):
+        with (self.home / "config" / "model-runtime.json").open("rb") as source:
+            pin = RuntimePin.model_validate_json(source.read(4097))
+        executable = (self.home / pin.executable).resolve(strict=True)
+        if executable.name.lower() != ("llama-server.exe" if sys.platform == "win32" else "llama-server"):
+            raise InferenceError("The pinned runtime must be a llama-server executable")
+        if not executable.is_relative_to(self.data.resolve()):
+            raise InferenceError("Place the pinned runtime inside the configured runtime storage")
+        reasons = []
+        context_limit = load_model_policy(self.home).default_context_tokens
+        for model in load_manifest(self.home).models:
+            if identifier is not None and identifier != model.id:
+                continue
+            if model.chat_template == "plain":
+                reasons.append("technical models are limited to the standalone smoke")
+                continue
+            model = model.model_copy(update={"context_tokens": min(model.context_tokens, context_limit)})
+            try:
+                artifact = (self.home / model.artifact).resolve(strict=True)
+                self.budget(model.estimated_ram(artifact))
+                verify_digest(artifact, model.sha256)
+            except (OSError, ValueError, InferenceError) as error:
+                reasons.append(str(error) if isinstance(error, InferenceError) else "unavailable GGUF artifact")
+                continue
+            verify_digest(executable, pin.sha256)
+            return executable, pin, artifact, model
+        raise InferenceError("; ".join(dict.fromkeys(reasons)) or "No registered conversational model matches")
+
+    async def start(self, identifier: str | None):
+        if self.active is not None:
+            if self.active.process.returncode is None:
+                raise InferenceError("Stop the active managed model before switching")
+            await self.stop()
+        executable, pin, artifact, model = await asyncio.to_thread(self.prepare, identifier)
+        with socket.socket() as reservation:
+            reservation.bind(("127.0.0.1", 0))
+            port = reservation.getsockname()[1]
+        model = model.model_copy(update={"endpoint": f"http://127.0.0.1:{port}"})
+        key = secrets.token_urlsafe(32)
+        args = [
+            str(executable), "-m", str(artifact), "--alias", model.id, "--host", "127.0.0.1",
+            "--port", str(port), "-ngl", "0", "--parallel", "1", "-c", str(model.context_tokens),
+            "-t", str(pin.threads), "-b", "64", "-ub", "64", "--no-ui", "--no-webui-mcp-proxy",
+            "--cors-origins", "localhost", "--no-cors-credentials", "--no-agent",
+        ]
+        # Start a pipe guardian. Closing the pipe, including on parent exit,
+        # asks the guardian to shut down the exact child it launched.
+        env = {k: v for k, v in os.environ.items()
+               if k.upper() in {"SYSTEMROOT", "WINDIR", "PATH", "TMP", "TEMP", "LD_LIBRARY_PATH"}}
+        env["LLAMA_API_KEY"] = key
+        process = await asyncio.create_subprocess_exec(
+            sys.executable, "-I", str(Path(__file__).with_name("guardian.py")), *args,
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.DEVNULL, env=env,
+        )
+        self.active = Running(process, model, artifact, key)
+        try:
+            async with asyncio.timeout(25), httpx.AsyncClient(trust_env=False, timeout=2) as client:
+                server = LlamaServer(client, model, artifact, key)
+                while process.returncode is None:
+                    try:
+                        await server.probe()
+                    except (httpx.HTTPError, BackendError, ValueError, TypeError, KeyError):
+                        await asyncio.sleep(.2)
+                        continue
+                    break
+                else:
+                    raise InferenceError("Pinned backend exited before its identity could be verified")
+            await asyncio.to_thread(self.budget, model.estimated_ram(artifact))
+        except BaseException:
+            await self.stop()
+            raise
+
+    async def stop(self):
+        running = self.active
+        if running is not None:
+            running.process.stdin.close()
+            await asyncio.wait_for(running.process.wait(), timeout=16)
+            self.active = None
+
+    def manager(self):
+        running = self.active
+        if running is None or running.process.returncode is not None:
+            return None
+        policy, budget = self.budget(running.model.estimated_ram(running.artifact))
+        return ModelManager(self.home, Manifest(models=[running.model]), budget, policy.default_context_tokens,
+                            backend_key=running.key)
+
+    async def status(self):
+        running = self.active
+        if running is None:
+            return {"model": None, "verified": False}
+        verified = False
+        if running.process.returncode is None:
+            try:
+                async with httpx.AsyncClient(trust_env=False, timeout=2) as client:
+                    await LlamaServer(client, running.model, running.artifact, running.key).probe()
+                verified = True
+            except (httpx.HTTPError, BackendError, ValueError, TypeError, KeyError):
+                pass
+        return {"model": running.model.id, "verified": verified}
