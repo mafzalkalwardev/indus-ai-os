@@ -114,3 +114,8 @@
 ## Managed backend health monitoring
 
 - A single worker probes the active backend's authenticated identity at five-second intervals after verified startup. Dashboard status reads the last observation. Shutdown and switching cancel the worker before closing the backend. Fixtures verified failure, recovery without status polling, and cancellation. The managed inference and transfer suite passed 7 tests. Broader runtime compatibility and live Qwen remain open.
+
+## RC8 development candidate
+
+- Two builds of `dist/order-005/verified/indus-ai-os-0.1.0rc8-beta.zip` matched at SHA-256 `4599d1317e10b1c92fe0c60f4b70e73229c35d84b055742e4f9b49f80c569273` (377,640 bytes). Windows staged startup, assets, tools, shutdown and SQLite restoration passed. Startup took 1,579.16 ms. Twenty health requests measured 15.81 ms median and 16.05 ms p95. The archive remains local.
+- The local Windows suite passed 90 tests with 6 skips.

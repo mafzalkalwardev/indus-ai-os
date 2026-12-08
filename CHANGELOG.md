@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Prepared the RC8 development beta with managed model lifecycle updates.
 - Order 005: Added continuous authenticated identity monitoring for the managed backend.
 - Order 005: Added managed model switching with replacement preflight and attempted rollback.
 - Order 005: Added offline registration for checksum-verified local GGUF artifacts.
