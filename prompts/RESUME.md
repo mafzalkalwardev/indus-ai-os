@@ -1,0 +1,1 @@
+Read AGENTS.md, CURRENT_STATE.md, ROADMAP.md and git status. Verify the last checkpoint and resume the earliest unblocked task. Do not repeat completed work unless tests reveal a regression. Follow the session budget and save evidence before stopping.

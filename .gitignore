@@ -1,0 +1,15 @@
+__pycache__/
+.venv/
+node_modules/
+dist/
+build/
+.env*
+*.gguf
+*.safetensors
+*.sqlite*
+*.db
+*.log
+runtime-data/
+models/
+secrets/
+backups/

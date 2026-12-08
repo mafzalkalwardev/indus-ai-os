@@ -1,0 +1,42 @@
+{
+  "development": {
+    "default": "Codex account-selected coding model",
+    "routine": "small local coder if configured; otherwise low effort cloud",
+    "standard": "medium effort cloud or benchmarked local coder",
+    "critical": "high effort cloud with independent review",
+    "cloud_auto_switch_supported": false,
+    "paid_api_default": false,
+    "local_auto_dispatch_default": false,
+    "max_tasks_per_session": 3,
+    "target_minutes": 45,
+    "max_retries": 2,
+    "quota_exhausted": "checkpoint and stop unless approved local agent available"
+  },
+  "runtime": {
+    "default_context_tokens": 2048,
+    "max_parallel_on_8gb": 1,
+    "minimum_host_reserve_gib": 2,
+    "shared_gpu_counts_as_system_ram": true,
+    "require_verified_backend": true,
+    "download_requires_approval": true,
+    "tiers": [
+      {
+        "ram_gib": 8,
+        "candidate": "1.5B–3B Q4"
+      },
+      {
+        "ram_gib": 16,
+        "candidate": "4B–8B Q4"
+      },
+      {
+        "ram_gib": 32,
+        "candidate": "7B–14B Q4; larger only after probe"
+      },
+      {
+        "ram_gib": 64,
+        "candidate": "30B–35B Q4; larger only after probe"
+      }
+    ],
+    "selection": "Use actual available RAM, weight size, estimated KV/runtime overhead, verified GPU offload and bounded smoke test; fallback smaller; no fit means no inference."
+  }
+}

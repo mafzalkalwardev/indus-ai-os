@@ -1,0 +1,10 @@
+{
+  "bind": "127.0.0.1",
+  "port": 8765,
+  "data_root": "runtime-data",
+  "network_tools_enabled": false,
+  "external_publish_enabled": false,
+  "self_update_auto_activate": false,
+  "max_task_retries": 2,
+  "voice_microphone_default": false
+}

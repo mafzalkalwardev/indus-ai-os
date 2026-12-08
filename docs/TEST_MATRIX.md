@@ -1,0 +1,2 @@
+# Release acceptance matrix
+Record PASS/FAIL/NOT RUN, host, version, command and evidence for each: Windows launch; Linux launch; changed drive letter/path; offline chat; model fallback; low RAM; persistence across restart; model switch; single writer; safe shutdown; USB boot without internal OS; internal disk untouched; voice English/Urdu/Sindhi separately; project isolation; scheduler resume; duplicate prevention; tool denial; emergency stop; plugin rollback; encrypted vault; backup restore; authorized social API; accessibility; release checksums. All initially NOT RUN.

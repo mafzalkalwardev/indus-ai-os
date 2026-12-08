@@ -1,0 +1,1 @@
+Read AGENTS.md and the assigned task prompt only plus relevant files. Perform a narrow implementation or test task. Do not make architectural changes, install dependencies globally, publish or spend money. Return diff, tests and blockers for primary agent review.
