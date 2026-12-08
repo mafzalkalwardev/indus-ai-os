@@ -164,3 +164,9 @@
 - Goal authoring accepts multiple read-only capabilities, success criteria, a priority and a time limit. The owner can submit a report DAG or request model planning within the same grants. Authenticated Windows Edge created and edited a two-step dependency graph, approved it and saw both evidence records arrive automatically. Type check and build passed.
 - Two builds of `dist/order-005/verified/indus-ai-os-0.1.0rc10-beta.zip` matched SHA-256 `2faa4de23f655a380340e99f2014be12f310cab41f9edfb450cd1612dce4ed19` (381,152 bytes). The Windows staged verifier passed startup, assets, tool history, shutdown and SQLite restore. The archive remains local.
 - The full local Windows suite passed 95 tests with 6 skips.
+
+## First-run owner setup
+
+- Hosted RC10 checks passed and reproduced the archive checksum in run 48148606102. The Windows preflight measured 1,396,297,728 bytes of RAM available with zero inference budget, and 33,373,462,528 bytes of project storage available.
+- An explicit local launch in setup mode generates a ten-minute, one-use code. The dashboard requests the code and matching owner passphrases. Workspace APIs remain locked through setup and require sign-in afterward. Normal offline owner initialization remains available.
+- Owner access and goal tests passed 12 cases. The first Edge setup check found an ambiguous test locator between the setup and sign-in forms. Selecting the exact sign-in label resolved it, and authenticated Edge completed setup, sign-in, goal operations and sign-out with fixture credentials. Dashboard type checking and build passed. The real owner home was not initialized during testing.

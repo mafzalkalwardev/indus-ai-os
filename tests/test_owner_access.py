@@ -1,3 +1,4 @@
+import hashlib
 import json
 
 from fastapi.testclient import TestClient
@@ -6,6 +7,43 @@ import pytest
 from indus.main import create_app
 from indus.owner_access import configure_owner
 from indus.vault import open_vault, save_vault
+
+
+def test_one_time_setup_locks_workspace_and_persists_owner(tmp_path):
+    code = "A" * 43
+    password = "Disposable setup passphrase"
+    payload = {"token": code, "password": password, "confirmation": password}
+    base = "http://127.0.0.1:8765"
+    path = "/api/auth/setup"
+    app = create_app(tmp_path, owner_setup_digest=hashlib.sha256(code.encode()).digest())
+    with TestClient(app, base_url=base) as client:
+        assert client.get("/api/auth/status").json()["setup"] == "ready"
+        assert client.get("/api/projects").status_code == 401
+        assert client.post(path, json=payload, headers={"Origin": "http://127.0.0.1:1"}).status_code == 403
+        assert client.post(path, json=payload | {"token": "B" * 43}).status_code == 403
+        assert client.post(path, json=payload | {"confirmation": "wrong"}).status_code == 400
+        assert client.post(path, json=payload).status_code == 204
+        assert client.post(path, json=payload).status_code == 401
+        assert client.get("/api/projects").status_code == 401
+        assert client.post("/api/auth/login", json={"password": password}).status_code == 200
+    record = (tmp_path / "runtime-data/owner-auth.json").read_text()
+    assert password not in record and code not in record
+    with TestClient(create_app(tmp_path), base_url=base) as restarted:
+        assert restarted.get("/api/auth/status").json() == {"required": True, "authenticated": False}
+        assert restarted.post("/api/auth/login", json={"password": password}).status_code == 200
+
+
+def test_expired_setup_stays_locked(tmp_path, monkeypatch):
+    monkeypatch.setattr("indus.owner_access.SETUP_SECONDS", 0)
+    code = "A" * 43
+    app = create_app(tmp_path, owner_setup_digest=hashlib.sha256(code.encode()).digest())
+    with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        assert client.get("/api/auth/status").json()["setup"] == "expired"
+        assert client.get("/api/projects").status_code == 401
+        password = "Disposable setup passphrase"
+        assert client.post("/api/auth/setup", json={
+            "token": code, "password": password, "confirmation": password,
+        }).status_code == 403
 
 
 def test_owner_authentication_protects_api_and_revokes_session(tmp_path, monkeypatch):

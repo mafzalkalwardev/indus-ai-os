@@ -5,8 +5,10 @@ import asyncio
 from contextlib import aclosing, asynccontextmanager
 from dataclasses import asdict
 import getpass
+import hashlib
 import json
 from pathlib import Path
+import secrets
 import sqlite3
 import sys
 
@@ -56,6 +58,7 @@ class ModelStart(BaseModel):
 def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
                voice_factory=system_speech, speaker_provider=None, embedding_provider=None,
                integration_transport=None, media_studio=None, credentials=None, model_transfer_options=None,
+               owner_setup_digest: bytes | None = None,
                **chat_options) -> FastAPI:
     queue = None
     if home is not None:
@@ -64,7 +67,7 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         store = MemoryStore(data_path / "memory.sqlite3")
         queue = TaskQueue(store, data_path, config.max_task_retries)
         queue.goals = GoalEngine(store, queue.registry, config.max_task_retries)
-        owner = OwnerAccess(data_path)
+        owner = OwnerAccess(data_path, owner_setup_digest)
         vault = RuntimeVault(data_path / "credential-vault.json", credentials)
         engine = ManagedEngine(home, data_path)
         transfers = ModelTransfers(home, data_path, **(model_transfer_options or {}))
@@ -95,7 +98,7 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         chat_options["manager_factory"] = model_factory
         context_memory = ContextMemory(store)
         install_chat(app, home, config, store, **chat_options, slot=inference_slot,
-                     context_memory=context_memory if owner.enabled else None)
+                     context_memory=context_memory if owner.enabled or owner_setup_digest is not None else None)
         install_context(app, context_memory, owner)
         install_voice(app, store, voice_factory(), speaker_provider)
         install_dashboard(app, home, config)
@@ -213,6 +216,7 @@ def main() -> None:
     parser.add_argument("--secret-name", help="Approved integration credential name for vault-set")
     parser.add_argument("--gguf", type=Path, help="Local model to inspect")
     parser.add_argument("--model-record", type=Path, help="Owner-reviewed JSON model record")
+    parser.add_argument("--owner-setup", action="store_true", help="Enable one-time owner setup in the dashboard")
     args = parser.parse_args()
     if (args.command == "backup") != (args.backup_to is not None):
         parser.error("Use backup with --backup-to")
@@ -222,6 +226,8 @@ def main() -> None:
         parser.error("Use inspect-gguf with --gguf")
     if (args.command == "register-model") != (args.model_record is not None):
         parser.error("Use register-model with --model-record")
+    if args.owner_setup and args.command != "serve":
+        parser.error("Use --owner-setup with serve")
     try:
         if args.command == "inspect-gguf":
             print(json.dumps(inspect_gguf(args.gguf), indent=2))
@@ -257,13 +263,23 @@ def main() -> None:
                 if args.command == "serve":
                     vault = data_path / "credential-vault.json"
                     credentials = None
+                    if args.owner_setup:
+                        require_terminal()
+                        if not sys.stderr.isatty():
+                            raise ValueError("Owner setup must display its code in a local terminal")
+                        if OwnerAccess(data_path).enabled:
+                            raise ValueError("Owner authentication is already initialized")
+                    setup_code = secrets.token_urlsafe(32) if args.owner_setup else None
                     if vault.exists():
                         if not OwnerAccess(data_path).enabled:
                             raise ValueError("Initialize owner authentication before unlocking the vault")
                         require_terminal()
                         credentials = open_vault(vault, getpass.getpass("Vault passphrase: "))
-                    app = create_app(home, config, credentials=credentials)
-                    del credentials
+                    setup_digest = hashlib.sha256(setup_code.encode("ascii")).digest() if setup_code else None
+                    app = create_app(home, config, credentials=credentials, owner_setup_digest=setup_digest)
+                    if setup_code is not None:
+                        print(f"Owner setup code (expires in 10 minutes): {setup_code}", file=sys.stderr, flush=True)
+                    del credentials, setup_code
                     uvicorn.run(app, host=config.bind, port=config.port,
                                 proxy_headers=False, access_log=False, timeout_graceful_shutdown=10)
                 elif args.command == "prepare":

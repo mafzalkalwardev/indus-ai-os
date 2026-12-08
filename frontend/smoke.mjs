@@ -19,8 +19,10 @@ const config = join(home, 'config')
 const base = `http://127.0.0.1:${port}`
 const python = process.env.INDUS_SMOKE_PYTHON || (process.platform === 'win32'
   ? '../.venv/Scripts/python.exe' : '../.venv/bin/python')
-const authSmoke = process.env.INDUS_TEST_OWNER_AUTH === '1'
+const setupSmoke = process.env.INDUS_TEST_OWNER_SETUP === '1'
+const authSmoke = setupSmoke || process.env.INDUS_TEST_OWNER_AUTH === '1'
 const fixturePassword = 'Disposable smoke passphrase'
+const fixtureSetupCode = 'A'.repeat(43)
 let backend, exited, browser
 try {
   await mkdir(config)
@@ -29,14 +31,20 @@ try {
     await writeFile(join(config, 'tool-policy.json'), JSON.stringify({
       enabled: true, projects: {local: ['files.write']},
     }))
+  }
+  if (authSmoke && !setupSmoke) {
     const prepared = spawnSync(python, ['-c',
       'from pathlib import Path; import sys; from unittest.mock import patch; from indus.owner_access import configure_owner; p=sys.stdin.read(); pctx=patch("getpass.getpass", return_value=p); pctx.start(); configure_owner(Path(sys.argv[1])/"runtime-data")',
       home], {input: fixturePassword, encoding: 'utf-8'})
     assert.equal(prepared.status, 0, prepared.stderr)
   }
-  backend = spawn(python, [
+  const startup = setupSmoke ? ['-c',
+    'import hashlib, sys, uvicorn; from pathlib import Path; from indus.main import create_app; uvicorn.run(create_app(Path(sys.argv[1]), owner_setup_digest=hashlib.sha256(sys.argv[3].encode()).digest()), host="127.0.0.1", port=int(sys.argv[2]), access_log=False)',
+    home, String(port), fixtureSetupCode,
+  ] : [
     '-c', 'from indus.main import main; main()', '--home', home,
-  ], {stdio: 'inherit'})
+  ]
+  backend = spawn(python, startup, {stdio: 'inherit'})
   exited = new Promise(resolve => {
     backend.once('exit', resolve)
     backend.once('error', error => { console.error(error); resolve(null) })
@@ -79,12 +87,18 @@ try {
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(base)
   const signIn = async () => {
-    await page.getByLabel('Owner passphrase').fill(fixturePassword)
+    await page.getByLabel('Owner passphrase', {exact: true}).fill(fixturePassword)
     await page.getByRole('button', {name: 'Sign in', exact: true}).click()
     await page.getByRole('button', {name: 'Sign out', exact: true}).waitFor()
   }
   if (authSmoke) {
     assert.equal((await fetch(base + '/api/projects')).status, 401)
+    if (setupSmoke) {
+      await page.getByLabel('Setup code').fill(fixtureSetupCode)
+      await page.getByLabel('New owner passphrase').fill(fixturePassword)
+      await page.getByLabel('Confirm owner passphrase').fill(fixturePassword)
+      await page.getByRole('button', {name: 'Create owner access'}).click()
+    }
     await signIn()
   }
   await page.getByRole('heading', {name: 'Overview', exact: true, level: 1}).waitFor()

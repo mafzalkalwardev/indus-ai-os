@@ -200,7 +200,8 @@ function Runtime({security}: {security: boolean}) {
     <dl className="settings">{fields.map(([label, key]) =>
       <div key={key}><dt>{label}</dt><dd>{typeof runtime[key] === 'boolean'
         ? runtime[key] ? 'Enabled in configuration' : 'Disabled in configuration' : runtime[key]}</dd></div>)}</dl>
-    <p className="muted">{security ? 'Access is restricted to the local listener. Local processes can call the API.' :
+    <p className="muted">{security ? hasOwnerToken() ? 'Owner sign-in protects the local API.' :
+      'Owner access is unconfigured. Restart from a local terminal with indus serve --owner-setup to set it up.' :
       'Edit config/runtime-defaults.json in the portable home and restart to change these values.'}</p>
   </section>{security && hasOwnerToken() && <VaultControls />}</>
 }
@@ -286,11 +287,13 @@ function App() {
   </div>
 }
 function OwnerBoundary() {
-  const [state, setState] = useState<'loading' | 'open' | 'locked' | 'authenticated' | 'failed'>('loading')
+  const [state, setState] = useState<'loading' | 'open' | 'setup' | 'setup-expired' | 'locked' | 'authenticated' | 'failed'>('loading')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   useEffect(() => {
-    api<{required: boolean}>('/api/auth/status').then(result => setState(result.required ? 'locked' : 'open'))
+    api<{required: boolean; setup?: 'ready' | 'expired'}>('/api/auth/status').then(result =>
+      setState(result.setup === 'ready' ? 'setup' : result.setup === 'expired' ? 'setup-expired' :
+        result.required ? 'locked' : 'open'))
       .catch(() => setState('failed'))
     const onEnd = () => setState('locked')
     window.addEventListener('indus-session-ended', onEnd)
@@ -300,6 +303,35 @@ function OwnerBoundary() {
     <p role="status">{state === 'loading' ? 'Checking owner access…' : 'Owner access is unavailable. Reload to retry.'}</p>
   </main>
   if (state === 'open') return <App />
+  if (state === 'setup-expired') return <main>
+    <p role="status">Owner setup expired. Restart in owner setup mode for a new code.</p>
+  </main>
+  if (state === 'setup') return <main><form className="panel composer" onSubmit={async event => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const fields = new FormData(form)
+    setError('')
+    setBusy(true)
+    try {
+      await api('/api/auth/setup', 'POST', {
+        token: fields.get('token'), password: fields.get('password'), confirmation: fields.get('confirmation'),
+      })
+      form.reset()
+      setState('locked')
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Owner setup failed')
+    } finally { setBusy(false) }
+  }}>
+    <h1>Set up owner access</h1>
+    <p>Enter the one-time code from the local terminal and choose an owner passphrase.</p>
+    <label>Setup code <input name="token" type="password" autoComplete="off" minLength={43} maxLength={43} required /></label>
+    <label>New owner passphrase <input name="password" type="password" autoComplete="new-password"
+      minLength={12} maxLength={128} required /></label>
+    <label>Confirm owner passphrase <input name="confirmation" type="password" autoComplete="new-password"
+      minLength={12} maxLength={128} required /></label>
+    {error && <p role="alert" className="error">{error}</p>}
+    <div className="actions"><button className="primary" disabled={busy}>Create owner access</button></div>
+  </form></main>
   if (state === 'authenticated') return <>
     <button className="sign-out" onClick={async () => {
       try { await api('/api/auth/logout', 'POST') }
