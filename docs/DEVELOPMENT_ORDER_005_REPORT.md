@@ -119,3 +119,8 @@
 
 - Two builds of `dist/order-005/verified/indus-ai-os-0.1.0rc8-beta.zip` matched at SHA-256 `4599d1317e10b1c92fe0c60f4b70e73229c35d84b055742e4f9b49f80c569273` (377,640 bytes). Windows staged startup, assets, tools, shutdown and SQLite restoration passed. Startup took 1,579.16 ms. Twenty health requests measured 15.81 ms median and 16.05 ms p95. The archive remains local.
 - The local Windows suite passed 90 tests with 6 skips.
+
+## Managed llama.cpp CLI compatibility
+
+- Hosted RC8 run 48145415897 passed and reproduced the local archive checksum. The next branch checkpoint adds opt-in `"profile": "discover"` in `config/model-runtime.json`. The managed launcher checks the pinned digest before the bounded `--help` probe. It accepts documented UI and proxy aliases and still requires API key, agent-disable and CORS controls. [Upstream server options](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
+- The existing Windows llama.cpp executable passed the bounded help probe without opening a listening server or loading weights. Managed inference and transfer tests passed 8 cases, including failure when safeguards are absent. Measured available RAM was 980,533,248 bytes and the inference budget was zero. The 2 GiB reserve remains in place. Live compatibility with a second backend build and the memory-accounting investigation remain open.

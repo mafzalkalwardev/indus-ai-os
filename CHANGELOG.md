@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Added opt-in compatibility discovery for the safety flags of a pinned llama.cpp runtime.
 - Order 005: Prepared the RC8 development beta with managed model lifecycle updates.
 - Order 005: Added continuous authenticated identity monitoring for the managed backend.
 - Order 005: Added managed model switching with replacement preflight and attempted rollback.

@@ -9,6 +9,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | Managed downloads | Fixture tests passed authenticated approval, byte progress, cancellation and resumption after restart via validated HTTP range, exact checksum completion and unapproved redirect denial. No actual vendor model was downloaded for this checkpoint. |
 | Managed switching | Fixtures covered rejecting an unknown model before stopping, measuring memory after stopping, restoring the previous model after denied admission, and successful replacement. Live switching remains open. |
 | Managed health | Fixture verified the continuous identity probe detects failure and recovery without dashboard polling and ends on shutdown. |
+| Managed CLI compatibility | Fixture tests selected both generations of UI and proxy flag names and rejected a missing safeguard. The installed Windows llama.cpp executable passed the bounded help probe. Live inference with an additional backend build remains unverified. |
 | GGUF metadata | CLI inspected the existing Stories260K file. Binary fixtures covered both v3 byte orders and truncation with a tokenizer array present. Tensor and backend compatibility remain separate. |
 | Conversational inference | Pending positive measured RAM for Qwen. Order 004's Stories260K test was technical inference only. |
 | Frontend | Type checking and production build passed. Managed controls use the real API. |

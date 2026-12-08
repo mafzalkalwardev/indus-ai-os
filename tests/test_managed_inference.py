@@ -10,7 +10,7 @@ import pytest
 
 from indus.hardware import GIB, ResourceBudget
 from indus.inference import InferenceError
-from indus.inference.managed import ManagedEngine, Running
+from indus.inference.managed import ManagedEngine, Running, compatibility_guards
 from indus.inference.llama import BackendError
 from indus.inference.manifest import Manifest, Model
 from indus.config import ModelPolicy
@@ -83,6 +83,18 @@ def test_prepare_rejects_tampered_weights(tmp_path, monkeypatch):
     artifact.write_bytes(b"GGUF different file")
     with pytest.raises(InferenceError, match="checksum"):
         engine.prepare(None)
+
+
+def test_discovered_cli_keeps_all_guardrails():
+    common = "--cors-origins --no-cors-credentials --no-agent (env: LLAMA_API_KEY)"
+    assert compatibility_guards("--no-webui --no-webui-mcp-proxy " + common)[:2] == (
+        "--no-webui", "--no-webui-mcp-proxy",
+    )
+    assert compatibility_guards("--no-ui --no-ui-mcp-proxy " + common)[:2] == (
+        "--no-ui", "--no-ui-mcp-proxy",
+    )
+    with pytest.raises(InferenceError, match="safeguards"):
+        compatibility_guards("--no-ui --no-ui-mcp-proxy " + common.replace("--no-agent", "--no-agent-extra"))
 
 
 def test_switch_validates_before_stop_and_restores_on_failed_admission(tmp_path, monkeypatch):

@@ -6,9 +6,11 @@ from dataclasses import dataclass
 import hashlib
 import os
 from pathlib import Path
+import re
 import secrets
 import socket
 import sys
+from typing import Literal
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
@@ -21,6 +23,10 @@ from indus.inference.manifest import Manifest, Model, load_manifest
 
 MIN_DISK_BYTES = 10 * GIB
 HEALTH_INTERVAL = 5
+HELP_LIMIT = 256 * 1024
+DISTINCT_FLAGS = re.compile(r"(?<![\w-])--[a-z][a-z0-9-]*\b")
+PINNED_GUARDS = ("--no-ui", "--no-webui-mcp-proxy", "--cors-origins", "localhost",
+                 "--no-cors-credentials", "--no-agent")
 
 
 class RuntimePin(BaseModel):
@@ -28,6 +34,7 @@ class RuntimePin(BaseModel):
     executable: str = Field(min_length=1, max_length=1024)
     sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     threads: int = Field(default=2, ge=1, le=8)
+    profile: Literal["pinned", "discover"] = "pinned"
 
 
 @dataclass
@@ -45,6 +52,37 @@ def verify_digest(path: Path, expected: str | None):
     with path.open("rb") as source:
         if hashlib.file_digest(source, "sha256").hexdigest() != expected:
             raise InferenceError("Pinned inference artifact failed its checksum")
+
+
+def compatibility_guards(help_text: str):
+    flags = set(DISTINCT_FLAGS.findall(help_text))
+    ui = next((flag for flag in ("--no-ui", "--no-webui") if flag in flags), None)
+    proxy = next((flag for flag in ("--no-ui-mcp-proxy", "--no-webui-mcp-proxy") if flag in flags), None)
+    required = {"--cors-origins", "--no-cors-credentials", "--no-agent"}
+    if ui is None or proxy is None or not required <= flags or "LLAMA_API_KEY" not in help_text:
+        raise InferenceError("Pinned backend does not advertise the required local API safeguards")
+    return ui, proxy, "--cors-origins", "localhost", "--no-cors-credentials", "--no-agent"
+
+
+async def probe_cli(executable: Path, env: dict[str, str]):
+    process = await asyncio.create_subprocess_exec(
+        str(executable), "--help", stdin=asyncio.subprocess.DEVNULL,
+        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, env=env,
+    )
+    try:
+        async with asyncio.timeout(5):
+            try:
+                await process.stdout.readexactly(HELP_LIMIT)
+            except asyncio.IncompleteReadError as complete:
+                if await process.wait() != 0:
+                    raise InferenceError("Pinned backend CLI help failed")
+                return compatibility_guards(complete.partial.decode("utf-8", errors="replace"))
+            raise InferenceError("Pinned backend CLI help exceeded its output limit")
+    finally:
+        if process.returncode is None:
+            with suppress(ProcessLookupError):
+                process.kill()
+            await process.communicate()
 
 
 class ManagedEngine:
@@ -126,6 +164,9 @@ class ManagedEngine:
             raise InferenceError("Model switch failed. The previous model was restored.") from error
 
     async def launch(self, executable: Path, pin: RuntimePin, artifact: Path, model: Model):
+        env = {k: v for k, v in os.environ.items()
+               if k.upper() in {"SYSTEMROOT", "WINDIR", "PATH", "TMP", "TEMP", "LD_LIBRARY_PATH"}}
+        guards = await probe_cli(executable, env) if pin.profile == "discover" else PINNED_GUARDS
         with socket.socket() as reservation:
             reservation.bind(("127.0.0.1", 0))
             port = reservation.getsockname()[1]
@@ -134,13 +175,10 @@ class ManagedEngine:
         args = [
             str(executable), "-m", str(artifact), "--alias", model.id, "--host", "127.0.0.1",
             "--port", str(port), "-ngl", "0", "--parallel", "1", "-c", str(model.context_tokens),
-            "-t", str(pin.threads), "-b", "64", "-ub", "64", "--no-ui", "--no-webui-mcp-proxy",
-            "--cors-origins", "localhost", "--no-cors-credentials", "--no-agent",
+            "-t", str(pin.threads), "-b", "64", "-ub", "64", *guards,
         ]
         # Start a pipe guardian. Closing the pipe, including on parent exit,
         # asks the guardian to shut down the exact child it launched.
-        env = {k: v for k, v in os.environ.items()
-               if k.upper() in {"SYSTEMROOT", "WINDIR", "PATH", "TMP", "TEMP", "LD_LIBRARY_PATH"}}
         env["LLAMA_API_KEY"] = key
         process = await asyncio.create_subprocess_exec(
             sys.executable, "-I", str(Path(__file__).with_name("guardian.py")), *args,
