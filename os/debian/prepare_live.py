@@ -54,8 +54,7 @@ def checksums(directory: Path):
 
 
 def input_bytes(source: Path):
-    contents = source.read_bytes()
-    return contents.replace(b"\r\n", b"\n") if source.suffix == ".sh" else contents
+    return source.read_bytes().replace(b"\r\n", b"\n")
 
 
 def stage(directory: Path):

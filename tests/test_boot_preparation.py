@@ -22,7 +22,7 @@ def test_live_staging_and_non_destructive_verification(tmp_path):
     assert result["shell_syntax_checked"] == (sys.platform == "linux")
     assert result["layout"]["partitions"][2]["format"] == "NTFS"
     logo = "config/includes.chroot/usr/share/pixmaps/indus.svg"
-    digest = hashlib.sha256((ROOT / "branding/logo.svg").read_bytes()).hexdigest()
+    digest = hashlib.sha256((ROOT / "branding/logo.svg").read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     assert result["sha256"][logo] == digest
     assert run("--stage").returncode != 0
     assert json.loads(run("--verify").stdout)["sha256"] == result["sha256"]
@@ -30,6 +30,71 @@ def test_live_staging_and_non_destructive_verification(tmp_path):
     rejected = run("--verify")
     assert rejected.returncode != 0
     assert "does not match checkout" in rejected.stderr
+
+
+def test_reproducible_live_build_plan(tmp_path):
+    command = [sys.executable, ROOT / "os/debian/build_live.py", "--snapshot", "20251201T000000Z"]
+    run = lambda arguments: subprocess.run(arguments, cwd=tmp_path, capture_output=True, text=True, timeout=10)
+    first = run(command)
+    assert first.returncode == 0, first.stderr
+    assert first.stdout == run(command).stdout
+    plan = json.loads(first.stdout)
+    assert plan["source_date_epoch"] == 1764547200
+    options = dict(zip(plan["configure_args"][::2], plan["configure_args"][1::2], strict=True))
+    assert options["--mirror-bootstrap"] == options["--mirror-chroot"]
+    assert options["--mirror-chroot-security"].endswith("/debian-security/20251201T000000Z/")
+    assert options["--apt-secure"] == "true"
+    assert options["--mirror-binary-security"] == "https://deb.debian.org/debian-security/"
+    assert run([*command[:-1], "20250230T000000Z"]).returncode != 0
+    if sys.platform == "win32":
+        denied = run([*command, "--build", "image"])
+        assert denied.returncode != 0 and "authorized Debian" in denied.stderr
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_build_workflow_records_only_verified_catalog_evidence(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "os/debian"))
+    import build_live
+
+    reports = [
+        "El Torito boot img :   1  BIOS  y   none  0x0000  0x00  4  1879\n"
+        "El Torito boot img :   2  UEFI  n   none  0x0000  0x00  4  3000\n",
+        "El Torito boot img :   1  BIOS  y   none  0x0000  0x00  4  1879\n"
+        "El Torito boot img :   2  UEFI  y   none  0x0000  0x00  4  3000\n",
+    ]
+    calls = []
+
+    def run(arguments, *, cwd, env, stdout, stderr, check):
+        calls.append(arguments)
+        assert env["SOURCE_DATE_EPOCH"] == "1764547200"
+        if arguments == ["lb", "build"]:
+            (cwd / build_live.ISO_NAME).write_bytes(b"temporary fixture")
+            (cwd / "chroot.packages.live").write_bytes(b"live-boot\t1\n")
+
+    def capture(arguments, **_options):
+        if arguments[0] == "dpkg-query":
+            return "live-build\t1:fixture\n"
+        assert arguments[0] == "xorriso"
+        return reports.pop(0)
+
+    monkeypatch.setattr(build_live, "check_host", lambda _: None)
+    monkeypatch.setattr(build_live.subprocess, "run", run)
+    monkeypatch.setattr(build_live.subprocess, "check_output", capture)
+    plan = build_live.build_plan("20251201T000000Z")
+    rejected = tmp_path / "missing-bootable-uefi"
+    with pytest.raises(ValueError, match="bootable BIOS and UEFI"):
+        build_live.build(rejected, plan)
+    assert (rejected / "build-inputs.json").exists()
+    assert not (rejected / "build-evidence.json").exists()
+
+    accepted = tmp_path / "fixture build"
+    evidence = build_live.build(accepted, plan)
+    assert evidence["boot_catalog"] == ["BIOS", "UEFI"]
+    assert evidence["sha256"][build_live.ISO_NAME] == hashlib.sha256(b"temporary fixture").hexdigest()
+    assert json.loads((accepted / "build-evidence.json").read_text()) == evidence
+    assert calls[2] == ["/bin/sh", "./configure.sh", *plan["configure_args"]]
+    assert calls[3] == ["lb", "build"]
+    assert (accepted / "build.log").is_file()
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="The installation helper uses Linux mount tools")

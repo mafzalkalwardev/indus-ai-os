@@ -68,3 +68,10 @@
 - The first staged RC6 run surfaced Python bytecode writes from the diagnostics child during verification. Using the staged source with bytecode writes disabled preserved the exact staged inventory on restart. The rebuilt archive passed the full Windows staged verifier.
 - Two builds of `dist/order-005/verified/indus-ai-os-0.1.0rc6-beta.zip` matched at SHA-256 `c6392511338e253a1e33bbbb876d124e2ee1d13bb3854d502c5739aadf9db0d1` (363,888 bytes). Windows staged startup took 1,570.34 ms. Twenty health requests measured 15.65 ms median and 23.86 ms p95. Dashboard assets, tool history, shutdown and SQLite backup restoration passed.
 - The latest measured RAM was 2,167,357,440 bytes available, leaving a 19,873,792-byte inference budget. Free project storage was 33,505,460,224 bytes. No Qwen download or live conversation, planning or coding was attempted. The next independent milestone is the reproducible portable Debian build workflow. Physical boot and production acceptance remain open.
+
+## Portable Debian build workflow
+
+- Hosted RC6 run 48073840990 passed on Windows and Ubuntu and reproduced the local ZIP.
+- Added a Debian 13 amd64 build entry point with a preview of snapshot mirrors and the source epoch. Build activities run in a fresh directory on the authorized host and preserve input hashes, build-tool versions, package inventory, boot catalog and output hashes. Historical archive freshness is relaxed for pinned inputs while signature checks remain enabled.
+- `.venv/Scripts/python -m pytest -q tests/test_boot_preparation.py` passed 3 tests with 1 Linux-only skip. Tests checked repeatable plans, preflight rejection on Windows, staged checksums and withholding successful evidence for a nonbootable UEFI fixture. Git's `sh -n` validated `configure.sh`. The image build and catalog test used fixtures. No ISO or boot is verified.
+- `wsl -d Ubuntu --exec /bin/true` again returned `ERROR_PATH_NOT_FOUND` for its registered virtual disk. Windows reported 2,004,680,704 bytes available RAM, zero inference budget and 33,504,628,736 bytes free. Next independent scope is offline runtime preparation.

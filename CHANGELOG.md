@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Added a Debian snapshot build workflow with tool versions, ISO checksums and BIOS/UEFI catalog evidence.
 - Order 005: Added scoped tool history to Terminal and prepared the RC6 beta with packaged tool verification.
 - Order 005: Bound tool approvals to owner sessions, added server-side discard, and added authenticated vault locking.
 - Order 005: Registered local tool providers and added approval previews, scoped document text extraction and timed hardware diagnostics.
