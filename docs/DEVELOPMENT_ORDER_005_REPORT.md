@@ -8,3 +8,10 @@
 - The pre- and post-start checks retain the full estimate above the 2 GiB reserve. The post-start check can conservatively count already-resident memory in the estimate. The Order 004 working-set sample is insufficient evidence to credit it back, since resident pages and future peak allocations differ. No credit was introduced.
 - Targeted inference, chat and planner tests passed (27), along with the frontend type check and build. Managed startup was fixture-tested. The guardian exercised a real disposable process. Live managed Qwen, general runtime compatibility and resumable transfers remain pending.
 - Next independent task is persistent owner goal state and restart recovery.
+
+## Persistent goals
+
+- Added SQLite goal specifications, priority, bounded dependency lists, resource deadlines, revision-checked owner controls, checkpoints and execution history. Available capabilities collect read-only hardware and conversation inventory. Existing tasks and goal steps share one sequential worker.
+- Plans require explicit owner approval. After evidence collection, owner verification records acceptance or failure against the stored criteria. In-flight evidence is discarded after pause or cancel. Recovery resumes interrupted eligible work within its attempt budget.
+- New Goals dashboard supports manual creation, plan review and state transitions. The API supports multi-step DAGs. Targeted goal, task and lifecycle tests passed (11). Type check and frontend build passed.
+- Next is model-driven proposal of the same strictly validated, read-only graph.

@@ -18,6 +18,8 @@ import uvicorn
 from indus.chat import build_manager, install_chat
 from indus.config import RuntimeConfig, load_config, load_model_policy, resolve_home
 from indus.dashboard import install_dashboard
+from indus.goals import GoalEngine
+from indus.goals_api import install_goals
 from indus.hardware import probe, resource_budget
 from indus.inference import InferenceError, MAX_PROMPT_BYTES, ModelManager
 from indus.inference.manifest import load_manifest
@@ -54,6 +56,7 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         data_path = config.data_path(home)
         store = MemoryStore(data_path / "memory.sqlite3")
         queue = TaskQueue(store, data_path, config.max_task_retries)
+        queue.goals = GoalEngine(store, queue.registry, config.max_task_retries)
         owner = OwnerAccess(data_path)
         engine = ManagedEngine(home, data_path)
 
@@ -84,6 +87,7 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         install_dashboard(app, home, config)
         install_tools(app, home, config.data_path(home))
         install_tasks(app, queue, owner, inference_slot, lambda: model_factory(home, config))
+        install_goals(app, queue.goals, owner)
         install_knowledge(app, home, config, KnowledgeIndex(store, embedding_provider))
         install_integrations(app, home, config, store, integration_transport, credentials)
         install_media(app, media_studio or MediaStudio())

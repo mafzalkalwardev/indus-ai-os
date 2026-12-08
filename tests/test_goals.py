@@ -1,0 +1,84 @@
+import asyncio
+
+from fastapi.testclient import TestClient
+import pytest
+
+from indus.goals import GoalConflict, GoalEngine, GoalSpec
+from indus.main import create_app
+from indus.memory import MemoryStore
+from indus.owner_access import configure_owner
+
+
+SPEC = {
+    "objective": "Inventory the project", "criteria": ["Review both reports"],
+    "capabilities": ["hardware", "memory"],
+    "steps": [{"id": "notes", "capability": "memory", "depends_on": ["host"]},
+              {"id": "host", "capability": "hardware"}],
+}
+
+
+def engine(path):
+    return GoalEngine(MemoryStore(path), {
+        "hardware": lambda *_: {"available_ram_bytes": 100},
+        "memory": lambda project, _: {"recent_conversations": [project]},
+    }, max_retries=2)
+
+
+def test_dependency_recovery_and_owner_verification(tmp_path):
+    path = tmp_path / "test.sqlite3"
+    existing = engine(path)
+    goal = existing.submit("test", GoalSpec.model_validate(SPEC))
+    identifier = goal["id"]
+    assert existing.claim() is None
+    existing.transition("test", identifier, "approve", goal["revision"])
+    assert existing.claim()[2].id == "host"
+    restarted = engine(path)
+    restarted.recover()
+    assert restarted.inspect("test", identifier)["state"] == "RETRYING"
+    assert asyncio.run(restarted.run_one())
+    assert asyncio.run(restarted.run_one())
+    reviewed = restarted.inspect("test", identifier)
+    assert reviewed["state"] == "VERIFYING"
+    assert list(reviewed["results"]) == ["host", "notes"]
+    assert reviewed["results"]["notes"]["recent_conversations"] == ["test"]
+    restarted.recover()
+    assert restarted.transition("test", identifier, "verify-pass", reviewed["revision"])["state"] == "COMPLETED"
+    with pytest.raises(KeyError):
+        restarted.inspect("other", identifier)
+
+
+def test_stop_discards_stale_result_and_bounds_claims(tmp_path):
+    controller = engine(tmp_path / "test.sqlite3")
+    spec = GoalSpec.model_validate({**SPEC, "max_retries": 0})
+    goal = controller.submit("local", spec)
+    key = goal["id"]
+    controller.transition("local", key, "approve", goal["revision"])
+    claim = controller.claim()
+    controller.emergency_stop()
+    controller.finish(claim, {"available_ram_bytes": 1}, None)
+    paused = controller.inspect("local", key)
+    assert paused["state"] == "PAUSED" and not paused["results"]
+    with pytest.raises(GoalConflict):
+        controller.transition("local", key, "resume", goal["revision"])
+    controller.transition("local", key, "resume", paused["revision"])
+    assert controller.claim() is None
+    assert controller.inspect("local", key)["state"] == "FAILED"
+
+
+def test_goal_validation_and_owner_boundary(tmp_path, monkeypatch):
+    with pytest.raises(ValueError, match="cycle"):
+        GoalSpec.model_validate({**SPEC, "steps": [{"id": "host", "capability": "hardware", "depends_on": ["host"]}]})
+    data = tmp_path / "runtime-data"
+    password = "Dedicated goal test passphrase"
+    monkeypatch.setattr("getpass.getpass", lambda _: password)
+    configure_owner(data)
+    client = TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765")
+    url = "/api/projects/local/goals"
+    assert client.post(url, json=SPEC).status_code == 401
+    token = client.post("/api/auth/login", json={"password": password}).json()["token"]
+    client.headers["Authorization"] = "Bearer " + token
+    malicious = {**SPEC, "steps": [{"id": "host", "capability": "shell"}]}
+    assert client.post(url, json=malicious).status_code == 422
+    created = client.post(url, json=SPEC)
+    assert created.status_code == 201
+    assert client.get(url.replace("/local/", "/other/") + "/" + created.json()["id"]).status_code == 404

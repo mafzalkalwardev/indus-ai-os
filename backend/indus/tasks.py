@@ -31,6 +31,7 @@ class TaskQueue:
         self.data_path = data_path
         self.retries = min(retries, 5)
         self.changed = asyncio.Event()
+        self.goals = None
         self.registry = {
             "hardware": self.hardware,
             "memory": self.memory,
@@ -213,6 +214,8 @@ class TaskQueue:
             self.changed.clear()
             try:
                 worked = await self.run_one()
+                if self.goals is not None and not stopping.is_set():
+                    worked = (await self.goals.run_one()) or worked
             except Exception as error:
                 LOGGER.error("task_worker_error", extra={"error_type": type(error).__name__})
                 worked = False
@@ -225,6 +228,8 @@ class TaskQueue:
     @asynccontextmanager
     async def lifespan(self, app):
         await asyncio.to_thread(self.recover)
+        if self.goals is not None:
+            await asyncio.to_thread(self.goals.recover)
         stopping = asyncio.Event()
         worker = asyncio.create_task(self.worker(stopping))
         try:

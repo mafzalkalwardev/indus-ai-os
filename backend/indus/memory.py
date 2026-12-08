@@ -81,6 +81,22 @@ MIGRATIONS = (
         )""",
         "CREATE INDEX integrations_project ON integrations(project)",
     ),
+    (
+        """CREATE TABLE goals (
+            id TEXT PRIMARY KEY, project TEXT NOT NULL, specification TEXT NOT NULL,
+            state TEXT NOT NULL CHECK (state IN ('PENDING','PLANNING','RUNNING','WAITING_FOR_APPROVAL',
+                'VERIFYING','PAUSED','BLOCKED','RETRYING','COMPLETED','FAILED','CANCELLED')),
+            results TEXT NOT NULL DEFAULT '{}', deadline REAL, priority INTEGER NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 0, revision INTEGER NOT NULL DEFAULT 0
+        )""",
+        "CREATE INDEX goals_ready ON goals(state, priority)",
+        "CREATE INDEX goals_scope ON goals(project, id)",
+        """CREATE TABLE goal_events (
+            id INTEGER PRIMARY KEY, goal_id TEXT NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+            state TEXT NOT NULL, detail TEXT NOT NULL, occurred_at REAL NOT NULL
+        )""",
+        "CREATE INDEX goal_events_goal ON goal_events(goal_id, id)",
+    ),
 )
 
 
