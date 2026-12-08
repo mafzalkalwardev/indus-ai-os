@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- T06: Added portable Windows/Linux startup, an exclusive runtime storage lock and offline prepare and backup commands.
 - T05: Added the branded same-origin React dashboard, live runtime inventory and Windows Edge smoke.
 - T04: Added local SQLite conversation history, project-scoped search, export, server-sent chat events and model selection.
 - T01: Added the Python package, loopback health endpoint, portable configuration, pinned dependencies, tests and Windows/Linux CI matrix.

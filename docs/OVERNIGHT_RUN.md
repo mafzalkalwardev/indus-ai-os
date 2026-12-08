@@ -20,3 +20,9 @@
 - Dashboard type check, production build and Edge smoke passed. Python suite remained at 39 passing tests. The browser used real SQLite and loopback APIs with no installed model.
 - Dashboard bundle remains local build output. GitHub CI now type-checks and builds the UI on Ubuntu and runs Python on Windows and Ubuntu for each pushed commit.
 - Current checkpoint is the Git commit that last changed this section. Next is T06 portable lifecycle and path verification.
+
+## T06 checkpoint
+
+- T05 checkpoint `c84db67` synchronized. Hosted Windows, Ubuntu and Ubuntu dashboard build all passed.
+- Native Windows launcher passed relocated path, graceful shutdown, conflicting storage rejection, offline backup and restart. Linux wrapper awaits hosted runtime verification. Local WSL could not start because the configured VHDX is missing.
+- Next executable task is T07 boot preparation. VM, external disk and physical acceptance remain pending.

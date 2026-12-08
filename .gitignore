@@ -10,6 +10,7 @@ build/
 *.db
 *.log
 runtime-data/
+runtime.lock
 models/
 secrets/
 backups/

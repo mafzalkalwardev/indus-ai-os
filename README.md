@@ -33,9 +33,17 @@ See [current state](docs/CURRENT_STATE.md), [roadmap](docs/ROADMAP.md) and [arch
 
 Run `indus hardware` through the same environment to inspect RAM, storage, CPU and GPU data and the current inference budget. JSON `null` means an unknown measurement. The Windows adapter queries DXGI and Direct3D for GPU memory classification. The Linux adapter reads procfs and DRM sysfs and reports dedicated VRAM when the Xe driver exposes a physical size. GPU memory is excluded from the CPU inference budget. A single inference slot is allowed when RAM remains after the host reserve.
 
-## Local text completion
+## Dashboard
 
 To build the dashboard, run `npm ci`, `npm run typecheck` and `npm run build` in `frontend/` with Node 24. Start the Python runtime and open `http://127.0.0.1:8765/`. The production dashboard is served from the local API origin. Run `npm run smoke` in `frontend/` to test against a temporary runtime using installed Microsoft Edge, or set `INDUS_SMOKE_BROWSER` to a compatible Chromium executable.
+
+## Portable launch and recovery
+
+After setting up the pinned Python 3.12 environment on the current OS, start with `./launchers/windows/start.ps1` in PowerShell or `sh launchers/linux/start.sh` on Linux. Both launchers default to the checkout and its platform-specific `.venv`. Set `INDUS_HOME` to move the runtime home and `INDUS_PYTHON` to use a different prepared interpreter. Stop the foreground launcher with Ctrl+C before unplugging or moving storage. Recreate virtual environments on the destination OS rather than copying them.
+
+Use Windows `-Mode prepare` or Linux `prepare` to initialize/migrate conversation storage offline. Back up before switching application versions. Use Windows `-Mode backup -BackupPath <new-file>` or Linux `backup --backup-to <new-file>` while the runtime is stopped. An existing backup is preserved. Backups require a destination filesystem with hard-link support, such as NTFS or ext4. See [storage recovery](docs/RECOVERY.md).
+
+## Local text completion
 
 Use a compatible llama.cpp server and a local GGUF you have approved. Start the server on loopback with one slot and CPU-only inference. Pass an absolute path to the GGUF and set the server alias to the manifest ID. Set a context size at or below the manifest's `context_tokens`. The adapter probes the server's health, model list, artifact path, context and slot count before sending the prompt. [llama.cpp HTTP server documentation](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
 

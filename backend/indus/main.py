@@ -6,6 +6,7 @@ from contextlib import aclosing
 from dataclasses import asdict
 import json
 from pathlib import Path
+import sqlite3
 import sys
 
 from fastapi import FastAPI, Request
@@ -18,6 +19,8 @@ from indus.dashboard import install_dashboard
 from indus.hardware import probe, resource_budget
 from indus.inference import InferenceError, MAX_PROMPT_BYTES, ModelManager
 from indus.inference.manifest import load_manifest
+from indus.lifecycle import backup_memory, runtime_lock
+from indus.memory import MemoryStore
 
 
 def create_app(home: Path | None = None, config: RuntimeConfig | None = None, **chat_options) -> FastAPI:
@@ -58,15 +61,28 @@ async def write_completion(manager: ModelManager, prompt: str, max_tokens: int) 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Start the local INDUS AI OS API")
     parser.add_argument("--home", type=Path)
-    parser.add_argument("command", choices=("serve", "hardware", "infer"), nargs="?", default="serve")
+    parser.add_argument("command", choices=("serve", "hardware", "infer", "prepare", "backup"),
+                        nargs="?", default="serve")
     parser.add_argument("--max-tokens", type=int, default=128, help="Output limit for infer")
+    parser.add_argument("--backup-to", type=Path, help="New file for an offline SQLite backup")
     args = parser.parse_args()
+    if (args.command == "backup") != (args.backup_to is not None):
+        parser.error("Use backup with --backup-to")
     try:
         home = resolve_home(args.home)
         config = load_config(home)
-        if args.command == "serve":
-            uvicorn.run(create_app(home, config), host=config.bind, port=config.port,
-                        proxy_headers=False, access_log=False)
+        if args.command in {"serve", "prepare", "backup"}:
+            data_path = config.data_path(home)
+            with runtime_lock(data_path):
+                if args.command == "serve":
+                    uvicorn.run(create_app(home, config), host=config.bind, port=config.port,
+                                proxy_headers=False, access_log=False, timeout_graceful_shutdown=10)
+                elif args.command == "prepare":
+                    MemoryStore(data_path / "memory.sqlite3")
+                    print("Conversation storage is ready")
+                else:
+                    backup_memory(data_path / "memory.sqlite3", args.backup_to)
+                    print("Conversation backup verified")
             return
 
         policy = load_model_policy(home)
@@ -87,10 +103,12 @@ def main() -> None:
         manager = ModelManager(home, manifest, budget, policy.default_context_tokens)
         asyncio.run(write_completion(manager, prompt, args.max_tokens))
     except KeyboardInterrupt:
-        parser.exit(130, "Inference cancelled\n")
+        parser.exit(130, "Interrupted\n")
     except InferenceError as error:
         parser.exit(1, f"{error}\n")
     except UnicodeError:
         parser.error("Prompt must be UTF-8")
+    except (OSError, sqlite3.Error) as error:
+        parser.exit(1, f"Runtime storage operation failed ({type(error).__name__})\n")
     except ValueError as error:
         parser.error(str(error))

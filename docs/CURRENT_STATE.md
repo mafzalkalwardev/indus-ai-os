@@ -1,6 +1,12 @@
 # Current state
 
-T01, T02, T04 and T05 are complete on branch `codex/portable-foundation`. T03 live verification remains pending. The next independent milestone is T06.
+T01, T02, T04 and T05 are complete on branch `codex/portable-foundation`. T06 passed on the Windows host and awaits hosted Linux confirmation. T03 live verification remains pending. The next independent work is T07 OS preparation.
+
+## T06 portable launchers
+
+- T05 checkpoint `c84db67` synchronized. Run 47973447157 passed hosted Windows and Linux Python checks and the Ubuntu dashboard build.
+- Windows and Linux entry points verify the Python 3.12 environment, support portable homes, hold a per-data-directory OS lock and start foreground loopback Uvicorn. Offline prepare and verified backup use the same lock. The lock is released by process exit.
+- `.venv/Scripts/python -m pytest -q tests/test_lifecycle.py` passed on Windows. The test used a changed working directory, a home with spaces, a shared storage alias, real HTTP, graceful shutdown, verified backup and restart persistence. WSL cannot attach its missing Ubuntu VHDX, so Linux execution is delegated to hosted CI.
 
 ## T05 dashboard
 
