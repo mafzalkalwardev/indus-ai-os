@@ -57,3 +57,9 @@
 - T10 checkpoint `cc8275b` synchronized and passed hosted Windows, Ubuntu and dashboard jobs. Issue and milestone closed.
 - Real SQLite FTS5 and Edge indexing/citation smoke passed. Scoped HTTPS fetch and embeddings used fixtures. Additional document formats and live external sources are outside the tested scope.
 - Next is T12 permission-scoped integrations tested without live external writes.
+
+## T12 business checkpoint
+
+- T11 checkpoint `4384f83` synchronized; hosted checks passed and issue and milestone closed.
+- Five official API adapters use fixture transport and a project-scoped, explicitly approved ledger. Local invoice arithmetic, report counts and duplicate prevention passed. No provider write was executed live.
+- Next is T13 FFmpeg processing, local document work and optional vision provider interfaces.

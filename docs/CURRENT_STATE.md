@@ -1,6 +1,12 @@
 # Current state
 
-T01, T02, T04, T05, T06, T10 and T11 are complete on branch `codex/portable-foundation` at the tested scope. T03, T07, T08 and T09 retain verification or implementation gaps. Next is T12 business integrations.
+T01, T02, T04, T05, T06, T10 and T11 are complete on branch `codex/portable-foundation` at the tested scope. T12 integration adapters passed fixture verification and await live-account acceptance. T03, T07, T08 and T09 retain verification or implementation gaps. Next is T13 creative processing.
+
+## T12 business integrations
+
+- T11 checkpoint `4384f83` synchronized. Hosted run 47976923787 passed Windows, Ubuntu and dashboard checks.
+- Added a durable approval ledger, local invoice drafts and action reports, and Gmail, Google Calendar, Mastodon, HubSpot and GitHub adapters. Two runtime switches, project account scope and explicit approval are needed to dispatch. Interrupted remote actions require owner reconciliation.
+- Fixture tests passed request construction, enforcement, duplicate prevention and interrupted execution recovery. No real external account was used. Live account actions remain separately authorized.
 
 ## T11 knowledge and research
 

@@ -70,6 +70,17 @@ MIGRATIONS = (
         )""",
         "INSERT INTO projects (id, name) VALUES ('local', 'Local workspace')",
     ),
+    (
+        """CREATE TABLE integrations (
+            id TEXT PRIMARY KEY, project TEXT NOT NULL, request_key TEXT NOT NULL, account TEXT NOT NULL,
+            kind TEXT NOT NULL, payload TEXT NOT NULL, result TEXT,
+            status TEXT NOT NULL CHECK (status IN (
+                'proposal', 'approved', 'sending', 'completed', 'rejected', 'uncertain', 'cancelled'
+            )),
+            UNIQUE(project, request_key)
+        )""",
+        "CREATE INDEX integrations_project ON integrations(project)",
+    ),
 )
 
 

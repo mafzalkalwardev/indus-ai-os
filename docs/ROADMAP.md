@@ -12,7 +12,7 @@ Dependencies are sequential by default; document exceptions.
 - [ ] T09 — Tool broker: Scoped file and fixed-command tools, browser viewport and loopback navigation, permission checks, audit and emergency stop verified. General desktop control and native file manager smoke remain pending.
 - [x] T10 — Agents and scheduler: Durable local workflow queue, role delegation, approvals, bounded retries, checkpoint/resume, schedules and reports. Restart recovery, cancellation and duplicate prevention passed.
 - [x] T11 — Knowledge and research: Document indexing, cited retrieval and project isolation verified. Optional HTTPS import and embedding adapters are fixture-tested.
-- [ ] T12 — Business integrations: Authorized social publishing/comments, email, project APIs, invoices and analytics. Acceptance: Mock integration and idempotency tests; live actions separately authorized.
+- [ ] T12 — Business integrations: Local invoice drafts and reports plus approved Gmail, Calendar, Mastodon scheduling, HubSpot contacts and GitHub issue adapters. Mock integration and idempotency passed. Live account validation and additional actions remain pending.
 - [ ] T13 — Vision and creative: Opt-in screenshot/OCR, multimodal adapter, FFmpeg, document and optional image tools. Acceptance: Fixture tests and hardware capability checks.
 - [ ] T14 — Self-extension: Plugin manifests, isolated build/test, staged activation, rollback, immutable recovery. Acceptance: Failed update rollback and permission escalation rejection tests.
 - [ ] T15 — Release: Cross-platform benchmarks, security review, backup/restore, docs, packaging, checksums. Acceptance: Acceptance matrix with real evidence and explicit unresolved failures.

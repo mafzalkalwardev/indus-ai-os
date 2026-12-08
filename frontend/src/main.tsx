@@ -10,10 +10,11 @@ import {Voice} from './voice'
 import {Tools} from './tools'
 import {Tasks} from './tasks'
 import {Knowledge, Projects} from './knowledge'
+import {Business} from './business'
 import './style.css'
 
 const groups = [
-  ['Overview', 'AI Chat', 'Voice', 'Agents', 'Projects', 'Workflows', 'Terminal'],
+  ['Overview', 'AI Chat', 'Voice', 'Agents', 'Projects', 'Workflows', 'Business', 'Terminal'],
   ['Memory', 'Knowledge', 'Research', 'Models', 'Plugins', 'Hardware'],
   ['Security', 'Settings', 'Updates and recovery'],
 ]
@@ -165,7 +166,7 @@ function App() {
     </aside>
     <main id="main-content" tabIndex={-1}>
       <header className="page-header"><h1>{page}</h1>
-        {['AI Chat', 'Agents', 'Workflows', 'Terminal', 'Memory', 'Knowledge', 'Research'].includes(page) &&
+        {['AI Chat', 'Agents', 'Workflows', 'Business', 'Terminal', 'Memory', 'Knowledge', 'Research'].includes(page) &&
           <a href="#projects" className="muted">Workspace · {project}</a>}</header>
       {page === 'Overview' && <Overview />}
       {page === 'AI Chat' && <Chat project={project} key={'chat-' + project} />}
@@ -174,6 +175,7 @@ function App() {
       {page === 'Terminal' && <Tools project={project} key={project} />}
       {page === 'Agents' && <Tasks project={project} key={'agents-' + project} workflows={false} />}
       {page === 'Workflows' && <Tasks project={project} key={'workflows-' + project} workflows />}
+      {page === 'Business' && <Business project={project} key={project} />}
       {page === 'Memory' && <Chat project={project} key={'memory-' + project} memoryOnly />}
       {page === 'Knowledge' && <Knowledge project={project} key={'knowledge-' + project} />}
       {page === 'Research' && <Knowledge project={project} key={'research-' + project} research />}
