@@ -80,6 +80,16 @@ class GoalEngine:
         self.registry = {"hardware": registry["hardware"], "memory": registry["memory"],
                          "summarize": summarize, "review": review}
         self.max_retries = max_retries
+        self.execution: asyncio.Task | None = None
+
+    @property
+    def execution_busy(self):
+        return self.execution is not None and not self.execution.done()
+
+    @staticmethod
+    def observe_execution(task):
+        if not task.cancelled():
+            task.exception()
 
     @staticmethod
     def row(db, project, identifier):
@@ -275,14 +285,20 @@ class GoalEngine:
                 db.execute("UPDATE goals SET deadline=NULL WHERE id=?", (row["id"],))
 
     async def run_one(self):
+        if self.execution_busy:
+            return False
         claim = await asyncio.to_thread(self.claim)
         if claim is None:
             return False
         row, _, step, results = claim
         inputs = {dependency: results[dependency] for dependency in step.depends_on}
+        # Cancelling to_thread cannot stop the underlying callable. Keep its
+        # task observable until it exits so the worker cannot overlap a retry.
+        self.execution = asyncio.create_task(asyncio.to_thread(self.registry[step.capability], row["project"], inputs))
+        self.execution.add_done_callback(self.observe_execution)
         try:
             result = await asyncio.wait_for(
-                asyncio.to_thread(self.registry[step.capability], row["project"], inputs),
+                asyncio.shield(self.execution),
                 timeout=min(ROLES[step.assigned_role].timeout_seconds, max(.01, row["deadline"] - time.time())),
             )
         except Exception as error:

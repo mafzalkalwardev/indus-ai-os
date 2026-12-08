@@ -213,7 +213,9 @@ class TaskQueue:
         while not stopping.is_set():
             self.changed.clear()
             try:
-                worked = await self.run_one()
+                worked = False
+                if self.goals is None or not self.goals.execution_busy:
+                    worked = await self.run_one()
                 if self.goals is not None and not stopping.is_set():
                     worked = (await self.goals.run_one()) or worked
             except Exception as error:

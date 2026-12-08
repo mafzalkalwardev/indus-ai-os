@@ -153,3 +153,8 @@
 - RC9 hosted checks passed and reproduced the ZIP checksum in run 48147523614. This continuation measured 988,401,664 bytes of available RAM and zero inference budget.
 - The worker records categorical timeout, unavailable-resource, execution and evidence errors without the underlying exception message. An owner can request a revised plan after a failed step with time remaining. The previous plan, completed step IDs and failure code are passed as untrusted context. Completed steps and their evidence remain fixed. Recovery retains the original deadline and requires approval, and shares the existing two-attempt model revision allowance.
 - `.venv/Scripts/python -m pytest -q tests/test_goals.py` passed 6 tests. The restart fixture preserved evidence, rejected a changed completed step, and executed only the replacement after approval. Dashboard type check and build passed. Live model recovery remains open.
+
+## Sequential execution after timeout
+
+- A timed-out read-only goal records a failure immediately and retains its execution slot until the underlying callable exits. The scheduler waits on that slot before dispatching another goal or workflow. Late output is discarded. Python threads cannot be forcibly stopped by the deadline, so a callable that never returns can stall this worker. Approved general-purpose process isolation remains separate.
+- `.venv/Scripts/python -m pytest -q tests/test_goals.py tests/test_tasks.py` passed 12 tests. The timeout fixture kept a callable alive after its deadline, checked that another claim could not run, and then verified that recovery used only fresh output.

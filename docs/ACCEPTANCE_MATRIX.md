@@ -21,6 +21,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | Model plan revision | Fixture rejected capability expansion, accepted a valid replacement pending owner approval, rejected stale input and enforced two attempts. Live model revision remains open. |
 | Live goal timeline | Authenticated Edge edited and approved a goal, then showed worker progress and evidence review via automatic refresh. |
 | Recovery after step failure | Local fixture classified resource failure, preserved completed evidence across restart, rejected changing completed steps and required owner approval before resuming within the original deadline. Live model recovery remains open. |
+| Read-only goal timeout | Fixture confirmed that the expired result is discarded and the worker retains the execution slot until the underlying callable returns. |
 | Role delegation | Twelve registered role profiles. Fixture tests verified role capability gates, persisted assignments and dependency-only evidence review. |
 | Developer workspace | Fixture-based calculator repair passed the trusted test after approval. Verified traversal denial, syntax without execution, revision replay denial and rollback. Live planning and general sandboxed execution are open. |
 | Curated context | Local tests passed deduplication, expiry, source scope, byte budget, explicit opt-in and original-message preservation. Edge saved a note. Live retrieval quality remains open. |

@@ -1,9 +1,12 @@
 import asyncio
+from dataclasses import replace
+import threading
 
 from fastapi.testclient import TestClient
 import pytest
 
 from indus.goals import GoalConflict, GoalEngine, GoalSpec, Step
+from indus.agent_roles import ROLES
 from indus.main import create_app
 from indus.memory import MemoryStore
 from indus.owner_access import configure_owner
@@ -97,6 +100,38 @@ def test_failed_goal_replans_without_replaying_evidence_or_extending_deadline(tm
     result = restarted.inspect("local", key)
     assert result["state"] == "VERIFYING"
     assert list(result["results"]) == ["host", "replacement"]
+
+
+def test_timed_out_goal_keeps_worker_slot_until_callable_returns(tmp_path, monkeypatch):
+    controller = engine(tmp_path / "test.sqlite3")
+    monkeypatch.setitem(ROLES, "operator", replace(ROLES["operator"], timeout_seconds=.05))
+    released = threading.Event()
+
+    def slow(*_):
+        assert released.wait(3)
+        return {"available_ram_bytes": -1}
+
+    controller.registry["hardware"] = slow
+    goal = controller.submit("local", GoalSpec.model_validate(SPEC))
+    key = goal["id"]
+    controller.transition("local", key, "approve", goal["revision"])
+
+    async def work():
+        try:
+            assert await controller.run_one()
+            assert controller.execution_busy
+            assert not await controller.run_one()
+            failed = controller.inspect("local", key)
+            assert failed["state"] == "RETRYING" and not failed["results"]
+            assert failed["history"][-1]["detail"] == "host: step timed out"
+        finally:
+            released.set()
+        await asyncio.wait_for(controller.execution, 2)
+        controller.registry["hardware"] = lambda *_: {"available_ram_bytes": 100}
+        assert await controller.run_one()
+        assert controller.inspect("local", key)["results"]["host"]["available_ram_bytes"] == 100
+
+    asyncio.run(work())
 
 
 def test_goal_validation_and_owner_boundary(tmp_path, monkeypatch):
