@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Added passphrase-encrypted SQLite backups and authenticated restore into a new runtime home.
 - Order 005: Added first-run browser owner setup authorized by a one-time code displayed in the local terminal.
 - Order 005: Prepared the RC10 beta with multi-capability goal authoring and checkpoint-preserving recovery.
 - Order 005: Kept the sequential worker slot occupied until a timed-out goal callable exits.

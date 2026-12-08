@@ -24,6 +24,7 @@ from indus.context_memory import ContextMemory
 from indus.dashboard import install_dashboard
 from indus.developer import DeveloperWorkspace
 from indus.developer_api import install_developer
+from indus.encrypted_backup import encrypt_backup, restore_backup
 from indus.goals import GoalEngine
 from indus.goals_api import install_goals
 from indus.hardware import probe, resource_budget
@@ -42,7 +43,7 @@ from indus.maintenance import publish
 from indus.media import MediaStudio
 from indus.media_api import install_media
 from indus.memory import MemoryStore
-from indus.owner_access import OwnerAccess, configure_owner
+from indus.owner_access import OwnerAccess, ask_new_passphrase, configure_owner
 from indus.tasks import TaskQueue
 from indus.tasks_api import install_tasks
 from indus.tools_api import install_tools
@@ -209,7 +210,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Start the local INDUS AI OS API")
     parser.add_argument("--home", type=Path)
     parser.add_argument("command", choices=("serve", "hardware", "infer", "prepare", "backup",
-                                            "initialize-owner", "vault-set", "inspect-gguf", "register-model"),
+                                            "initialize-owner", "vault-set", "inspect-gguf", "register-model",
+                                            "backup-encrypted", "restore-encrypted"),
                         nargs="?", default="serve")
     parser.add_argument("--max-tokens", type=int, default=128, help="Output limit for infer")
     parser.add_argument("--backup-to", type=Path, help="New file for an offline SQLite backup")
@@ -217,9 +219,12 @@ def main() -> None:
     parser.add_argument("--gguf", type=Path, help="Local model to inspect")
     parser.add_argument("--model-record", type=Path, help="Owner-reviewed JSON model record")
     parser.add_argument("--owner-setup", action="store_true", help="Enable one-time owner setup in the dashboard")
+    parser.add_argument("--backup-from", type=Path, help="Encrypted backup to restore into a new home")
     args = parser.parse_args()
-    if (args.command == "backup") != (args.backup_to is not None):
-        parser.error("Use backup with --backup-to")
+    if (args.command in {"backup", "backup-encrypted"}) != (args.backup_to is not None):
+        parser.error("Use backup or backup-encrypted with --backup-to")
+    if (args.command == "restore-encrypted") != (args.backup_from is not None):
+        parser.error("Use restore-encrypted with --backup-from")
     if (args.command == "vault-set") != (args.secret_name is not None):
         parser.error("Use vault-set with --secret-name")
     if (args.command == "inspect-gguf") != (args.gguf is not None):
@@ -234,6 +239,18 @@ def main() -> None:
             return
         home = resolve_home(args.home)
         config = load_config(home)
+        if args.command in {"backup-encrypted", "restore-encrypted"}:
+            require_terminal()
+            data_path = config.data_path(home)
+            with runtime_lock(data_path):
+                database = data_path / "memory.sqlite3"
+                if args.command == "backup-encrypted":
+                    encrypt_backup(database, args.backup_to, ask_new_passphrase("Backup"))
+                    print("Encrypted SQLite backup created")
+                else:
+                    restore_backup(args.backup_from, database, getpass.getpass("Backup passphrase: "))
+                    print("Encrypted SQLite backup authenticated and restored")
+            return
         if args.command == "register-model":
             data = config.data_path(home)
             with runtime_lock(data):

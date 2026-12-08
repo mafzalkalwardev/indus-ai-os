@@ -170,3 +170,8 @@
 - Hosted RC10 checks passed and reproduced the archive checksum in run 48148606102. The Windows preflight measured 1,396,297,728 bytes of RAM available with zero inference budget, and 33,373,462,528 bytes of project storage available.
 - An explicit local launch in setup mode generates a ten-minute, one-use code. The dashboard requests the code and matching owner passphrases. Workspace APIs remain locked through setup and require sign-in afterward. Normal offline owner initialization remains available.
 - Owner access and goal tests passed 12 cases. The first Edge setup check found an ambiguous test locator between the setup and sign-in forms. Selecting the exact sign-in label resolved it, and authenticated Edge completed setup, sign-in, goal operations and sign-out with fixture credentials. Dashboard type checking and build passed. The real owner home was not initialized during testing.
+
+## Encrypted SQLite backup and restore
+
+- The offline launcher commands snapshot SQLite and stream AES-256-GCM using a separate scrypt-derived backup passphrase. Restore authenticates the archive before opening the recovered SQLite data and verifies database integrity before publishing to a new home. An existing database or SQLite sidecar blocks restore. Temporary plaintext remains inside the owner-managed homes. The owner verifier, vault and configuration remain separate.
+- Fixtures exercised the full command path and authenticated data round trip, rejected wrong passphrases, tampered or truncated archives and existing destinations, and checked that failed restores published no database.
