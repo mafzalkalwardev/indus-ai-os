@@ -10,6 +10,8 @@ ModelAdapter: probe(), list_models(), stream(messages, options), cancel(), healt
 users, conversations, messages, memories, projects, agents, tasks, task_checkpoints, workflows, schedules, models, plugins, tools, permissions, approvals, knowledge_sources, documents, audit_logs, updates, backups. Use foreign keys, migrations, UTC timestamps, project scopes, retention and export. Credentials separate encrypted vault. SQLite on local mounted drive only; no concurrent multi-host access.
 
 ## Model selection
+
+The local planner shares the dashboard chat inference slot. It validates a model-proposed recipe against the registered read-only reports, and passes only that recipe to the existing durable approval queue. The worker runs the recipe's registered steps after owner approval. The planner has no shell or external-account capabilities.
 Read config/model-policy.json; actual available RAM and verified backend support override nominal hardware tiers. Estimate weight bytes plus KV cache, runtime and tool overhead. Do not double-count shared GPU RAM. Probe candidate with bounded test; fallback on OOM or failure; never download without explicit approval. Keep model choice independent from memory. Development routing separate from runtime selection.
 
 ## Layout to implement

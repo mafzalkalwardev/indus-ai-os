@@ -3,6 +3,7 @@
 import ipaddress
 from pathlib import Path
 import stat
+from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -17,6 +18,10 @@ class Model(BaseModel):
     context_tokens: int = Field(ge=2, le=1_048_576)
     kv_bytes_per_token: int = Field(gt=0)
     runtime_overhead_bytes: int = Field(ge=256 * 1024**2)
+    chat_template: Literal["plain", "qwen2.5"] = "plain"
+    license: str | None = Field(default=None, max_length=100)
+    sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    backend_key_env: str | None = Field(default=None, pattern=r"^INDUS_LLAMA_[A-Z0-9_]{1,80}$")
 
     @field_validator("endpoint")
     @classmethod

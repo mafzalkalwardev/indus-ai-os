@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 import json
+import os
 from pathlib import Path
 
 import httpx
@@ -52,8 +53,17 @@ class LlamaServer:
         self.model = model
         self.artifact = artifact
 
+    def headers(self):
+        if self.model.backend_key_env is None:
+            return {}
+        token = os.environ.get(self.model.backend_key_env)
+        if not token or len(token) > 1024 or not token.isascii() or any(char.isspace() for char in token):
+            raise BackendError("Configured backend credential is unavailable")
+        return {"Authorization": "Bearer " + token}
+
     async def request(self, method: str, path: str, **options):
-        return await _json_response(self.client, method, self.model.endpoint + path, **options)
+        return await _json_response(self.client, method, self.model.endpoint + path,
+                                    headers=self.headers(), **options)
 
     async def health(self) -> bool:
         return (await self.request("GET", "/health"))["status"] == "ok"
@@ -75,10 +85,11 @@ class LlamaServer:
             raise BackendError("Expected a single-slot inference server")
         return context
 
-    async def stream(self, prompt: str, max_tokens: int, context_limit: int) -> AsyncIterator[str]:
+    async def stream(self, prompt: str, max_tokens: int, context_limit: int,
+                     *, chatml: bool = False) -> AsyncIterator[str]:
         context = min(await self.probe(), context_limit)
         tokenized = await self.request("POST", "/tokenize", json={
-            "content": prompt, "add_special": True, "parse_special": False,
+            "content": prompt, "add_special": not chatml, "parse_special": chatml,
         })
         tokens = tokenized["tokens"]
         if not isinstance(tokens, list) or not tokens or any(type(token) is not int for token in tokens):
@@ -87,7 +98,10 @@ class LlamaServer:
             raise ContextError("Prompt and requested output exceed the available context")
 
         request = {"prompt": tokens, "n_predict": max_tokens, "stream": True}
-        async with self.client.stream("POST", self.model.endpoint + "/completion", json=request) as response:
+        if chatml:
+            request["stop"] = ["<|im_end|>", "<|endoftext|>"]
+        async with self.client.stream("POST", self.model.endpoint + "/completion",
+                                      headers=self.headers(), json=request) as response:
             response.raise_for_status()
             if response.headers.get("content-type", "").split(";")[0].strip().lower() != "text/event-stream":
                 raise BackendError("Expected a server-sent event stream")

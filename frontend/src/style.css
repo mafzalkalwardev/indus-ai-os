@@ -95,3 +95,4 @@ code { font-family: "JetBrains Mono", Consolas, monospace; overflow-wrap: anywhe
   .chat-layout { grid-template-columns: 1fr; }
   .hero { min-height: 200px; }
 }
+.sign-out { margin: 12px 20px; }

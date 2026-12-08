@@ -34,7 +34,7 @@ def test_crud_stream_search_export_restart_and_isolation(tmp_path):
     observed = []
 
     class FixtureModel:
-        async def stream(self, prompt, max_tokens, *, model_id):
+        async def stream(self, prompt, max_tokens, *, model_id, chat):
             observed.append((prompt, model_id))
             yield "First "
             yield "answer"

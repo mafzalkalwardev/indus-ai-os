@@ -17,6 +17,8 @@ export function Tasks({project, workflows}: {project: string; workflows: boolean
   const [interval, setInterval] = useState(60)
   const [error, setError] = useState('')
   const [working, setWorking] = useState(false)
+  const [canPlan, setCanPlan] = useState(false)
+  const [goal, setGoal] = useState('')
 
   function report(error: unknown) {
     setError(error instanceof Error ? error.message : 'Could not process this request')
@@ -32,6 +34,8 @@ export function Tasks({project, workflows}: {project: string; workflows: boolean
 
   useEffect(() => {
     api<Recipe[]>('/api/workflows').then(setRecipes).catch(report)
+    if (!workflows) api<{authenticated: boolean}>('/api/auth/status')
+      .then(value => setCanPlan(value.authenticated)).catch(report)
     refresh().catch(report)
   }, [])
 
@@ -69,6 +73,19 @@ export function Tasks({project, workflows}: {project: string; workflows: boolean
       </form>
       {!!recipes.length && <p className="muted">{recipes.find(item => item.id === recipe)?.steps.join(' → ')}</p>}
     </section>
+    {canPlan && <section className="panel">
+      <form className="composer" onSubmit={event => {
+        event.preventDefault()
+        void operate(async () => {
+          await api(local + '/tasks/plan', 'POST', {goal, key: crypto.randomUUID()})
+          setGoal('')
+        })
+      }}>
+        <label>Goal for a local report <input maxLength={400} required value={goal}
+          onChange={event => setGoal(event.target.value)} /></label>
+        <div className="actions"><button disabled={working || !goal.trim()}>Propose workflow</button></div>
+      </form>
+    </section>}
     <section className="panel">
       <h2>{workflows ? 'Schedules' : 'Task queue'}</h2>
       <div className="table-scroll"><table>

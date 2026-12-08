@@ -4,7 +4,7 @@ import logo from '../../branding/logo.svg?url'
 import '@fontsource/inter/latin-400.css'
 import '@fontsource/inter/latin-700.css'
 import '@fontsource/jetbrains-mono/latin-400.css'
-import {api, type Model} from './api'
+import {api, setOwnerToken, type Model} from './api'
 import {Chat} from './chat'
 import {Voice} from './voice'
 import {Tools} from './tools'
@@ -75,15 +75,25 @@ function HardwareView({overview = false}: {overview?: boolean}) {
 function Models() {
   const [models, setModels] = useState<Model[]>()
   const [error, setError] = useState('')
+  const [health, setHealth] = useState<Record<string, string>>({})
   useEffect(() => { api<Model[]>('/api/models').then(setModels).catch(error => setError(error.message)) }, [])
   if (error) return <p role="alert" className="error">{error}</p>
   if (!models) return <p role="status">Reading configured models…</p>
   return <section className="panel">
     {models.length ? <div className="table-scroll"><table>
-      <thead><tr><th>Model</th><th>Context tokens</th><th>Estimated RAM</th></tr></thead>
+      <thead><tr><th>Model</th><th>Context tokens</th><th>Memory fit</th><th>Backend</th></tr></thead>
       <tbody>{models.map(model => <tr key={model.id}><th scope="row">{model.id}</th>
         <td>{model.context_tokens.toLocaleString()}</td>
-        <td>{model.estimated_ram === null ? 'Artifact unavailable' : gib(model.estimated_ram)}</td></tr>)}</tbody>
+        <td>{model.estimated_ram === null ? 'Artifact unavailable' :
+          `${gib(model.estimated_ram)} required / ${gib(model.available_budget)} available. ${model.suggested
+            ? 'Suggested by RAM' : model.fits ? 'Fits measured budget' : 'Insufficient measured RAM'}`}
+          {model.license && <p className="muted">{model.license}</p>}</td>
+        <td><button onClick={() => {
+          setHealth(value => ({...value, [model.id]: 'Checking…'}))
+          api<{verified: boolean}>('/api/models/' + encodeURIComponent(model.id) + '/health')
+            .then(result => setHealth(value => ({...value, [model.id]: result.verified ? 'Verified identity' : 'Unavailable or unverified'})))
+            .catch(() => setHealth(value => ({...value, [model.id]: 'Health check failed'})))
+        }}>Check health</button><p role="status">{health[model.id]}</p></td></tr>)}</tbody>
     </table></div> : <p>No models configured. Add an approved local model to <code>config/models.json</code>.</p>}
   </section>
 }
@@ -187,4 +197,49 @@ function App() {
     </main>
   </div>
 }
-createRoot(document.getElementById('root')!).render(<App />)
+function OwnerBoundary() {
+  const [state, setState] = useState<'loading' | 'open' | 'locked' | 'authenticated' | 'failed'>('loading')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    api<{required: boolean}>('/api/auth/status').then(result => setState(result.required ? 'locked' : 'open'))
+      .catch(() => setState('failed'))
+    const onEnd = () => setState('locked')
+    window.addEventListener('indus-session-ended', onEnd)
+    return () => window.removeEventListener('indus-session-ended', onEnd)
+  }, [])
+  if (state === 'loading' || state === 'failed') return <main>
+    <p role="status">{state === 'loading' ? 'Checking owner access…' : 'Owner access is unavailable. Reload to retry.'}</p>
+  </main>
+  if (state === 'open') return <App />
+  if (state === 'authenticated') return <>
+    <button className="sign-out" onClick={async () => {
+      try { await api('/api/auth/logout', 'POST') }
+      finally { setOwnerToken(''); setState('locked') }
+    }}>Sign out</button>
+    <App />
+  </>
+  return <main><form className="panel composer" onSubmit={async event => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const password = String(new FormData(form).get('password'))
+    form.reset()
+    setError('')
+    setBusy(true)
+    try {
+      const result = await api<{token: string}>('/api/auth/login', 'POST', {password})
+      setOwnerToken(result.token)
+      setState('authenticated')
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Sign-in failed')
+    } finally { setBusy(false) }
+  }}>
+    <h1>INDUS AI OS</h1>
+    <label>Owner passphrase <input name="password" type="password" autoComplete="current-password"
+      minLength={12} maxLength={128} required /></label>
+    {error && <p role="alert" className="error">{error}</p>}
+    <div className="actions"><button className="primary" disabled={busy}>Sign in</button></div>
+  </form></main>
+}
+
+createRoot(document.getElementById('root')!).render(<OwnerBoundary />)

@@ -24,7 +24,7 @@ class Proposal(BaseModel):
     operation: Operation
 
 
-def install_integrations(app: FastAPI, home, config, store, transport=None):
+def install_integrations(app: FastAPI, home, config, store, transport=None, credentials=None):
     ledger = IntegrationLedger(store)
     router = APIRouter(prefix="/api/projects/{project}/business")
 
@@ -90,7 +90,7 @@ def install_integrations(app: FastAPI, home, config, store, transport=None):
         # Validate permissions, account configuration and request before claiming.
         try:
             account, token = await run_in_threadpool(
-                authorization, home, config, project, operation.kind, current["account"],
+                authorization, home, config, project, operation.kind, current["account"], credentials,
             )
             url, payload, headers = provider_request(operation, account, identifier)
         except BusinessError as error:

@@ -1,5 +1,9 @@
 # Current state
 
+Order 004 completed T03 live technical verification with Stories260K and the pinned llama.cpp CPU backend. The successful post-start budget was 271,753,216 bytes with the unchanged 2 GiB reserve. Real dashboard API conversation persistence passed. Next is Qwen conversational verification on a host that meets its separate RAM estimate. See [Order 004](DEVELOPMENT_ORDER_004_REPORT.md).
+
+Owner authentication and the encrypted integration vault are available as offline opt-in configuration. The current owner home was left uninitialized so the owner can enter their own passphrases.
+
 T01, T02, T04, T05, T06, T10, T11 and T14 are complete on branch `codex/portable-foundation` at the verified scope. T12 is fixture-verified and T13 native media smoke passed. The T15 beta is packaged and verified locally on Windows. Outstanding gates are listed in the acceptance matrix.
 
 ## T15 beta archive and recovery

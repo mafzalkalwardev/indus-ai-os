@@ -1,5 +1,9 @@
 # Changelog
 ## Unreleased
+- Order 004: Verified actual Windows CPU inference, streaming, cancellation and dashboard API persistence with Stories260K.
+- Order 004: Added local-model proposals for approved read-only report recipes and fixed a scheduler claim that could miss newly due work at a clock-tick boundary.
+- Order 004: Added optional local owner authentication, expiring bearer sessions and an encrypted integration vault.
+- Order 004: Added a memory-gated Windows inference smoke, Qwen chat template and RAM-aware model inventory.
 - T15: Prepared local beta archives with deterministic checksums, staged startup and recovery verification. RC2 added bounded-memory conversation export, Mastodon replies and a Debian runtime staging helper. RC3 adds native Windows OCR.
 - T14: Added offline plugin and release validation, explicit selection and rollback, and model digest verification.
 - T13: Added a local creative studio with bounded FFmpeg transforms, text extraction and optional OCR and model adapters.

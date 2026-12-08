@@ -4,7 +4,7 @@
 | Windows packaged launch and dashboard assets | Pass on local Windows 11 AMD64 with Python 3.12.10. `python scripts/verify_release.py dist/verified/indus-ai-os-0.1.0rc3-beta.zip`. |
 | Linux launcher and hardware probes | Pass on hosted Ubuntu, including relocated home, shutdown and RC3 package startup/restore. Run 47980212574 reproduced the Windows archive digest. |
 | Portable directory and single writer | Pass on local Windows and hosted Ubuntu for paths containing spaces and separate homes sharing a storage root. Physical drive-letter relocation remains untested. |
-| Chat, fallback, low RAM, model selection and restart | Pass with model fixtures and real SQLite. Live-model output remains pending a compatible server, approved GGUF and sufficient RAM. |
+| Chat, fallback, low RAM, model selection and restart | Stories260K passed real Windows CPU streaming, cancellation, backend failure, reserve checks and native SQLite persistence through the dashboard API. Fallback and Qwen chat formatting also passed fixtures. Live Qwen and a live-model browser run remain pending. |
 | Scheduler resume, idempotency and approval | Pass on native and hosted Python suites. Only local workflows execute. |
 | Project isolation and citations | Pass with real SQLite and Windows Edge. External research fetch and embedding providers used fixtures. |
 | Tool permission denial, timeout and stop | Pass with registered commands and a Windows Edge loopback browser fixture. General desktop input and full-display screenshots are outstanding. |
