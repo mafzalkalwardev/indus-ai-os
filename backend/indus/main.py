@@ -14,6 +14,7 @@ import uvicorn
 
 from indus.chat import install_chat
 from indus.config import RuntimeConfig, load_config, load_model_policy, resolve_home
+from indus.dashboard import install_dashboard
 from indus.hardware import probe, resource_budget
 from indus.inference import InferenceError, MAX_PROMPT_BYTES, ModelManager
 from indus.inference.manifest import load_manifest
@@ -29,6 +30,7 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, **
     if home is not None:
         config = config or load_config(home)
         install_chat(app, home, config, **chat_options)
+        install_dashboard(app, home, config)
 
         @app.middleware("http")
         async def local_owner_boundary(request: Request, call_next):
@@ -63,7 +65,8 @@ def main() -> None:
         home = resolve_home(args.home)
         config = load_config(home)
         if args.command == "serve":
-            uvicorn.run(create_app(home, config), host=config.bind, port=config.port, proxy_headers=False)
+            uvicorn.run(create_app(home, config), host=config.bind, port=config.port,
+                        proxy_headers=False, access_log=False)
             return
 
         policy = load_model_policy(home)

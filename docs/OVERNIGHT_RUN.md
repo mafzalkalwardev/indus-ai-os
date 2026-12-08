@@ -13,3 +13,10 @@
 - Windows local regression suite passed 39 tests. Initial hosted Linux run passed. Initial hosted Windows run failed on CLI script discovery. Fixed lookup with `sysconfig.get_path("scripts")`.
 - Implemented SQLite migrations, project-scoped CRUD and message history, search, export and streaming using the guarded model abstraction. Tests use fixture responses.
 - Current checkpoint content is the Git commit that last changed this section. Next is T05.
+
+## T05 checkpoint
+
+- T04 checkpoint `fe1a183` synchronized; hosted Windows and Ubuntu jobs passed; issue and milestone closed.
+- Dashboard type check, production build and Edge smoke passed. Python suite remained at 39 passing tests. The browser used real SQLite and loopback APIs with no installed model.
+- Dashboard bundle remains local build output. GitHub CI now type-checks and builds the UI on Ubuntu and runs Python on Windows and Ubuntu for each pushed commit.
+- Current checkpoint is the Git commit that last changed this section. Next is T06 portable lifecycle and path verification.

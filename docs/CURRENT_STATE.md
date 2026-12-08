@@ -1,6 +1,12 @@
 # Current state
 
-T01, T02 and T04 are complete on branch `codex/portable-foundation`. T03 live verification remains pending. The next independent milestone is T05.
+T01, T02, T04 and T05 are complete on branch `codex/portable-foundation`. T03 live verification remains pending. The next independent milestone is T06.
+
+## T05 dashboard
+
+- T04 checkpoint `fe1a183` verified on GitHub. Hosted run 47972736934 passed Windows and Ubuntu Python checks.
+- `frontend/` and `backend/indus/dashboard.py` add a same-origin dashboard with the approved SVG, real chat, memory, model inventory, host metrics and runtime settings. Future services display pending scope.
+- Windows evidence: `npm run typecheck`, `npm run build` and `npm run smoke` passed with installed Edge. Smoke uses a real API and SQLite under a temporary home, confirms chat persistence when inference is unavailable, and checks export, responsive layout and all navigation destinations. `npm audit` reported zero known findings at the time of the check.
 
 ## T04 chat and memory
 

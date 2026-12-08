@@ -1,0 +1,52 @@
+export type Conversation = {id: string; title: string; model: string | null; created_at: string}
+export type Message = {id: number; role: 'user' | 'assistant'; content: string}
+export type Model = {id: string; context_tokens: number; estimated_ram: number | null}
+export const conversations = '/api/projects/local/conversations'
+
+export async function check(response: Response) {
+  if (response.ok) return
+  const body = await response.json().catch(() => null)
+  throw new Error(typeof body?.detail === 'string' ? body.detail : `Request failed (${response.status})`)
+}
+
+export async function api<T>(url: string, method = 'GET', data?: object): Promise<T> {
+  const response = await fetch(url, {
+    method,
+    ...(data && {headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)}),
+  })
+  await check(response)
+  return response.status === 204 ? undefined as T : response.json()
+}
+
+export async function completion(
+  url: string, message: string, signal: AbortSignal, onDelta: (text: string) => void,
+) {
+  const response = await fetch(url + '/stream', {
+    method: 'POST', signal, headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({message}),
+  })
+  await check(response)
+  if (!response.body) throw new Error('Streaming response unavailable')
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let pending = ''
+  try {
+    for (;;) {
+      const {value, done} = await reader.read()
+      if (done) throw new Error('Connection closed before completion')
+      pending += value
+      let boundary = pending.indexOf('\n\n')
+      while (boundary >= 0) {
+        const frame = pending.slice(0, boundary)
+        pending = pending.slice(boundary + 2)
+        const [event, data] = frame.split('\n')
+        const payload = JSON.parse(data.slice(6))
+        if (event === 'event: delta') onDelta(payload.text)
+        if (event === 'event: error') throw new Error(payload.detail)
+        if (event === 'event: done') return
+        boundary = pending.indexOf('\n\n')
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => {})
+  }
+}

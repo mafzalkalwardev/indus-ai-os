@@ -1,0 +1,172 @@
+import {useEffect, useState} from 'react'
+import {createRoot} from 'react-dom/client'
+import logo from '../../branding/logo.svg?url'
+import '@fontsource/inter/latin-400.css'
+import '@fontsource/inter/latin-700.css'
+import '@fontsource/jetbrains-mono/latin-400.css'
+import {api, type Model} from './api'
+import {Chat} from './chat'
+import './style.css'
+
+const groups = [
+  ['Overview', 'AI Chat', 'Voice', 'Agents', 'Projects', 'Workflows', 'Terminal'],
+  ['Memory', 'Models', 'Plugins', 'Hardware'],
+  ['Security', 'Settings', 'Updates and recovery'],
+]
+const route = (title: string) => title.toLowerCase().replaceAll(' ', '-')
+const pages = groups.flat()
+const planned: Record<string, string> = {
+  Voice: 'Microphone and speech provider controls are pending.',
+  Agents: 'The task queue and agent controls are pending.',
+  Projects: 'Conversations are stored in the local project. Project management is pending.',
+  Workflows: 'Workflow execution and scheduling are pending.',
+  Terminal: 'The permission-scoped terminal is pending.',
+  Plugins: 'Plugin installation and management are pending.',
+  'Updates and recovery': 'Update and restore controls are pending.',
+}
+
+type Hardware = {
+  profile: {
+    os: string; arch: string; logical_cpus?: number; total_ram_bytes: number | null;
+    available_ram_bytes: number | null; storage_free_bytes: number | null;
+    gpus: {name: string; shared_gpu: boolean | null; dedicated_vram_bytes: number | null}[] | null;
+  };
+  budget: {ram_bytes: number | null; max_parallel: number};
+}
+
+const gib = (bytes: number | null) => bytes === null ? 'Unknown' : `${(bytes / 1024 ** 3).toFixed(2)} GiB`
+
+function HardwareView({overview = false}: {overview?: boolean}) {
+  const [report, setReport] = useState<Hardware>()
+  const [error, setError] = useState('')
+  async function refresh() {
+    setError('')
+    try {
+      setReport(await api('/api/hardware'))
+    } catch {
+      setReport(undefined)
+      setError('Could not read hardware from the local runtime.')
+    }
+  }
+  useEffect(() => { void refresh() }, [])
+  const hardware = report?.profile
+  return <section aria-label="Hardware report">
+    <div className="section-heading"><h2>{overview ? 'Host resources' : 'System profile'}</h2>
+      <button onClick={refresh}>Refresh</button></div>
+    {error ? <p className="error" role="alert">{error}</p> : !hardware || !report ?
+      <p role="status">Reading host resources…</p> : <>
+        <dl className="metrics">
+          <div className="panel"><dt>Available RAM</dt><dd>{gib(hardware.available_ram_bytes)}</dd>
+            <small>{gib(hardware.total_ram_bytes)} installed</small></div>
+          <div className="panel"><dt>Inference budget</dt><dd>{gib(report.budget.ram_bytes)}</dd>
+            <small>{report.budget.max_parallel} concurrent inference slots</small></div>
+          <div className="panel"><dt>Free storage</dt><dd>{gib(hardware.storage_free_bytes)}</dd>
+            <small>Runtime data volume</small></div>
+          <div className="panel"><dt>Operating system</dt><dd>{hardware.os}</dd>
+            <small>{hardware.arch}</small></div>
+        </dl>
+        {!overview && <div className="panel"><h2>Graphics adapters</h2>
+          {hardware.gpus?.length ? <ul>{hardware.gpus.map((gpu, index) => <li key={index}>
+            {gpu.name} · {gpu.shared_gpu === true ? 'Shared memory' : gib(gpu.dedicated_vram_bytes)}
+          </li>)}</ul> : <p className="muted">No graphics adapter information reported.</p>}
+        </div>}
+      </>}
+  </section>
+}
+
+function Models() {
+  const [models, setModels] = useState<Model[]>()
+  const [error, setError] = useState('')
+  useEffect(() => { api<Model[]>('/api/models').then(setModels).catch(error => setError(error.message)) }, [])
+  if (error) return <p role="alert" className="error">{error}</p>
+  if (!models) return <p role="status">Reading configured models…</p>
+  return <section className="panel">
+    {models.length ? <div className="table-scroll"><table>
+      <thead><tr><th>Model</th><th>Context tokens</th><th>Estimated RAM</th></tr></thead>
+      <tbody>{models.map(model => <tr key={model.id}><th scope="row">{model.id}</th>
+        <td>{model.context_tokens.toLocaleString()}</td>
+        <td>{model.estimated_ram === null ? 'Artifact unavailable' : gib(model.estimated_ram)}</td></tr>)}</tbody>
+    </table></div> : <p>No models configured. Add an approved local model to <code>config/models.json</code>.</p>}
+  </section>
+}
+
+function Runtime({security}: {security: boolean}) {
+  const [runtime, setRuntime] = useState<Record<string, string | number | boolean>>()
+  const [error, setError] = useState('')
+  useEffect(() => {
+    api<Record<string, string | number | boolean>>('/api/runtime').then(setRuntime)
+      .catch(error => setError(error.message))
+  }, [])
+  if (error) return <p role="alert" className="error">{error}</p>
+  if (!runtime) return <p role="status">Reading runtime settings…</p>
+  const fields = security ? [
+    ['Network tools', 'network_tools_enabled'], ['External publication', 'external_publish_enabled'],
+    ['Automatic update activation', 'self_update_auto_activate'], ['Microphone default', 'voice_microphone_default'],
+  ] : [['Bind address', 'bind'], ['Port', 'port'], ['Conversation storage', 'memory']]
+  return <section className="panel">
+    <dl className="settings">{fields.map(([label, key]) =>
+      <div key={key}><dt>{label}</dt><dd>{typeof runtime[key] === 'boolean'
+        ? runtime[key] ? 'Enabled in configuration' : 'Disabled in configuration' : runtime[key]}</dd></div>)}</dl>
+    <p className="muted">{security ? 'Access is restricted to the local listener. Local processes can call the API.' :
+      'Edit config/runtime-defaults.json in the portable home and restart to change these values.'}</p>
+  </section>
+}
+
+function Overview() {
+  const [status, setStatus] = useState('Checking local connection…')
+  useEffect(() => {
+    api<{status: string}>('/health').then(result => setStatus(result.status === 'ok' ?
+      'Local runtime online' : 'Unexpected runtime health response'))
+      .catch(() => setStatus('Local runtime unavailable'))
+  }, [])
+  return <>
+    <section className="hero panel">
+      <div><p role="status" className="runtime-status">{status}</p>
+        <h2>Your Intelligence.<br />Your Infrastructure.</h2>
+        <div className="actions"><a className="button primary" href="#ai-chat">Open AI Chat</a>
+          <a className="button" href="#models">View models</a></div>
+      </div>
+      <img src={logo} alt="" width="228" height="228" />
+    </section>
+    <HardwareView overview />
+  </>
+}
+
+function App() {
+  const [page, setPage] = useState(() => currentPage())
+  useEffect(() => {
+    const onHash = () => setPage(currentPage())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  function currentPage() {
+    return pages.find(item => route(item) === location.hash.slice(1)) ?? 'Overview'
+  }
+  return <div className="layout">
+    <a href="#main-content" className="skip-link" onClick={event => {
+      event.preventDefault()
+      document.getElementById('main-content')?.focus()
+    }}>Skip to content</a>
+    <aside className="sidebar">
+      <a href="#overview" className="brand"><img src={logo} alt="" width="44" height="44" />
+        <span>INDUS <b>AI OS</b></span></a>
+      <nav aria-label="Workspace">
+        {groups.map(group => <ul key={group[0]}>{group.map(item => <li key={item}>
+          <a href={'#' + route(item)} aria-current={page === item ? 'page' : undefined}>{item}</a>
+        </li>)}</ul>)}
+      </nav>
+    </aside>
+    <main id="main-content" tabIndex={-1}>
+      <header className="page-header"><h1>{page}</h1></header>
+      {page === 'Overview' && <Overview />}
+      {page === 'AI Chat' && <Chat key="chat" />}
+      {page === 'Memory' && <Chat key="memory" memoryOnly />}
+      {page === 'Hardware' && <HardwareView />}
+      {page === 'Models' && <Models />}
+      {page === 'Settings' && <Runtime security={false} />}
+      {page === 'Security' && <Runtime security />}
+      {planned[page] && <section className="panel"><p>{planned[page]}</p></section>}
+    </main>
+  </div>
+}
+createRoot(document.getElementById('root')!).render(<App />)

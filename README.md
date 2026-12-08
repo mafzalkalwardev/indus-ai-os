@@ -35,6 +35,8 @@ Run `indus hardware` through the same environment to inspect RAM, storage, CPU a
 
 ## Local text completion
 
+To build the dashboard, run `npm ci`, `npm run typecheck` and `npm run build` in `frontend/` with Node 24. Start the Python runtime and open `http://127.0.0.1:8765/`. The production dashboard is served from the local API origin. Run `npm run smoke` in `frontend/` to test against a temporary runtime using installed Microsoft Edge, or set `INDUS_SMOKE_BROWSER` to a compatible Chromium executable.
+
 Use a compatible llama.cpp server and a local GGUF you have approved. Start the server on loopback with one slot and CPU-only inference. Pass an absolute path to the GGUF and set the server alias to the manifest ID. Set a context size at or below the manifest's `context_tokens`. The adapter probes the server's health, model list, artifact path, context and slot count before sending the prompt. [llama.cpp HTTP server documentation](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
 
 Create `config/models.json` under the runtime home. Add entries in preferred-to-fallback order. Each entry has these fields:

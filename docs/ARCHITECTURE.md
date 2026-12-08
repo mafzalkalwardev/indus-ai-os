@@ -1,4 +1,6 @@
 # Architecture
+
+The built React dashboard runs on the FastAPI loopback origin. Hardware, model inventory, runtime configuration and the conversation API supply its live data. Node is a build dependency only. The owner-local SQLite database is scoped by project slug and created under the resolved runtime storage root.
 UI (React/TypeScript, optional Tauri later) -> loopback FastAPI -> orchestrator -> model adapter / policy-enforced tool broker -> platform adapters. SQLite stores persistent state; model files and documents outside Git. Use REST for commands and SSE for streaming. Separate scheduler worker with durable queue; one active writer per drive. Runtime paths derived from launcher location or explicit INDUS_HOME. Use atomic config writes and schema migrations.
 
 ## Interfaces
