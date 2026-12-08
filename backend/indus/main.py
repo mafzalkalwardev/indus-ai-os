@@ -18,6 +18,8 @@ import uvicorn
 from indus.chat import build_manager, install_chat
 from indus.config import RuntimeConfig, load_config, load_model_policy, resolve_home
 from indus.dashboard import install_dashboard
+from indus.developer import DeveloperWorkspace
+from indus.developer_api import install_developer
 from indus.goals import GoalEngine
 from indus.goals_api import install_goals
 from indus.hardware import probe, resource_budget
@@ -88,6 +90,8 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         install_tools(app, home, config.data_path(home))
         install_tasks(app, queue, owner, inference_slot, lambda: model_factory(home, config))
         install_goals(app, queue.goals, owner, inference_slot, lambda: model_factory(home, config))
+        install_developer(app, DeveloperWorkspace(store), owner, inference_slot,
+                          lambda: model_factory(home, config))
         install_knowledge(app, home, config, KnowledgeIndex(store, embedding_provider))
         install_integrations(app, home, config, store, integration_transport, credentials)
         install_media(app, media_studio or MediaStudio())

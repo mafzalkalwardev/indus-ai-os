@@ -28,3 +28,9 @@
 - Registered all 12 logical roles with instructions, tool allowlists, model preferences, evidence types and per-step limits. Each new goal persists the chosen role per step. Older goals resolve a default role when executed. Step results are handed only to consumers that explicitly name them as dependencies. Structural review is separate from the owner's final acceptance.
 - The Agents dashboard shows the authenticated registry, and Goals displays assigned roles. All roles use the current four read-only capabilities. Standalone coding, media, external-account and general agent tools are outside this registry.
 - Eleven targeted goal, workflow and planner tests passed, including forbidden delegation and dependency-only hand-off. Type checking and the frontend build passed. This evidence verifies deterministic dispatch and review. Live role planning is still RAM-gated.
+
+## Developer workspace
+
+- Added owner-only SQLite text snapshots, a developer dashboard, scoped inspection and search, model or manual patch proposals, previews, one-time revision-bound approval and rollback. Create and edit paths must be explicitly allowlisted. Snapshots and proposals have file, byte and revision limits.
+- The syntax check compiles without executing submitted code. In a controlled disposable calculator test, fixture model output proposed a repair. The unchanged original failed the trusted acceptance script, the approved revision passed, reuse was rejected, and restoring revision zero recovered the original. Live developer proposals and a general isolated build/test runner are pending.
+- Seven targeted developer and goal tests passed. Type check and frontend build passed.

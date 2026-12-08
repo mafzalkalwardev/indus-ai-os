@@ -11,5 +11,6 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | Persistent goals | DAG validation, owner access, dependency order, approval, checkpoint recovery, stale result rejection and explicit evidence confirmation passed local tests. |
 | Model-generated graphs | Fixtures rejected an unauthorized capability and cyclic graph. Valid output remained pending owner approval. Live model acceptance remains open. |
 | Role delegation | Twelve registered role profiles. Fixture tests verified role capability gates, persisted assignments and dependency-only evidence review. |
+| Developer workspace | Fixture-based calculator repair passed the trusted test after approval. Verified traversal denial, syntax without execution, revision replay denial and rollback. Live planning and general sandboxed execution are open. |
 | Authenticated goal UI | Windows Edge completed create, approve, refresh, evidence review and explicit confirmation using the real local API. |
 | Production | Remaining intelligence, isolation, boot and release gates are open. |

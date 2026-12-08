@@ -10,6 +10,7 @@ import {Voice} from './voice'
 import {Tools} from './tools'
 import {Tasks} from './tasks'
 import {Goals} from './goals'
+import {Developer} from './developer'
 import {Knowledge, Projects} from './knowledge'
 import {Business} from './business'
 import {Studio} from './studio'
@@ -17,7 +18,7 @@ import {Maintenance} from './maintenance'
 import './style.css'
 
 const groups = [
-  ['Overview', 'AI Chat', 'Voice', 'Agents', 'Goals', 'Projects', 'Workflows', 'Business', 'Terminal'],
+  ['Overview', 'AI Chat', 'Voice', 'Agents', 'Goals', 'Projects', 'Developer', 'Workflows', 'Business', 'Terminal'],
   ['Memory', 'Knowledge', 'Research', 'Creative Studio', 'Models', 'Plugins', 'Hardware'],
   ['Security', 'Settings', 'Updates and recovery'],
 ]
@@ -203,7 +204,7 @@ function App() {
     </aside>
     <main id="main-content" tabIndex={-1}>
       <header className="page-header"><h1>{page}</h1>
-        {['AI Chat', 'Agents', 'Goals', 'Workflows', 'Business', 'Terminal', 'Memory', 'Knowledge', 'Research'].includes(page) &&
+        {['AI Chat', 'Agents', 'Goals', 'Developer', 'Workflows', 'Business', 'Terminal', 'Memory', 'Knowledge', 'Research'].includes(page) &&
           <a href="#projects" className="muted">Workspace · {project}</a>}</header>
       {page === 'Overview' && <Overview />}
       {page === 'AI Chat' && <Chat project={project} key={'chat-' + project} />}
@@ -212,6 +213,7 @@ function App() {
       {page === 'Terminal' && <Tools project={project} key={project} />}
       {page === 'Agents' && <Tasks project={project} key={'agents-' + project} workflows={false} />}
       {page === 'Goals' && <Goals project={project} key={'goals-' + project} />}
+      {page === 'Developer' && <Developer project={project} key={'developer-' + project} />}
       {page === 'Workflows' && <Tasks project={project} key={'workflows-' + project} workflows />}
       {page === 'Business' && <Business project={project} key={project} />}
       {page === 'Memory' && <Chat project={project} key={'memory-' + project} memoryOnly />}

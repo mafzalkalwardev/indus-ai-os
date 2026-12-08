@@ -97,6 +97,22 @@ MIGRATIONS = (
         )""",
         "CREATE INDEX goal_events_goal ON goal_events(goal_id, id)",
     ),
+    (
+        """CREATE TABLE developer_workspaces (
+            id TEXT PRIMARY KEY, project TEXT NOT NULL, name TEXT NOT NULL, editable TEXT NOT NULL,
+            revision INTEGER NOT NULL DEFAULT 0
+        )""",
+        "CREATE INDEX developer_workspace_scope ON developer_workspaces(project,id)",
+        """CREATE TABLE developer_revisions (
+            workspace TEXT NOT NULL REFERENCES developer_workspaces(id) ON DELETE CASCADE,
+            revision INTEGER NOT NULL, files TEXT NOT NULL, detail TEXT NOT NULL,
+            PRIMARY KEY(workspace,revision)
+        )""",
+        """CREATE TABLE developer_proposals (
+            id TEXT PRIMARY KEY, workspace TEXT NOT NULL REFERENCES developer_workspaces(id) ON DELETE CASCADE,
+            base INTEGER NOT NULL, edits TEXT NOT NULL, summary TEXT NOT NULL, applied INTEGER NOT NULL DEFAULT 0
+        )""",
+    ),
 )
 
 
