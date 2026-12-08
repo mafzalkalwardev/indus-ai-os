@@ -40,7 +40,10 @@ def install_dashboard(app: FastAPI, home: Path, config: RuntimeConfig):
             inventory.append({"id": model.id, "context_tokens": min(model.context_tokens, policy.default_context_tokens),
                               "estimated_ram": ram, "available_budget": budget.ram_bytes, "fits": fits,
                               "suggested": fits and not any(item["fits"] for item in inventory),
-                              "license": model.license, "chat_template": model.chat_template})
+                              "license": model.license, "chat_template": model.chat_template,
+                              "download_bytes": model.download.size_bytes if model.download else None,
+                              "download_enabled": bool(config.network_tools_enabled and model.download
+                                                       and model.sha256 and model.license)})
         return inventory
 
     @app.get("/api/models/{identifier}/health")

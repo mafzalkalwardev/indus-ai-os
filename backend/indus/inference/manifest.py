@@ -9,6 +9,13 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
+class DownloadSource(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+    url: str = Field(min_length=1, max_length=2048)
+    size_bytes: int = Field(ge=4, le=16 * 1024**3)
+    redirect_hosts: list[str] = Field(default_factory=list, max_length=8)
+
+
 class Model(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
@@ -22,6 +29,7 @@ class Model(BaseModel):
     license: str | None = Field(default=None, max_length=100)
     sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     backend_key_env: str | None = Field(default=None, pattern=r"^INDUS_LLAMA_[A-Z0-9_]{1,80}$")
+    download: DownloadSource | None = None
 
     @field_validator("endpoint")
     @classmethod

@@ -3,6 +3,7 @@ export type Message = {id: number; role: 'user' | 'assistant'; content: string}
 export type Model = {
   id: string; context_tokens: number; estimated_ram: number | null; available_budget: number | null;
   fits: boolean; suggested: boolean; license: string | null; chat_template: string
+  download_bytes?: number | null; download_enabled?: boolean
 }
 export const projectUrl = (project: string) => '/api/projects/' + encodeURIComponent(project)
 

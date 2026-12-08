@@ -63,7 +63,10 @@ Create `config/models.json` under the runtime home. Add entries in preferred-to-
 | `context_tokens` | Maximum configured server context |
 | `kv_bytes_per_token` | Estimated KV cache bytes per token for this model and server configuration |
 | `runtime_overhead_bytes` | Runtime estimate in bytes, with a 256 MiB minimum |
+| `download` | Optional approved source with `url`, `size_bytes` and a list of exact `redirect_hosts` |
 
 The manifest's top-level object contains a `models` array. The RAM check adds the GGUF file size, KV estimate for the full configured context, and runtime overhead, and compares that total with the RAM left after the host reserve. A running server can reduce available RAM and cause this conservative check to reject it.
+
+Managed downloads also require a SHA-256 in `sha256`, a license in `license`, and a relative `artifact` path inside the configured runtime storage. With owner access initialized and network tools enabled, use **Approve download** in Models. Cancel keeps the received bytes. Approve again to resume from the last saved byte if the source supplies a strong ETag and honors the range. The app checks the full size and checksum before installing the artifact, and checks the inference budget separately before starting the model. The private partial files and completed weights belong in runtime storage. [HTTP range and validator semantics](https://www.rfc-editor.org/rfc/rfc9110.html#name-range-requests)
 
 Run `indus infer --max-tokens 16` through the same environment and pipe a UTF-8 prompt to stdin. Output streams to stdout. Ctrl+C closes the client request. A backend failure before output can select a fallback. A failure after output returns a nonzero exit status with the partial text already written. Windows tests use mocked llama.cpp responses. Live inference is pending a compatible backend, approved weights and sufficient RAM.

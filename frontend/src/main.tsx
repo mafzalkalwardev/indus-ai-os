@@ -82,6 +82,10 @@ function Models() {
   const [runtime, setRuntime] = useState<{model: string | null; verified: boolean}>()
   const [runtimeError, setRuntimeError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [transfer, setTransfer] = useState<{
+    state: string; model?: string; received?: number; total?: number; error?: string
+  }>()
+  const transferring = ['starting', 'downloading', 'verifying'].includes(transfer?.state ?? '')
   const refresh = () => api<{model: string | null; verified: boolean}>('/api/model-runtime')
   useEffect(() => {
     let active = true
@@ -89,6 +93,8 @@ function Models() {
     function poll() {
       refresh().then(value => { if (active) setRuntime(value) })
         .catch(() => { if (active) setRuntime(undefined) })
+      api<NonNullable<typeof transfer>>('/api/model-transfers').then(value => { if (active) setTransfer(value) })
+        .catch(() => { if (active) setTransfer(undefined) })
     }
     poll()
     return () => { active = false; window.clearInterval(timer) }
@@ -102,11 +108,27 @@ function Models() {
       setRuntimeError(error instanceof Error ? error.message : 'Managed model operation failed')
     } finally { setBusy(false) }
   }
-  useEffect(() => { api<Model[]>('/api/models').then(setModels).catch(error => setError(error.message)) }, [])
+  useEffect(() => { api<Model[]>('/api/models').then(setModels).catch(error => setError(error.message)) },
+    [transfer?.state === 'completed'])
+  async function download(action: 'start' | 'cancel', model?: string) {
+    setBusy(true)
+    setRuntimeError('')
+    try {
+      setTransfer(await api('/api/model-transfers/' + action, 'POST', model ? {model} : undefined))
+    } catch (error) { setRuntimeError(error instanceof Error ? error.message : 'Model download failed') }
+    finally { setBusy(false) }
+  }
   if (error) return <p role="alert" className="error">{error}</p>
   if (!models) return <p role="status">Reading configured models…</p>
   return <section className="panel">
     {runtimeError && <p className="error" role="alert">{runtimeError}</p>}
+    {transfer?.model && <p role="status">
+      {transfer.model} · {transfer.state}
+      {transfer.received !== undefined && transfer.total !== undefined &&
+        ` · ${transfer.received.toLocaleString()} / ${transfer.total.toLocaleString()} bytes`}
+      {transfer.error && ` · ${transfer.error}`}
+    </p>}
+    {transferring && <button disabled={busy} onClick={() => download('cancel')}>Cancel download</button>}
     {runtime?.model && <p role="status">{runtime.model} · {runtime.verified ? 'Verified backend' : 'Backend unavailable'}</p>}
     {runtime?.model && <button disabled={busy} onClick={() => control('stop')}>Stop managed model</button>}
     {models.length ? <div className="table-scroll"><table>
@@ -119,6 +141,10 @@ function Models() {
           {model.license && <p className="muted">{model.license}</p>}</td>
         <td>{model.chat_template !== 'plain' && <button disabled={busy || !!runtime?.model}
           onClick={() => control('start', model.id)}>Start managed model</button>}
+          {hasOwnerToken() && model.download_enabled && model.estimated_ram === null &&
+            <button disabled={busy || transferring} onClick={() => download('start', model.id)}>
+              Approve download{model.download_bytes ? ` · ${(model.download_bytes / 1024 ** 2).toFixed(1)} MiB` : ''}
+            </button>}
           <button onClick={() => {
           setHealth(value => ({...value, [model.id]: 'Checking…'}))
           api<{verified: boolean}>('/api/models/' + encodeURIComponent(model.id) + '/health')

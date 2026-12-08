@@ -29,6 +29,7 @@ from indus.inference import InferenceError, MAX_PROMPT_BYTES, ModelManager
 from indus.inference.manifest import load_manifest
 from indus.inference.managed import ManagedEngine
 from indus.inference.llama import BackendError
+from indus.inference.transfers import ModelTransfers
 from indus.integrations_api import install_integrations
 from indus.knowledge import KnowledgeIndex
 from indus.knowledge_api import install_knowledge
@@ -52,7 +53,7 @@ class ModelStart(BaseModel):
 
 def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
                voice_factory=system_speech, speaker_provider=None, embedding_provider=None,
-               integration_transport=None, media_studio=None, credentials=None,
+               integration_transport=None, media_studio=None, credentials=None, model_transfer_options=None,
                **chat_options) -> FastAPI:
     queue = None
     if home is not None:
@@ -64,6 +65,7 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         owner = OwnerAccess(data_path)
         vault = RuntimeVault(data_path / "credential-vault.json", credentials)
         engine = ManagedEngine(home, data_path)
+        transfers = ModelTransfers(home, data_path, **(model_transfer_options or {}))
 
     @asynccontextmanager
     async def managed_lifespan(app):
@@ -72,6 +74,7 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
                 yield
         finally:
             vault.lock()
+            await transfers.stop()
             await engine.stop()
 
     app = FastAPI(title="INDUS AI OS", lifespan=managed_lifespan if queue else None)
@@ -109,6 +112,33 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         @app.get("/api/model-runtime")
         async def managed_status():
             return await engine.status()
+
+        @app.get("/api/model-transfers")
+        async def transfer_status():
+            return transfers.status
+
+        @app.post("/api/model-transfers/start", status_code=202)
+        async def transfer_start(data: ModelStart):
+            if not owner.enabled or not config.network_tools_enabled:
+                raise HTTPException(403, "Model downloads require owner authentication and enabled network tools")
+            try:
+                model = next((item for item in load_manifest(home).models if item.id == data.model), None)
+            except ValueError:
+                raise HTTPException(503, "Model manifest is invalid") from None
+            if model is None:
+                raise HTTPException(404, "Model not configured")
+            try:
+                return transfers.start(model)
+            except InferenceError as error:
+                raise HTTPException(409, str(error)) from None
+            except ValueError:
+                raise HTTPException(409, "Model source is invalid") from None
+
+        @app.post("/api/model-transfers/cancel")
+        async def transfer_cancel():
+            if not owner.enabled:
+                raise HTTPException(403, "Model downloads require owner authentication")
+            return await transfers.stop()
 
         @app.post("/api/model-runtime/start")
         async def managed_start(data: ModelStart):
