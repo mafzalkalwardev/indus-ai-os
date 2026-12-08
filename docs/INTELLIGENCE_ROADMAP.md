@@ -7,7 +7,7 @@ The [original roadmap](ROADMAP.md) remains the platform milestone record.
 | 0 Reconciliation | Verify stacked drafts, preserve private diagnostics and keep historical evidence distinct. |
 | 1 Managed inference | Pinned lifecycle, measured admission, local registration, resumable transfers, switching, continuous monitoring and CLI guard flag discovery have test evidence. Additional live backend compatibility and live Qwen remain open. |
 | 2 Persistent goals | Scoped durable states, bounded execution, recovery and owner controls. |
-| 3 Orchestration | Validated dependency graph, revision-bound owner editing and evidence review. Model-driven replanning remains open. |
+| 3 Orchestration | Validated dependency graph, revision-bound owner editing, capped model revision before approval and evidence review. Live planning and replanning after execution failures remain open. |
 | 4 Roles | Shared task and memory infrastructure, delegation and review under explicit capabilities. |
 | 5 Developer workspace | Authorized disposable project patches, allowlisted checks and rollback. |
 | 6 Memory | Scoped working memory, provenance, expiry and bounded retrieval. |

@@ -2,7 +2,7 @@
 
 Order 005 continues on `codex/order-005-intelligence`. Managed conversational inference has fixture evidence and live Qwen remains RAM-gated. RC3 and Order 004 measurements below are historical. See [Order 005](DEVELOPMENT_ORDER_005_REPORT.md) and [current acceptance](ACCEPTANCE_MATRIX.md).
 
-RC8 is the current packaged development candidate. The branch adds opt-in llama.cpp flag discovery, a startup fallback, context-aligned model recommendations and owner editing of pending plans. Memory-accounting constraints are documented in the Order 005 report. ISO build and boot still require the authorized Linux environment. Live Qwen remains RAM-gated.
+RC8 is the current packaged development candidate. The branch adds opt-in llama.cpp flag discovery, a startup fallback, context-aligned model recommendations, owner plan editing and bounded model revision before approval. Memory-accounting constraints are documented in the Order 005 report. ISO build and boot still require the authorized Linux environment. Live Qwen remains RAM-gated.
 
 Order 004 completed T03 live technical verification with Stories260K and the pinned llama.cpp CPU backend. The successful post-start budget was 271,753,216 bytes with the unchanged 2 GiB reserve. Real dashboard API conversation persistence passed. Next is Qwen conversational verification on a host that meets its separate RAM estimate. See [Order 004](DEVELOPMENT_ORDER_004_REPORT.md).
 

@@ -28,6 +28,12 @@ class PlanEdit(BaseModel):
     steps: list[Step] = Field(min_length=1, max_length=12)
 
 
+class Replan(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    revision: int = Field(ge=0)
+    feedback: str = Field(min_length=1, max_length=400, pattern=r"\S")
+
+
 def install_goals(app, goals, owner, inference_slot, manager_factory):
     def require_owner():
         if not owner.enabled:
@@ -92,6 +98,29 @@ def install_goals(app, goals, owner, inference_slot, manager_factory):
             raise HTTPException(404, "Goal not found") from None
         except ValueError:
             raise HTTPException(422, "Check plan dependencies and the goal's allowed capabilities") from None
+
+    @app.post("/api/projects/{project}/goals/{identifier}/replan")
+    async def replan(project: Project, identifier: Identifier, data: Replan, request: Request):
+        require_owner()
+        if inference_slot.locked():
+            raise HTTPException(409, "An inference request is already running")
+        async with inference_slot:
+            try:
+                spec = await run_in_threadpool(goals.reserve_replan, project, identifier, data.revision)
+                manager = await run_in_threadpool(manager_factory)
+                context = {"previous_steps": [step.model_dump() for step in spec.steps], "feedback": data.feedback}
+                revised = await while_connected(request, propose(manager, spec, revision_context=context))
+                return await run_in_threadpool(
+                    goals.replace_steps, project, identifier, data.revision, revised.steps, model_replan=True,
+                )
+            except GoalConflict as error:
+                raise HTTPException(409, str(error)) from None
+            except KeyError:
+                raise HTTPException(404, "Goal not found") from None
+            except InvalidPlan as error:
+                raise HTTPException(422, str(error)) from None
+            except InferenceError as error:
+                raise HTTPException(503, str(error)) from None
 
     @app.post("/api/goals/emergency-stop")
     def stop():

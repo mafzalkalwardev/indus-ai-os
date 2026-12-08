@@ -16,6 +16,7 @@ export function Goals({project}: {project: string}) {
   const [modelPlan, setModelPlan] = useState(false)
   const [busy, setBusy] = useState(false)
   const [edit, setEdit] = useState<{id: string; revision: number; steps: string}>()
+  const [feedback, setFeedback] = useState('')
   const [error, setError] = useState('')
   const report = (failure: unknown) => setError(failure instanceof Error ? failure.message : 'Goal request failed')
   async function refresh() {
@@ -76,6 +77,7 @@ export function Goals({project}: {project: string}) {
       </form>
       <ul>{items.map(item => <li key={item.id}><button disabled={busy} onClick={() => act(async () => {
         setEdit(undefined)
+        setFeedback('')
         select(await api<Goal>(path + '/' + item.id))
       })}>{item.specification.objective} · {item.state}</button></li>)}</ul>
       {selected && <section>
@@ -103,6 +105,19 @@ export function Goals({project}: {project: string}) {
           </form> :
           <button disabled={busy} onClick={() => setEdit({id: selected.id, revision: selected.revision,
             steps: JSON.stringify(selected.specification.steps, null, 2)})}>Edit plan</button>)}
+        {selected.state === 'WAITING_FOR_APPROVAL' && edit?.id !== selected.id &&
+          <form className="composer" onSubmit={event => {
+            event.preventDefault()
+            void act(async () => {
+              await api(path + '/' + selected.id + '/replan', 'POST', {revision: selected.revision, feedback})
+              setFeedback('')
+              await refresh()
+            })
+          }}>
+            <label>Feedback for the local model <input required maxLength={400} value={feedback}
+              onChange={event => setFeedback(event.target.value)} /></label>
+            <button disabled={busy || !feedback.trim()}>Request revised plan</button>
+          </form>}
         <ol>{selected.history?.map((event, index) => <li key={index}>{event.state} · {event.detail}</li>)}</ol>
         <pre>{JSON.stringify(selected.results, null, 2)}</pre>
         <div className="actions">{controls.map(([action, label]) => <button key={action} disabled={busy || edit?.id === selected.id}

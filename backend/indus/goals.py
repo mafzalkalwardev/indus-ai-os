@@ -126,16 +126,33 @@ class GoalEngine:
             )]
             return result
 
-    def replace_steps(self, project, identifier, revision, steps):
+    @staticmethod
+    def require_pending_revision(row, revision):
+        if row["revision"] != revision or row["state"] != "WAITING_FOR_APPROVAL":
+            raise GoalConflict("Only the current unapproved plan can be edited")
+
+    def reserve_replan(self, project, identifier, revision):
         with self.store.connect(write=True) as db:
             row = self.row(db, project, identifier)
-            if row["revision"] != revision or row["state"] != "WAITING_FOR_APPROVAL":
-                raise GoalConflict("Only the current unapproved plan can be edited")
+            self.require_pending_revision(row, revision)
+            attempts = db.execute(
+                "SELECT COUNT(*) FROM goal_events WHERE goal_id=? AND detail='model replan requested'", (identifier,)
+            ).fetchone()[0]
+            if attempts >= 2:
+                raise GoalConflict("This goal has reached its two model revision attempts")
+            self.event(db, identifier, row["state"], "model replan requested")
+            return GoalSpec.model_validate_json(row["specification"])
+
+    def replace_steps(self, project, identifier, revision, steps, *, model_replan=False):
+        with self.store.connect(write=True) as db:
+            row = self.row(db, project, identifier)
+            self.require_pending_revision(row, revision)
             updated = json.loads(row["specification"])
             updated["steps"] = [step.model_dump() | {"role": step.assigned_role} for step in steps]
             spec = GoalSpec.model_validate(updated)
             db.execute("UPDATE goals SET specification=? WHERE id=?", (spec.model_dump_json(), identifier))
-            self.state(db, identifier, "WAITING_FOR_APPROVAL", "owner edited plan")
+            self.state(db, identifier, "WAITING_FOR_APPROVAL",
+                       "model revised plan" if model_replan else "owner edited plan")
             return self.snapshot(self.row(db, project, identifier))
 
     def transition(self, project, identifier, action, revision):

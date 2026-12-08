@@ -138,6 +138,8 @@ def test_model_cannot_expand_owner_capabilities(tmp_path, monkeypatch):
         '{"steps":[{"id":"read","capability":"memory"}]}',
         '{"steps":[{"id":"host","capability":"hardware","depends_on":["host"]}]}',
         '{"steps":[{"id":"host","capability":"hardware"}]}',
+        '{"steps":[{"id":"illegal","capability":"memory"}]}',
+        '{"steps":[{"id":"revised","capability":"hardware"}]}',
     ])
 
     class ModelFixture:
@@ -156,4 +158,15 @@ def test_model_cannot_expand_owner_capabilities(tmp_path, monkeypatch):
     assert client.get(url).json() == []
     accepted = client.post(url + "/plan", json=intent)
     assert accepted.status_code == 201
-    assert accepted.json()["state"] == "WAITING_FOR_APPROVAL"
+    goal = accepted.json()
+    assert goal["state"] == "WAITING_FOR_APPROVAL"
+    destination = url + "/" + goal["id"] + "/replan"
+    payload = {"revision": goal["revision"], "feedback": "Rename the inventory step"}
+    assert client.post(destination, json=payload).status_code == 422
+    result = client.post(destination, json=payload)
+    assert result.status_code == 200, result.text
+    revised = result.json()
+    assert revised["state"] == "WAITING_FOR_APPROVAL"
+    assert revised["specification"]["steps"][0]["id"] == "revised"
+    assert client.post(destination, json=payload).status_code == 409
+    assert client.post(destination, json=payload | {"revision": revised["revision"]}).status_code == 409

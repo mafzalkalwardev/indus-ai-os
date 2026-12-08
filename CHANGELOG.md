@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Added capped owner-requested model revision of unapproved goal plans.
 - Order 005: Added revision-bound owner editing of unapproved goals.
 - Order 005: Aligned dashboard model recommendations with the managed context limit.
 - Order 005: Added dashboard auto-selection and one managed startup fallback.
