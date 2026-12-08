@@ -11,6 +11,7 @@ import {Tools} from './tools'
 import {Tasks} from './tasks'
 import {Goals} from './goals'
 import {Developer} from './developer'
+import {ContextNotes} from './context'
 import {Knowledge, Projects} from './knowledge'
 import {Business} from './business'
 import {Studio} from './studio'
@@ -19,7 +20,7 @@ import './style.css'
 
 const groups = [
   ['Overview', 'AI Chat', 'Voice', 'Agents', 'Goals', 'Projects', 'Developer', 'Workflows', 'Business', 'Terminal'],
-  ['Memory', 'Knowledge', 'Research', 'Creative Studio', 'Models', 'Plugins', 'Hardware'],
+  ['Memory', 'Context', 'Knowledge', 'Research', 'Creative Studio', 'Models', 'Plugins', 'Hardware'],
   ['Security', 'Settings', 'Updates and recovery'],
 ]
 const route = (title: string) => title.toLowerCase().replaceAll(' ', '-')
@@ -204,7 +205,7 @@ function App() {
     </aside>
     <main id="main-content" tabIndex={-1}>
       <header className="page-header"><h1>{page}</h1>
-        {['AI Chat', 'Agents', 'Goals', 'Developer', 'Workflows', 'Business', 'Terminal', 'Memory', 'Knowledge', 'Research'].includes(page) &&
+        {['AI Chat', 'Agents', 'Goals', 'Developer', 'Workflows', 'Business', 'Terminal', 'Memory', 'Context', 'Knowledge', 'Research'].includes(page) &&
           <a href="#projects" className="muted">Workspace · {project}</a>}</header>
       {page === 'Overview' && <Overview />}
       {page === 'AI Chat' && <Chat project={project} key={'chat-' + project} />}
@@ -217,6 +218,7 @@ function App() {
       {page === 'Workflows' && <Tasks project={project} key={'workflows-' + project} workflows />}
       {page === 'Business' && <Business project={project} key={project} />}
       {page === 'Memory' && <Chat project={project} key={'memory-' + project} memoryOnly />}
+      {page === 'Context' && <ContextNotes project={project} key={'context-' + project} />}
       {page === 'Knowledge' && <Knowledge project={project} key={'knowledge-' + project} />}
       {page === 'Research' && <Knowledge project={project} key={'research-' + project} research />}
       {page === 'Creative Studio' && <Studio />}

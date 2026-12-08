@@ -113,6 +113,16 @@ MIGRATIONS = (
             base INTEGER NOT NULL, edits TEXT NOT NULL, summary TEXT NOT NULL, applied INTEGER NOT NULL DEFAULT 0
         )""",
     ),
+    (
+        """CREATE TABLE context_notes (
+            id TEXT PRIMARY KEY, project TEXT NOT NULL, kind TEXT NOT NULL,
+            goal_id TEXT REFERENCES goals(id) ON DELETE CASCADE,
+            conversation_id TEXT REFERENCES conversations(id) ON DELETE CASCADE,
+            body TEXT NOT NULL, fingerprint TEXT NOT NULL, created_at REAL NOT NULL, expires_at REAL,
+            UNIQUE(project,fingerprint)
+        )""",
+        "CREATE INDEX context_notes_scope ON context_notes(project,goal_id,expires_at)",
+    ),
 )
 
 

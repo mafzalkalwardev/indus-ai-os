@@ -2,6 +2,10 @@
 
 ## Local owner access
 
+Developer workspaces are bounded SQLite snapshots. Their path names are logical and never opened as host filesystem paths. Patch approval is bound to the exact snapshot revision. The built-in syntax checker parses and compiles without executing the source. Run tests on generated code only within a separately approved isolation environment.
+
+Curated notes are never constructed from the integration credential vault. Obvious credential patterns and chat control markers are rejected, but pattern matching cannot detect every secret. Keep credentials out of project text and conversation history. Chat adds matching notes only when the owner opts in for that request, labels them as untrusted reference data, and excludes the injected text from the saved user message.
+
 With the runtime stopped, run `indus initialize-owner` in the selected portable home. The CLI prompts for a passphrase without echo. Once initialized, the dashboard requires sign-in for the workspace. API clients get a bearer token from `POST /api/auth/login`. One session is active at a time. Sign-in replaces the prior session, sign-out revokes it, and a server restart clears it. Sessions expire after 30 minutes of inactivity or eight hours in total. The dashboard keeps the token in page memory and asks for sign-in on reload. The health endpoint and dashboard shell remain public on loopback.
 
 Use `indus vault-set --secret-name INDUS_INTEGRATION_<NAME>` to enter an approved credential offline. This requires owner setup. The vault uses AES-256-GCM with a separate scrypt-derived passphrase. Start in a terminal and enter the vault passphrase to unlock the configured credentials in process memory. When a vault is unlocked, integration lookups use its contents. Back up the encrypted vault separately and save its passphrase securely. The database backup does not include the vault or owner verifier.

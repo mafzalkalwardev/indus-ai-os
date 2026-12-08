@@ -39,11 +39,11 @@ export async function api<T>(url: string, method = 'GET', data?: object): Promis
 }
 
 export async function completion(
-  url: string, message: string, signal: AbortSignal, onDelta: (text: string) => void,
+  url: string, message: string, signal: AbortSignal, onDelta: (text: string) => void, useContext = false,
 ) {
   const response = await localFetch(url + '/stream', {
     method: 'POST', signal, headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({message}),
+    body: JSON.stringify({message, use_context: useContext}),
   })
   await check(response)
   if (!response.body) throw new Error('Streaming response unavailable')

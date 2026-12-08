@@ -17,6 +17,8 @@ import uvicorn
 
 from indus.chat import build_manager, install_chat
 from indus.config import RuntimeConfig, load_config, load_model_policy, resolve_home
+from indus.context_api import install_context
+from indus.context_memory import ContextMemory
 from indus.dashboard import install_dashboard
 from indus.developer import DeveloperWorkspace
 from indus.developer_api import install_developer
@@ -84,7 +86,10 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
             return engine.manager() or default_factory(model_home, model_config)
 
         chat_options["manager_factory"] = model_factory
-        install_chat(app, home, config, store, **chat_options, slot=inference_slot)
+        context_memory = ContextMemory(store)
+        install_chat(app, home, config, store, **chat_options, slot=inference_slot,
+                     context_memory=context_memory if owner.enabled else None)
+        install_context(app, context_memory, owner)
         install_voice(app, store, voice_factory(), speaker_provider)
         install_dashboard(app, home, config)
         install_tools(app, home, config.data_path(home))

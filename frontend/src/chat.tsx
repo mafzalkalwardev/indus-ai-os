@@ -11,6 +11,7 @@ export function Chat({project, memoryOnly = false}: {project: string; memoryOnly
   const [messages, setMessages] = useState<Message[]>([])
   const [pageSize, setPageSize] = useState(0)
   const [draft, setDraft] = useState('')
+  const [useContext, setUseContext] = useState(false)
   const [partial, setPartial] = useState('')
   const [pending, setPending] = useState('')
   const [working, setWorking] = useState(false)
@@ -82,7 +83,7 @@ export function Chat({project, memoryOnly = false}: {project: string; memoryOnly
     setPending(userMessage)
     void run(async () => {
       try {
-        await completion(path, userMessage, controller.signal, text => setPartial(value => value + text))
+        await completion(path, userMessage, controller.signal, text => setPartial(value => value + text), useContext)
       } catch (error) {
         if (!controller.signal.aborted) report(error)
         else setError('Generation stopped.')
@@ -182,6 +183,8 @@ export function Chat({project, memoryOnly = false}: {project: string; memoryOnly
             maxLength={65520} value={draft} onChange={event => setDraft(event.target.value)} />
           <div className="actions">
             <button className="primary" disabled={working || !draft.trim()}>Send</button>
+            {hasOwnerToken() && <label><input type="checkbox" checked={useContext}
+              onChange={e => setUseContext(e.target.checked)} />Use matching project notes</label>}
             {pending && <button type="button" onClick={() => active.current?.abort()}>Stop</button>}
           </div>
         </form>}

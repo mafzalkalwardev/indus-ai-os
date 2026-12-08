@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Added curated context, expiring working notes, opt-in retrieval and the RC5 development beta.
 - Order 005: Added disposable developer snapshots, approval-bound patches and syntax validation without execution.
 - Order 005: Added a twelve-role registry and dependency-scoped delegation and review.
 - Order 005: Added fixture-verified local model DAG proposals and prepared the RC4 development beta.
