@@ -27,15 +27,16 @@ from indus.goals_api import install_goals
 from indus.hardware import probe, resource_budget
 from indus.inference import InferenceError, MAX_PROMPT_BYTES, ModelManager
 from indus.inference.gguf import inspect_gguf
-from indus.inference.manifest import load_manifest
-from indus.inference.managed import ManagedEngine
+from indus.inference.manifest import Manifest, Model, load_manifest
+from indus.inference.managed import ManagedEngine, verify_digest
 from indus.inference.llama import BackendError
-from indus.inference.transfers import ModelTransfers
+from indus.inference.transfers import ModelTransfers, model_destination
 from indus.integrations_api import install_integrations
 from indus.knowledge import KnowledgeIndex
 from indus.knowledge_api import install_knowledge
 from indus.lifecycle import backup_memory, runtime_lock
 from indus.maintenance_api import install_maintenance
+from indus.maintenance import publish
 from indus.media import MediaStudio
 from indus.media_api import install_media
 from indus.memory import MemoryStore
@@ -199,12 +200,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Start the local INDUS AI OS API")
     parser.add_argument("--home", type=Path)
     parser.add_argument("command", choices=("serve", "hardware", "infer", "prepare", "backup",
-                                            "initialize-owner", "vault-set", "inspect-gguf"),
+                                            "initialize-owner", "vault-set", "inspect-gguf", "register-model"),
                         nargs="?", default="serve")
     parser.add_argument("--max-tokens", type=int, default=128, help="Output limit for infer")
     parser.add_argument("--backup-to", type=Path, help="New file for an offline SQLite backup")
     parser.add_argument("--secret-name", help="Approved integration credential name for vault-set")
     parser.add_argument("--gguf", type=Path, help="Local model to inspect")
+    parser.add_argument("--model-record", type=Path, help="Owner-reviewed JSON model record")
     args = parser.parse_args()
     if (args.command == "backup") != (args.backup_to is not None):
         parser.error("Use backup with --backup-to")
@@ -212,12 +214,37 @@ def main() -> None:
         parser.error("Use vault-set with --secret-name")
     if (args.command == "inspect-gguf") != (args.gguf is not None):
         parser.error("Use inspect-gguf with --gguf")
+    if (args.command == "register-model") != (args.model_record is not None):
+        parser.error("Use register-model with --model-record")
     try:
         if args.command == "inspect-gguf":
             print(json.dumps(inspect_gguf(args.gguf), indent=2))
             return
         home = resolve_home(args.home)
         config = load_config(home)
+        if args.command == "register-model":
+            data = config.data_path(home)
+            with runtime_lock(data):
+                with args.model_record.open("rb") as source:
+                    record = source.read(16_385)
+                if len(record) > 16_384:
+                    raise ValueError("Model registration record exceeds 16 KiB")
+                try:
+                    model = Model.model_validate_json(record)
+                except ValueError:
+                    raise InferenceError("The model registration record is invalid") from None
+                if not model.license:
+                    raise ValueError("A reviewed model license is required")
+                registered = load_manifest(home).models
+                if len(registered) >= 32 or any(item.id == model.id for item in registered):
+                    raise InferenceError("Model ID already registered or inventory is full")
+                manifest = Manifest(models=[*registered, model])
+                path = model_destination(home, data, model)
+                metadata = inspect_gguf(path)
+                verify_digest(path, model.sha256)
+                publish(home / "config/models.json", manifest.model_dump_json(indent=2).encode("utf-8"))
+                print(json.dumps({"id": model.id, **metadata}, indent=2))
+            return
         if args.command in {"serve", "prepare", "backup", "initialize-owner", "vault-set"}:
             data_path = config.data_path(home)
             with runtime_lock(data_path):

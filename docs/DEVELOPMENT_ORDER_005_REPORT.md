@@ -101,3 +101,7 @@
 ## GGUF metadata inspection
 
 - `indus inspect-gguf --gguf runtime-data/order-004/stories260K.gguf` reported GGUF v3, little-endian, 48 tensors and a native context of 128. The bounded reader skips tokenizer arrays and does not load the tensor payload. `python -m pytest -q tests/test_gguf.py tests/test_model_transfers.py` covers both v3 byte orders, truncation and managed transfer regression. Verified local import remains next.
+
+## Offline local model registration
+
+- `indus register-model --model-record <reviewed-record.json>` verifies a GGUF already placed in runtime storage and appends its manifest entry under the offline runtime lock. The command checks the reviewed license, bounded GGUF metadata, and trusted SHA-256. CLI tests covered acceptance, wrong digest and duplicate ID preservation. Managed switching and live conversational compatibility remain open.
