@@ -15,6 +15,8 @@ The staged live image is diagnostic and contains no unattended partitioner. For 
 
 The external layout gives the Linux system its own ext4 volume. Keep the shared NTFS volume for runtime data, approved artifacts and exports. Mount by verified UUID with owner-only access, using an explicit mountpoint. Establish read-only access first and run `indus-diagnose /mnt/indus-shared` before allowing writes. Configure a relative data root under a portable home on the shared volume. Run only one runtime and unmount cleanly before changing operating systems.
 
+With the authorized volume mounted writable, use `INDUS_PYTHON=/path/to/prepared/python indus-install-runtime /mnt/indus-shared /path/to/candidate.zip <trusted-sha256>` to stage an application release under its `indus` directory. The helper checks for an explicit ext4/NTFS mount and delegates ZIP verification to the trusted portable maintenance tool. It performs no mounting, partitioning or automatic activation. Inspect the result before activating with the offline maintenance command.
+
 For recovery, boot the read-only live media, identify the external volume and check it read-only. Follow [runtime storage recovery](RECOVERY.md) to restore the separate SQLite backup. Preserve the prior installation and configurations until the recovery boot is verified.
 
 Acceptance is pending an authorized VM build, BIOS/UEFI boot, Secure Boot check, removable storage exercise and physical boot with the external drive. No host bootloader or physical partition changes have been made.

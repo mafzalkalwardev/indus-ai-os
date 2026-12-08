@@ -6,11 +6,13 @@ import json
 import logging
 from pathlib import Path
 import sqlite3
+from tempfile import SpooledTemporaryFile
 from typing import Annotated
 
 from fastapi import APIRouter, FastAPI, HTTPException, Path as PathParam, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
 from indus.config import RuntimeConfig, load_model_policy
@@ -106,13 +108,32 @@ def install_chat(app: FastAPI, home: Path, config: RuntimeConfig, store: MemoryS
 
     @router.get("/{conversation_id}/export")
     def export(project: Project, conversation_id: Conversation):
-        records = store.export(project, conversation_id)
-        with closing(records) as rows:
-            conversation = next(rows)
-            return JSONResponse(
-                {**conversation, "messages": list(rows)},
-                headers={"Content-Disposition": f'attachment; filename="{conversation_id}.json"'},
-            )
+        output = SpooledTemporaryFile(max_size=1024 * 1024)
+        try:
+            with closing(store.export(project, conversation_id)) as rows:
+                conversation = json.dumps(next(rows), ensure_ascii=True).encode("ascii")
+                output.write(conversation[:-1] + b', "messages": [')
+                for index, row in enumerate(rows):
+                    if index:
+                        output.write(b",")
+                    output.write(json.dumps(row, ensure_ascii=True).encode("ascii"))
+                output.write(b"]}")
+            output.seek(0)
+        except BaseException:
+            output.close()
+            raise
+
+        async def download():
+            try:
+                while block := await run_in_threadpool(output.read, 65536):
+                    yield block
+            finally:
+                output.close()
+
+        return StreamingResponse(
+            download(), media_type="application/json", background=BackgroundTask(output.close),
+            headers={"Content-Disposition": f'attachment; filename="{conversation_id}.json"'},
+        )
 
     @router.post("/{conversation_id}/stream")
     async def stream(project: Project, conversation_id: Conversation, data: CompletionInput):

@@ -60,6 +60,7 @@ class Publish(Fields):
     text: str = Field(min_length=1, max_length=500)
     visibility: Literal["public", "unlisted", "private"] = "private"
     scheduled_at: AwareDatetime | None = None
+    in_reply_to_id: str | None = Field(default=None, pattern=r"^[0-9]{1,32}$")
 
 
 class Contact(Fields):
@@ -155,6 +156,8 @@ def provider_request(operation, account: Account, identifier: str):
         ):
             raise BusinessError("Mastodon account must specify an HTTPS server origin")
         payload = {"status": operation.text, "visibility": operation.visibility}
+        if operation.in_reply_to_id:
+            payload["in_reply_to_id"] = operation.in_reply_to_id
         if operation.scheduled_at is not None:
             if operation.scheduled_at <= datetime.now(UTC) + timedelta(minutes=5):
                 raise BusinessError("Choose a publishing time more than five minutes ahead")
@@ -243,7 +246,8 @@ class IntegrationLedger:
             existing = db.execute("SELECT * FROM integrations WHERE project = ? AND request_key = ?",
                                   (project, key)).fetchone()
             if existing:
-                if (existing["account"], existing["payload"]) != (account, data):
+                previous = OPERATION.validate_json(existing["payload"])
+                if (existing["account"], previous) != (account, operation):
                     raise BusinessError("Idempotency key already belongs to another proposal")
                 return self.decode(existing)
             db.execute(

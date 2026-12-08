@@ -1,7 +1,7 @@
 # Release acceptance matrix
 | Gate | Evidence at the beta checkpoint |
 | --- | --- |
-| Windows packaged launch and dashboard assets | Pass on local Windows 11 AMD64 with Python 3.12.10. `python scripts/verify_release.py dist/verified/indus-ai-os-0.1.0rc1-beta.zip`. |
+| Windows packaged launch and dashboard assets | Pass on local Windows 11 AMD64 with Python 3.12.10. `python scripts/verify_release.py dist/verified/indus-ai-os-0.1.0rc2-beta.zip`. |
 | Linux launcher and hardware probes | Pass on hosted Ubuntu, including the relocated-home and shutdown integration tests. Packaged release run is recorded separately after CI. |
 | Portable directory and single writer | Pass on local Windows and hosted Ubuntu for paths containing spaces and separate homes sharing a storage root. Physical drive-letter relocation remains untested. |
 | Chat, fallback, low RAM, model selection and restart | Pass with model fixtures and real SQLite. Live-model output remains pending a compatible server, approved GGUF and sufficient RAM. |

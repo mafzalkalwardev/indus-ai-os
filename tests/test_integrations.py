@@ -78,7 +78,8 @@ def test_all_external_adapters_use_fixture_and_require_permission(tmp_path, monk
     records = [
         ("calendar.create", "calendar", {"title": "Test", "start": when.isoformat(),
                                          "end": (when + timedelta(minutes=30)).isoformat()}),
-        ("social.publish", "social", {"text": "Fixture", "scheduled_at": when.isoformat()}),
+        ("social.publish", "social", {"text": "Fixture", "scheduled_at": when.isoformat(),
+                                      "in_reply_to_id": "103254193998341330"}),
         ("crm.create_contact", "crm", {"email": "fixture@example.invalid", "first_name": "Example"}),
         ("projects.create_issue", "repo", {"title": "Fixture issue"}),
     ]
@@ -91,6 +92,7 @@ def test_all_external_adapters_use_fixture_and_require_permission(tmp_path, monk
         "gmail.googleapis.com", "www.googleapis.com", "mastodon.example", "api.hubapi.com", "api.github.com",
     ]
     assert calls[2][1]["scheduled_at"] == when.isoformat()
+    assert calls[2][1]["in_reply_to_id"] == "103254193998341330"
     assert calls[2][2]["Idempotency-Key"] and calls[2][1]["visibility"] == "private"
 
 

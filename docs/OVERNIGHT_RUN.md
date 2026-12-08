@@ -82,3 +82,9 @@
 - Built and reproduced the local 326,142-byte beta archive. SHA-256 `5e8bf55b85f74ffa77ce0354ca5a3e365a1909a316a53002b9e411b52c081b71`. Windows staged launch, assets, graceful shutdown and backup/restore passed. Windows health median/p95 were 15.96/16.71 ms over 20 requests.
 - Windows extended suite passed 61 tests with native speech, browser and FFmpeg opt-ins. Local Edge workflow smoke, type check, build, `pip check`, pip-audit and npm audit passed.
 - Next check is the hosted Ubuntu staged launch and benchmark. T03 real inference, T07 boot, physical voice/extra locales, broader desktop and live authorized integrations remain open.
+
+## Second beta checkpoint
+
+- `68cf73d` synchronized and hosted run 47978976426 verified RC1 launch, assets, shutdown and restore on Ubuntu. Provider fixtures passed, and Linux FFmpeg was absent in the runner.
+- RC2 adds bounded-memory conversation export, a Debian mount-aware staging helper and approved Mastodon reply requests. Windows extended regression passed 62 tests with one Linux-only skip. RC2 was rebuilt byte-for-byte and passed packaged Windows launch and restore.
+- Local candidate SHA-256 `98709ce27092927f58f7dbf2af21f26985d9bccadb6da5be180bb673473ec107`. Await this commit's Ubuntu package and mount-helper evidence before ending the packaging checkpoint.

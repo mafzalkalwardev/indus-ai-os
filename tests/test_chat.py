@@ -102,3 +102,16 @@ def test_loopback_host_and_origin(tmp_path):
     assert client.post(
         BASE, json={"title": "Allowed"}, headers={"Origin": "http://127.0.0.1:8765"}
     ).status_code == 201
+
+
+def test_large_export_preserves_every_message(tmp_path):
+    client = client_for(tmp_path)
+    item = client.post(BASE, json={"title": "Larger conversation"}).json()
+    store = MemoryStore(tmp_path / "runtime-data" / "memory.sqlite3")
+    body = "Καλημέρα " * 5500
+    for _ in range(11):
+        store.append("island", item["id"], "user", body)
+    response = client.get(BASE + "/" + item["id"] + "/export")
+    assert response.status_code == 200
+    assert response.json()["messages"][-1]["content"] == body
+    assert len(response.json()["messages"]) == 11

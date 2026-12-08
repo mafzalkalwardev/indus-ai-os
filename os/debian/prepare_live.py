@@ -15,10 +15,11 @@ FILES = {
     "packages.list.chroot": "config/package-lists/indus.list.chroot",
     "indus-diagnose.sh": "config/includes.chroot/usr/local/bin/indus-diagnose",
     "indus-runtime.sh": "config/includes.chroot/usr/local/bin/indus-runtime",
+    "install-runtime.sh": "config/includes.chroot/usr/local/bin/indus-install-runtime",
     "indus.desktop": "config/includes.chroot/usr/share/applications/indus.desktop",
     "live-branding.txt": "config/includes.chroot/usr/share/indus/ABOUT.txt",
 }
-EXECUTABLES = {"indus-diagnose.sh", "indus-runtime.sh"}
+EXECUTABLES = {"indus-diagnose.sh", "indus-runtime.sh", "install-runtime.sh"}
 
 
 def validate_layout():

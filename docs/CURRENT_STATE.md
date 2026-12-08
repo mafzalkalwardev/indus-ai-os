@@ -5,9 +5,10 @@ T01, T02, T04, T05, T06, T10, T11 and T14 are complete on branch `codex/portable
 ## T15 beta archive and recovery
 
 - T14 checkpoint `f6a8dc7` synchronized. Hosted run 47978412435 passed Windows, Ubuntu and dashboard checks.
-- `dist/verified/indus-ai-os-0.1.0rc1-beta.zip` is a local build with SHA-256 `5e8bf55b85f74ffa77ce0354ca5a3e365a1909a316a53002b9e411b52c081b71`. A second build was byte-identical. Release source, dashboard and third-party notices are included. No archive was published.
-- Package verification on Windows AMD64 passed startup, bundled assets, graceful shutdown and offline backup restore. Startup measured 1573.60 ms. Twenty local health requests measured 15.96 ms median, 16.71 ms p95.
-- Extended Windows Python regression passed 61 tests. Browser smoke, frontend build and type checking passed. Pip and npm advisory scans reported zero known findings. Linux packaged launch and benchmark are pending hosted CI.
+- Hosted Linux verified the initial candidate at `68cf73d` in run 47978976426, including packaged launch, shutdown, assets and backup restoration. Startup measured 1019.55 ms. Twenty local health requests measured 0.88 ms median and 1.10 ms p95.
+- The current local candidate is `dist/verified/indus-ai-os-0.1.0rc2-beta.zip` with SHA-256 `98709ce27092927f58f7dbf2af21f26985d9bccadb6da5be180bb673473ec107`. Two builds matched. It includes bounded-memory exports, a Debian application staging helper and Mastodon replies. No archive was published.
+- RC2 Windows AMD64 passed startup, packaged assets, graceful shutdown and offline backup restore. Startup measured 1548.43 ms. Twenty health requests measured 15.63 ms median and 16.25 ms p95.
+- Extended Windows Python regression passed 62 with 1 Linux-only skip. Edge, frontend build and type checking passed. Pip and npm advisory scans reported zero known findings. RC2 hosted verification is pending.
 
 ## T14 maintenance
 
