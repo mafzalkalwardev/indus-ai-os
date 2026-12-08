@@ -96,3 +96,8 @@
 - Models can use a pinned HTTPS source with explicit approved redirect hosts, size, license and SHA-256. The dashboard starts one owner-approved download at a time and shows byte progress or cancellation. A renewed approval can reuse an interrupted partial artifact if the source supplies a strong validator and valid byte range. Transport pins public destinations to TLS hostnames. The final artifact is promoted only after its byte count, GGUF signature and full digest match.
 - `.venv/Scripts/python -m pytest -q tests/test_model_transfers.py tests/test_managed_inference.py tests/test_owner_access.py` passed 8 tests. The transfer fixture exercised owner access, cancellation, restart, the exact resumed bytes, redirect policy and checksum rejection. Frontend type check and build passed. No model vendor or weight download was used.
 - Windows recorded 1,902,104,576 bytes available RAM and 33,377,054,720 bytes free storage. The host reserve still leaves zero inference budget. Next is bounded GGUF inspection and model import.
+- Transfer checkpoint `a9dfdc9` passed hosted run 48077399928.
+
+## GGUF metadata inspection
+
+- `indus inspect-gguf --gguf runtime-data/order-004/stories260K.gguf` reported GGUF v3, little-endian, 48 tensors and a native context of 128. The bounded reader skips tokenizer arrays and does not load the tensor payload. `python -m pytest -q tests/test_gguf.py tests/test_model_transfers.py` covers both v3 byte orders, truncation and managed transfer regression. Verified local import remains next.

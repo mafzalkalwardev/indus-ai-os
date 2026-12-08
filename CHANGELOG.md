@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Added bounded local GGUF metadata inspection before model registration.
 - Order 005: Added owner-approved model downloads with byte progress, cancellation and checksum-verified HTTP resumption.
 - Order 005: Prepared the RC7 beta with offline runtime setup and read-only boot and shared-storage diagnostics.
 - Order 005: Added checksum-verified offline preparation and installation for the pinned Python runtime.

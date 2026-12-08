@@ -26,6 +26,7 @@ from indus.goals import GoalEngine
 from indus.goals_api import install_goals
 from indus.hardware import probe, resource_budget
 from indus.inference import InferenceError, MAX_PROMPT_BYTES, ModelManager
+from indus.inference.gguf import inspect_gguf
 from indus.inference.manifest import load_manifest
 from indus.inference.managed import ManagedEngine
 from indus.inference.llama import BackendError
@@ -198,17 +199,23 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Start the local INDUS AI OS API")
     parser.add_argument("--home", type=Path)
     parser.add_argument("command", choices=("serve", "hardware", "infer", "prepare", "backup",
-                                            "initialize-owner", "vault-set"),
+                                            "initialize-owner", "vault-set", "inspect-gguf"),
                         nargs="?", default="serve")
     parser.add_argument("--max-tokens", type=int, default=128, help="Output limit for infer")
     parser.add_argument("--backup-to", type=Path, help="New file for an offline SQLite backup")
     parser.add_argument("--secret-name", help="Approved integration credential name for vault-set")
+    parser.add_argument("--gguf", type=Path, help="Local model to inspect")
     args = parser.parse_args()
     if (args.command == "backup") != (args.backup_to is not None):
         parser.error("Use backup with --backup-to")
     if (args.command == "vault-set") != (args.secret_name is not None):
         parser.error("Use vault-set with --secret-name")
+    if (args.command == "inspect-gguf") != (args.gguf is not None):
+        parser.error("Use inspect-gguf with --gguf")
     try:
+        if args.command == "inspect-gguf":
+            print(json.dumps(inspect_gguf(args.gguf), indent=2))
+            return
         home = resolve_home(args.home)
         config = load_config(home)
         if args.command in {"serve", "prepare", "backup", "initialize-owner", "vault-set"}:
