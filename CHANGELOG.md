@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 004: Added local-model proposals for approved read-only report recipes and fixed a scheduler claim that could miss newly due work at a clock-tick boundary.
 - Order 004: Added optional local owner authentication, expiring bearer sessions and an encrypted integration vault.
 - Order 004: Added a memory-gated Windows inference smoke, Qwen chat template and RAM-aware model inventory.
 - T15: Prepared local beta archives with deterministic checksums, staged startup and recovery verification. RC2 added bounded-memory conversation export, Mastodon replies and a Debian runtime staging helper. RC3 adds native Windows OCR.

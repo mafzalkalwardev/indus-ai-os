@@ -2,14 +2,17 @@
 
 import argparse
 import asyncio
+import ctypes
+from ctypes import wintypes
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import signal
 import socket
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 import time
 import zipfile
 
@@ -18,7 +21,7 @@ from fastapi.testclient import TestClient
 
 from indus.config import load_model_policy
 from indus.hardware import probe, resource_budget
-from indus.inference import InferenceError, ModelManager
+from indus.inference import InferenceError, ModelManager, qwen_prompt
 from indus.inference.llama import LlamaServer, _lines
 from indus.inference.manifest import Manifest, Model
 from indus.main import create_app
@@ -26,6 +29,14 @@ from indus.main import create_app
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ROOT / "runtime-data" / "order-004"
 RUNTIME_SHA = "0517f097a8aceadc76eb1cadb30029adbfcd4ab0fc401defcdb7191f7f07208b"
+RUNTIME_URL = ("https://github.com/ggml-org/llama.cpp/releases/download/b13074/"
+               "llama-b13074-bin-win-cpu-x64.zip")
+WEIGHT_URLS = {
+    False: ("https://huggingface.co/ggml-org/tiny-llamas/resolve/"
+            "def3e2dd70df35ecbf6403ea347de4c5977220c1/"),
+    True: ("https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/"
+           "9217f5db79a29953eb74d5343926648285ec7e67/"),
+}
 MODELS = {
     False: ("stories260K.gguf", 1_185_376, "047bf46455a544931cff6fef14d7910154c56afbc23ab1c5e56a72e69912c04b", 256),
     True: ("qwen2.5-0.5b-instruct-q4_k_m.gguf", 491_400_032,
@@ -56,6 +67,70 @@ def verified(path, expected):
         if hashlib.file_digest(source, "sha256").hexdigest() != expected:
             raise RuntimeError(f"SHA-256 mismatch for {path.name}")
     return path
+
+
+def stage_pinned(path, url, size, digest):
+    if path.is_file():
+        return verified(path, digest)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(path.parent).free - size < 10 * 1024**3:
+        raise RuntimeError("The authorized download needs additional space above the 10 GiB floor")
+    temporary = None
+    deadline = time.monotonic() + 600
+    try:
+        with NamedTemporaryFile(dir=path.parent, prefix=".download-", delete=False) as output:
+            temporary = Path(output.name)
+            received = reported = 0
+            with httpx.Client(trust_env=False, follow_redirects=True, timeout=30, max_redirects=5) as client:
+                with client.stream("GET", url) as response:
+                    response.raise_for_status()
+                    if any(item.url.scheme != "https" for item in [*response.history, response]):
+                        raise RuntimeError("Authorized download used a non-HTTPS redirect")
+                    for chunk in response.iter_bytes(chunk_size=256 * 1024):
+                        received += len(chunk)
+                        if received > size or time.monotonic() > deadline:
+                            raise RuntimeError("Authorized download exceeded its size or time limit")
+                        output.write(chunk)
+                        if received - reported >= 8 * 1024**2 or received == size:
+                            print(json.dumps({"download": path.name, "bytes": received, "total": size}), flush=True)
+                            reported = received
+            if received != size:
+                raise RuntimeError("Authorized download returned an unexpected size")
+        verified(temporary, digest)
+        temporary.rename(path)
+        return path
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def windows_process_memory(pid):
+    class Counters(ctypes.Structure):
+        _fields_ = [("size", wintypes.DWORD), ("faults", wintypes.DWORD)] + [
+            (field, ctypes.c_size_t) for field in (
+                "peak_working_set", "working_set", "peak_paged_pool", "paged_pool",
+                "peak_nonpaged_pool", "nonpaged_pool", "pagefile", "peak_pagefile",
+            )
+        ]
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+    query = ctypes.WinDLL("psapi", use_last_error=True).GetProcessMemoryInfo
+    query.argtypes = (wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD)
+    query.restype = wintypes.BOOL
+    handle = kernel.OpenProcess(0x1000, False, pid)
+    if not handle:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        counters = Counters()
+        counters.size = ctypes.sizeof(counters)
+        if not query(handle, ctypes.byref(counters), counters.size):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return {"working_set_bytes": counters.working_set, "peak_working_set_bytes": counters.peak_working_set}
+    finally:
+        kernel.CloseHandle(handle)
 
 
 def dashboard_api(model, root):
@@ -102,8 +177,12 @@ async def exercise(model, artifact, process, started, qwen):
         await server.probe()
         after, budget = check_budget(model.estimated_ram(artifact))
         manager = ModelManager(ROOT, Manifest(models=[model]), budget, CONTEXT)
-        prompt = "Once upon a time"
-        tokens = await server.request("POST", "/tokenize", json={"content": prompt, "add_special": True})
+        prompt = "Say hello and introduce yourself." if qwen else "Once upon a time"
+        options = {"chat": ([], prompt)} if qwen else {}
+        tokens = await server.request("POST", "/tokenize", json={
+            "content": qwen_prompt([], prompt) if qwen else prompt,
+            "add_special": not qwen, "parse_special": qwen,
+        })
         if not tokens["tokens"]:
             raise RuntimeError("Tokenizer returned no tokens")
         start = time.perf_counter()
@@ -121,17 +200,18 @@ async def exercise(model, artifact, process, started, qwen):
                         timing = event.get("timings", {})
                         break
         async with asyncio.timeout(30):
-            stream = manager.stream(prompt, 64)
+            stream = manager.stream(prompt, 64, **options)
             try:
                 await anext(stream)
             finally:
                 await stream.aclose()
-            result = "".join([chunk async for chunk in manager.stream(prompt, 16)])
+            result = "".join([chunk async for chunk in manager.stream(prompt, 16, **options)])
         if first is None or not result.strip() or not timing.get("predicted_n"):
             raise RuntimeError("No real generation metrics or text were returned")
         print(json.dumps({"startup_seconds": startup, "first_token_seconds": first,
                           "tokens_per_second": timing.get("predicted_per_second"),
                           "available_after_start": after.available_ram_bytes, "completion": result,
+                          **windows_process_memory(process.pid),
                           "model_bytes": artifact.stat().st_size, "cancel_and_reuse": "passed"}), flush=True)
         if qwen:
             for messages in (
@@ -155,9 +235,9 @@ def main():
         parser.error("This smoke uses the pinned Windows x64 CPU release")
     name, size, sha, kv = MODELS[args.qwen]
     before, _ = check_budget(size + CONTEXT * kv + OVERHEAD)
-    archive = verified(FILES / "runtime.zip", RUNTIME_SHA)
-    artifact = verified(FILES / name, sha)
-    with TemporaryDirectory(prefix="indus-live-") as folder:
+    archive = stage_pinned(FILES / "runtime.zip", RUNTIME_URL, 25_641_752, RUNTIME_SHA)
+    artifact = stage_pinned(FILES / name, WEIGHT_URLS[args.qwen] + name, size, sha)
+    with TemporaryDirectory(prefix="indus-live-", dir=FILES) as folder:
         root = Path(folder)
         with zipfile.ZipFile(archive) as bundle:
             bundle.extractall(root)
@@ -173,7 +253,7 @@ def main():
             process = subprocess.Popen(
                 [str(executable), "-m", str(artifact), "--alias", model.id, "--host", "127.0.0.1",
                  "--port", str(port), "-ngl", "0", "--parallel", "1", "-c", str(CONTEXT),
-                 "-t", "2", "-b", "64", "-ub", "64", "--no-webui"],
+                 "-t", "2", "-b", "64", "-ub", "64", "--no-webui", "--no-webui-mcp-proxy"],
                 stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                 creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
             )
@@ -211,5 +291,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, RuntimeError, ValueError) as error:
+    except (OSError, RuntimeError, ValueError, httpx.HTTPError) as error:
         sys.exit(str(error))

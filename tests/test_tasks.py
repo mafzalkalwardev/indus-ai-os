@@ -55,10 +55,11 @@ def test_recovery_reuses_checkpoint_and_bounds_retries(tmp_path):
     assert recovered.get("local", job["id"])["status"] == "failed"
 
 
-def test_schedule_coalesces_missed_occurrences_and_cancellation(tmp_path):
+def test_schedule_coalesces_missed_occurrences_and_cancellation(tmp_path, monkeypatch):
     queue = TaskQueue(MemoryStore(tmp_path / "memory.sqlite3"), tmp_path, retries=1)
     now = int(time.time())
     schedule = queue.schedule("local", "host-report", 60, now - 1600)
+    monkeypatch.setattr("indus.tasks.time.time", lambda: now + 1)
     claimed = queue.claim(now)
     assert claimed["request_key"].startswith("schedule:" + schedule["id"])
     assert queue.claim(now) is None

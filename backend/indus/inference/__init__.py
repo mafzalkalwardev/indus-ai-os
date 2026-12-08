@@ -58,6 +58,7 @@ class ModelManager:
         transport: httpx.AsyncBaseTransport | None = None,
         model_id: str | None = None,
         chat: tuple[list[dict[str, str]], str] | None = None,
+        require_chat_template: bool = False,
     ) -> AsyncIterator[str]:
         """Cancel the consuming task to close the HTTP stream immediately."""
         if not prompt.strip() or len(prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
@@ -78,6 +79,9 @@ class ModelManager:
         ) as client:
             for model in self.manifest.models:
                 if model_id is not None and model.id != model_id:
+                    continue
+                if require_chat_template and (model.chat_template == "plain" or chat is None):
+                    reasons.add("no supported conversation template")
                     continue
                 try:
                     artifact = (self.home / model.artifact).resolve()

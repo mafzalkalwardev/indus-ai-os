@@ -14,7 +14,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 import uvicorn
 
-from indus.chat import install_chat
+from indus.chat import build_manager, install_chat
 from indus.config import RuntimeConfig, load_config, load_model_policy, resolve_home
 from indus.dashboard import install_dashboard
 from indus.hardware import probe, resource_budget
@@ -54,11 +54,13 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         return {"status": "ok"}
 
     if home is not None:
-        install_chat(app, home, config, store, **chat_options)
+        inference_slot = asyncio.Lock()
+        install_chat(app, home, config, store, **chat_options, slot=inference_slot)
         install_voice(app, store, voice_factory(), speaker_provider)
         install_dashboard(app, home, config)
         install_tools(app, home, config.data_path(home))
-        install_tasks(app, queue)
+        install_tasks(app, queue, owner, inference_slot,
+                      lambda: chat_options.get("manager_factory", build_manager)(home, config))
         install_knowledge(app, home, config, KnowledgeIndex(store, embedding_provider))
         install_integrations(app, home, config, store, integration_transport, credentials)
         install_media(app, media_studio or MediaStudio())

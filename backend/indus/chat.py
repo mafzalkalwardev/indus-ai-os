@@ -65,9 +65,9 @@ def event(kind, **payload):
 
 
 def install_chat(app: FastAPI, home: Path, config: RuntimeConfig, store: MemoryStore,
-                 manager_factory=build_manager):
+                 manager_factory=build_manager, *, slot=None):
     router = APIRouter(prefix="/api/projects/{project}/conversations")
-    slot = asyncio.Lock()
+    slot = slot if slot is not None else asyncio.Lock()
 
     @app.exception_handler(ConversationMissing)
     async def missing(_request: Request, _error: ConversationMissing):

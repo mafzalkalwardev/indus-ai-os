@@ -73,12 +73,12 @@ class TaskQueue:
             job = self.insert(db, project, recipe, key, "approval")
             return self.serialize(self.get_row(db, project, job))
 
-    def insert(self, db, project, recipe, key, state):
+    def insert(self, db, project, recipe, key, state, available_at=None):
         job = uuid4().hex
         db.execute(
             """INSERT INTO jobs (id, project, recipe, request_key, status, available_at)
                VALUES (?, ?, ?, ?, ?, ?)""",
-            (job, project, recipe, key, state, int(time.time())),
+            (job, project, recipe, key, state, int(time.time()) if available_at is None else available_at),
         )
         self.log(db, job, "created", state)
         return job
@@ -152,7 +152,7 @@ class TaskQueue:
             ).fetchall()
             for schedule in schedules:
                 key = f"schedule:{schedule['id']}:{schedule['next_at']}"
-                self.insert(db, schedule["project"], schedule["recipe"], key, "queued")
+                self.insert(db, schedule["project"], schedule["recipe"], key, "queued", available_at=now)
                 db.execute("UPDATE schedules SET next_at = ? WHERE id = ?",
                            (now + schedule["interval_seconds"], schedule["id"]))
             row = db.execute(
