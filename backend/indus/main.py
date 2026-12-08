@@ -21,24 +21,32 @@ from indus.inference import InferenceError, MAX_PROMPT_BYTES, ModelManager
 from indus.inference.manifest import load_manifest
 from indus.lifecycle import backup_memory, runtime_lock
 from indus.memory import MemoryStore
+from indus.tasks import TaskQueue
+from indus.tasks_api import install_tasks
 from indus.tools_api import install_tools
 from indus.voice import install_voice, system_speech
 
 
 def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
                voice_factory=system_speech, speaker_provider=None, **chat_options) -> FastAPI:
-    app = FastAPI(title="INDUS AI OS")
+    queue = None
+    if home is not None:
+        config = config or load_config(home)
+        data_path = config.data_path(home)
+        store = MemoryStore(data_path / "memory.sqlite3")
+        queue = TaskQueue(store, data_path, config.max_task_retries)
+    app = FastAPI(title="INDUS AI OS", lifespan=queue.lifespan if queue else None)
 
     @app.get("/health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
 
     if home is not None:
-        config = config or load_config(home)
-        store = install_chat(app, home, config, **chat_options)
+        install_chat(app, home, config, store, **chat_options)
         install_voice(app, store, voice_factory(), speaker_provider)
         install_dashboard(app, home, config)
         install_tools(app, home, config.data_path(home))
+        install_tasks(app, queue)
 
         @app.middleware("http")
         async def local_owner_boundary(request: Request, call_next):

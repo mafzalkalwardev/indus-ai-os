@@ -1,6 +1,12 @@
 # Current state
 
-T01, T02, T04, T05 and T06 are complete on branch `codex/portable-foundation`. T03 live verification and T07 boot verification remain pending. T08 Windows en-US speech passed with a virtual microphone. T09 scoped tools are checkpointed with general desktop control pending. Next is T10 durable agents and scheduling.
+T01, T02, T04, T05, T06 and T10 are complete on branch `codex/portable-foundation`. T03, T07, T08 and T09 retain verification or implementation gaps. Next independent development is T11 research and knowledge.
+
+## T10 durable tasks and schedules
+
+- T09 checkpoint `3d987dd` synchronized. GitHub run 47975645996 passed Windows, Ubuntu and dashboard checks.
+- The runtime starts one sequential worker. Three local workflow recipes delegate to hardware, memory and report roles. SQLite persists approvals, idempotency keys, task states, step results, retries, schedules and events. Interrupted claims can resume from the last saved step. Due schedules coalesce missed intervals and only execute while the runtime is running.
+- Tests exercised approval, scoped retrieval, retry exhaustion, restart recovery, scheduled execution and cancellation. The UI exposes Agents and Workflows with state from the live local API.
 
 ## T09 scoped local tools
 

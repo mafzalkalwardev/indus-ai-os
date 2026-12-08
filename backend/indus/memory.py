@@ -34,6 +34,27 @@ MIGRATIONS = (
             created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
         )""",
     ),
+    (
+        """CREATE TABLE jobs (
+            id TEXT PRIMARY KEY, project TEXT NOT NULL, recipe TEXT NOT NULL, request_key TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('approval','queued','running','completed','failed','cancelled')),
+            available_at INTEGER NOT NULL, step INTEGER NOT NULL DEFAULT 0, retries INTEGER NOT NULL DEFAULT 0,
+            results TEXT NOT NULL DEFAULT '{}', UNIQUE(project, request_key)
+        )""",
+        "CREATE INDEX jobs_ready ON jobs(status, available_at)",
+        """CREATE TABLE job_events (
+            id INTEGER PRIMARY KEY, job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+            event TEXT NOT NULL, detail TEXT NOT NULL,
+            at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+        )""",
+        "CREATE INDEX job_events_by_job ON job_events(job_id, id)",
+        """CREATE TABLE schedules (
+            id TEXT PRIMARY KEY, project TEXT NOT NULL, recipe TEXT NOT NULL,
+            interval_seconds INTEGER NOT NULL CHECK (interval_seconds >= 60),
+            next_at INTEGER NOT NULL, enabled INTEGER NOT NULL CHECK (enabled IN (0, 1))
+        )""",
+        "CREATE INDEX schedules_due ON schedules(enabled, next_at)",
+    ),
 )
 
 

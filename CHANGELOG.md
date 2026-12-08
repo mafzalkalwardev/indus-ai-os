@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- T10: Added approved local workflows, a persistent sequential task queue, schedules, checkpoints and retry recovery.
 - T09: Added project-scoped local file, terminal and browser tools with explicit approvals and audit.
 - T08: Added opt-in speech capture, Windows local STT/TTS, silence and wake-word checks, and transcript history.
 - T07: Added a Debian XFCE live-build staging plan, input validation, branded diagnostics and external storage documentation. ISO and boot verification remain pending.

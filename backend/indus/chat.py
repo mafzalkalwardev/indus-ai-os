@@ -62,8 +62,8 @@ def event(kind, **payload):
     return f"event: {kind}\ndata: {json.dumps(payload, ensure_ascii=True)}\n\n"
 
 
-def install_chat(app: FastAPI, home: Path, config: RuntimeConfig, manager_factory=build_manager):
-    store = MemoryStore(config.data_path(home) / "memory.sqlite3")
+def install_chat(app: FastAPI, home: Path, config: RuntimeConfig, store: MemoryStore,
+                 manager_factory=build_manager):
     router = APIRouter(prefix="/api/projects/{project}/conversations")
     slot = asyncio.Lock()
 
@@ -155,4 +155,3 @@ def install_chat(app: FastAPI, home: Path, config: RuntimeConfig, manager_factor
         )
 
     app.include_router(router)
-    return store

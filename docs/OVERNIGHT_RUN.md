@@ -45,3 +45,9 @@
 - T08 checkpoint `32aa4d9` synchronized and passed hosted CI. T08 stays open for pending hardware, language and speaker checks.
 - Windows tests verified the workspace and command boundaries and used a real browser against an isolated loopback fixture. Test logs contain no real external account activity. The native file manager launch has no live verification.
 - Next is T10 durable queue, sequential workers and schedule recovery.
+
+## T10 scheduler checkpoint
+
+- T09 checkpoint `3d987dd` synchronized. Hosted Windows, Ubuntu and dashboard build passed.
+- Added a verified in-process sequential worker and persistent workflow approvals, checkpoints, backoff and recurrence. Runtime must be open for schedules to execute. Restart tests exercise recovery and missed-run deduplication.
+- Next is T11 persistent document indexing, provenance and project-scoped retrieval.

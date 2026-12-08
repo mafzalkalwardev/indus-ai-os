@@ -8,6 +8,7 @@ import {api, type Model} from './api'
 import {Chat} from './chat'
 import {Voice} from './voice'
 import {Tools} from './tools'
+import {Tasks} from './tasks'
 import './style.css'
 
 const groups = [
@@ -18,9 +19,7 @@ const groups = [
 const route = (title: string) => title.toLowerCase().replaceAll(' ', '-')
 const pages = groups.flat()
 const planned: Record<string, string> = {
-  Agents: 'The task queue and agent controls are pending.',
   Projects: 'Conversations are stored in the local project. Project management is pending.',
-  Workflows: 'Workflow execution and scheduling are pending.',
   Plugins: 'Plugin installation and management are pending.',
   'Updates and recovery': 'Update and restore controls are pending.',
 }
@@ -162,6 +161,8 @@ function App() {
       {page === 'AI Chat' && <Chat key="chat" />}
       {page === 'Voice' && <Voice />}
       {page === 'Terminal' && <Tools />}
+      {page === 'Agents' && <Tasks key="agents" workflows={false} />}
+      {page === 'Workflows' && <Tasks key="workflows" workflows />}
       {page === 'Memory' && <Chat key="memory" memoryOnly />}
       {page === 'Hardware' && <HardwareView />}
       {page === 'Models' && <Models />}

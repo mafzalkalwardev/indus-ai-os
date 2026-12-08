@@ -24,7 +24,7 @@ def test_migrations_and_future_schema(tmp_path):
         db.execute("INSERT INTO conversations (id, project, title) VALUES ('existing', 'island', 'Existing')")
     assert MemoryStore(path).get("island", "existing")["title"] == "Existing"
     with sqlite3.connect(path) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (2,)
+        assert db.execute("PRAGMA user_version").fetchone() == (len(MIGRATIONS),)
         db.execute("PRAGMA user_version = 9")
     with pytest.raises(ValueError, match="newer"):
         MemoryStore(path)
