@@ -23,6 +23,8 @@ from indus.integrations_api import install_integrations
 from indus.knowledge import KnowledgeIndex
 from indus.knowledge_api import install_knowledge
 from indus.lifecycle import backup_memory, runtime_lock
+from indus.media import MediaStudio
+from indus.media_api import install_media
 from indus.memory import MemoryStore
 from indus.tasks import TaskQueue
 from indus.tasks_api import install_tasks
@@ -31,7 +33,8 @@ from indus.voice import install_voice, system_speech
 
 
 def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
-               voice_factory=system_speech, speaker_provider=None, embedding_provider=None, integration_transport=None,
+               voice_factory=system_speech, speaker_provider=None, embedding_provider=None,
+               integration_transport=None, media_studio=None,
                **chat_options) -> FastAPI:
     queue = None
     if home is not None:
@@ -53,6 +56,7 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         install_tasks(app, queue)
         install_knowledge(app, home, config, KnowledgeIndex(store, embedding_provider))
         install_integrations(app, home, config, store, integration_transport)
+        install_media(app, media_studio or MediaStudio())
 
         @app.middleware("http")
         async def local_owner_boundary(request: Request, call_next):

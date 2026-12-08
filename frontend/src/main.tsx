@@ -11,11 +11,12 @@ import {Tools} from './tools'
 import {Tasks} from './tasks'
 import {Knowledge, Projects} from './knowledge'
 import {Business} from './business'
+import {Studio} from './studio'
 import './style.css'
 
 const groups = [
   ['Overview', 'AI Chat', 'Voice', 'Agents', 'Projects', 'Workflows', 'Business', 'Terminal'],
-  ['Memory', 'Knowledge', 'Research', 'Models', 'Plugins', 'Hardware'],
+  ['Memory', 'Knowledge', 'Research', 'Creative Studio', 'Models', 'Plugins', 'Hardware'],
   ['Security', 'Settings', 'Updates and recovery'],
 ]
 const route = (title: string) => title.toLowerCase().replaceAll(' ', '-')
@@ -179,6 +180,7 @@ function App() {
       {page === 'Memory' && <Chat project={project} key={'memory-' + project} memoryOnly />}
       {page === 'Knowledge' && <Knowledge project={project} key={'knowledge-' + project} />}
       {page === 'Research' && <Knowledge project={project} key={'research-' + project} research />}
+      {page === 'Creative Studio' && <Studio />}
       {page === 'Hardware' && <HardwareView />}
       {page === 'Models' && <Models />}
       {page === 'Settings' && <Runtime security={false} />}

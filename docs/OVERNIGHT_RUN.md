@@ -63,3 +63,9 @@
 - T11 checkpoint `4384f83` synchronized; hosted checks passed and issue and milestone closed.
 - Five official API adapters use fixture transport and a project-scoped, explicitly approved ledger. Local invoice arithmetic, report counts and duplicate prevention passed. No provider write was executed live.
 - Next is T13 FFmpeg processing, local document work and optional vision provider interfaces.
+
+## T13 creative checkpoint
+
+- T12 checkpoint `3df0174` synchronized. The business integration suite used only provider fixtures.
+- Windows FFmpeg 9.0.2 processed synthetic PNG, WAV and MP4 fixtures. Edge verified the studio routed a local text upload to the actual document API. No new media package or model was downloaded.
+- Tesseract is unavailable and multimodal/generative providers were not configured. Next is T14 extension staging, permission checks and rollback.

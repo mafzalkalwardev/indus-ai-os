@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- T13: Added a local creative studio with bounded FFmpeg transforms, text extraction and optional OCR and model adapters.
 - T12: Added scoped business proposals, local invoice drafts and fixture-verified provider adapters.
 - T11: Added project selection, FTS5 document indexing, cited research and opt-in HTTPS source import.
 - T10: Added approved local workflows, a persistent sequential task queue, schedules, checkpoints and retry recovery.

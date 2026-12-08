@@ -90,7 +90,7 @@ try {
   await page.setViewportSize({width: 390, height: 800})
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
   for (const name of ['Voice', 'Agents', 'Projects', 'Workflows', 'Terminal', 'Memory',
-    'Knowledge', 'Research', 'Plugins', 'Hardware', 'Security', 'Settings', 'Updates and recovery']) {
+    'Business', 'Knowledge', 'Research', 'Creative Studio', 'Plugins', 'Hardware', 'Security', 'Settings', 'Updates and recovery']) {
     await page.getByRole('link', {name, exact: true}).click()
     await page.getByRole('heading', {name, exact: true, level: 1}).waitFor()
   }
@@ -104,6 +104,13 @@ try {
   await page.getByRole('textbox', {name: 'Document query'}).fill('tide')
   await page.getByRole('button', {name: 'Find citations'}).click()
   await page.getByText('[1] Smoke reference').waitFor()
+  await page.getByRole('link', {name: 'Creative Studio', exact: true}).click()
+  await page.getByRole('heading', {name: 'Creative Studio', exact: true, level: 1}).waitFor()
+  await page.getByLabel('Media or document').setInputFiles({
+    name: 'fixture.txt', mimeType: 'text/plain', buffer: Buffer.from('Studio smoke extracted this text.'),
+  })
+  await page.getByRole('button', {name: 'Process locally'}).click()
+  await page.getByText('Studio smoke extracted this text.', {exact: true}).waitFor()
   if (nativeSpeech) {
     await page.getByRole('link', {name: 'Voice', exact: true}).click()
     await page.getByRole('textbox', {name: 'Text to synthesize'}).fill('Hello world')

@@ -1,6 +1,12 @@
 # Current state
 
-T01, T02, T04, T05, T06, T10 and T11 are complete on branch `codex/portable-foundation` at the tested scope. T12 integration adapters passed fixture verification and await live-account acceptance. T03, T07, T08 and T09 retain verification or implementation gaps. Next is T13 creative processing.
+T01, T02, T04, T05, T06, T10 and T11 are complete on branch `codex/portable-foundation` at the tested scope. T12 external integrations are fixture-verified. T13 local processing passed native Windows FFmpeg tests, with OCR and model providers pending. Next is T14 isolated extension and recovery.
+
+## T13 creative studio
+
+- T12 checkpoint `3df0174` synchronized. Integration tests used fixtures and executed zero real provider writes.
+- The studio uses installed FFmpeg for PNG thumbnailing, WAV conversion, short MP4 clips and video frames. It extracts UTF-8 and DOCX text locally. Optional OCR, vision and generation interfaces report host availability.
+- Windows native FFmpeg 9.0.2 passed image, audio, video and invalid input tests. Edge passed real local text extraction. OCR engine, actual vision/generative models, Linux FFmpeg smoke and wider format coverage remain pending.
 
 ## T12 business integrations
 
