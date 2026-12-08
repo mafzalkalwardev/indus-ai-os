@@ -16,8 +16,12 @@ Tools are disabled until the owner creates `config/tool-policy.json` in the runt
 
 Use the Terminal screen to review and explicitly run one operation. API clients propose a structured operation and execute its one-time token within 60 seconds. The policy is checked at both steps. Emergency stop revokes outstanding tokens, cancels the active asynchronous worker and latches until the runtime restarts. A completed file write or launched desktop action retains its effects.
 
+The proposal response includes a server-generated preview with the operation and its applicable workspace path, byte count, or loopback URL and link text. Each registered capability has its own input rules. The preview does not perform the operation.
+
 File tools use project directories under `data_root/workspaces`. Paths are portable relative names. Reads and writes are bounded to 256 KiB. Existing directories are managed by the owner. Symbolic links, junctions, reparse points, hard-linked files and device names are denied. Keep storage private to the owner and avoid concurrent modification by external local processes.
 
 Terminal operations invoke fixed trusted commands with bounded byte input. The browser worker requires Node, the pinned Playwright dependency and Edge or an owner-selected `INDUS_TOOL_BROWSER` executable. It uses a fresh sandboxed browser context with scripts, service workers, downloads, redirects and external navigation disabled. Browser recording is limited to the approved page viewport. Desktop access currently opens the managed workspace in the native file manager, with general desktop interaction and full-display screenshots pending.
+
+`document.extract` reads a scoped workspace file through the existing bounded UTF-8, Markdown or DOCX extractor. `diagnostics.resources` runs the existing hardware probe in a disposable process with a three-second deadline. Both capabilities require an explicit project grant and a one-time approval.
 
 The audit records UTC time, project, action and outcome in `data_root/tool-audit.jsonl`. File content, paths, URLs, command output and approval tokens are excluded. The local API has the privileges of the local OS user. Process isolation relies on that user's workspace permissions and the browser sandbox.

@@ -6,10 +6,14 @@ const labels: Record<string, string> = {
   'terminal.sha256': 'Calculate SHA-256', 'terminal.lines': 'Count lines',
   'browser.inspect': 'Read local page', 'browser.follow': 'Follow a local link',
   'browser.screenshot': 'Capture local page', 'desktop.open_workspace': 'Open workspace in file manager',
+  'document.extract': 'Extract document text', 'diagnostics.resources': 'Read hardware resources',
 }
 
 type Status = {actions: string[]; stopped: boolean}
-type Proposal = {token: string; expires_in_seconds: number}
+type Proposal = {
+  token: string; expires_in_seconds: number
+  preview: {description: string; path?: string; url?: string; link?: string; content_bytes?: number}
+}
 
 export function Tools({project}: {project: string}) {
   const endpoint = '/api/tools/' + encodeURIComponent(project)
@@ -23,7 +27,7 @@ export function Tools({project}: {project: string}) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const browser = action.startsWith('browser.')
-  const open = action === 'desktop.open_workspace'
+  const needsTarget = !['desktop.open_workspace', 'diagnostics.resources'].includes(action)
 
   async function refresh() {
     const current = await api<Status>(endpoint)
@@ -63,7 +67,7 @@ export function Tools({project}: {project: string}) {
       void run(async () => {
         setResult(undefined)
         setProposal(await api<Proposal>(endpoint + '/propose', 'POST', {
-          action, ...(browser ? {url: target} : !open ? {path: target} : {}),
+          action, ...(browser ? {url: target} : needsTarget ? {path: target} : {}),
           ...(action === 'browser.follow' && {link}), ...(action === 'files.write' && {content}),
         }))
       })
@@ -72,20 +76,30 @@ export function Tools({project}: {project: string}) {
         onChange={event => { setAction(event.target.value); setTarget('') }}>
         {status.actions.map(name => <option key={name} value={name}>{labels[name] ?? name}</option>)}
       </select>
-      {!open && <input aria-label={browser ? 'Approved loopback URL' : 'Workspace path'}
+      {needsTarget && <input aria-label={browser ? 'Approved loopback URL' : 'Workspace path'}
         placeholder={browser ? 'http://127.0.0.1:8765/' : 'Relative workspace path'}
         required={action !== 'files.list'} disabled={busy || !!proposal} value={target} onChange={event => setTarget(event.target.value)} />}
       {action === 'browser.follow' && <input aria-label="Link text" required disabled={busy || !!proposal}
         value={link} onChange={event => setLink(event.target.value)} />}
       {action === 'files.write' && <textarea aria-label="File content" rows={6} disabled={busy || !!proposal}
         maxLength={262144} value={content} onChange={event => setContent(event.target.value)} />}
-      {proposal ? <div className="actions">
-        <button type="button" className="primary" disabled={busy} onClick={() => run(async () => {
-          setProposal(undefined)
-          setResult(await api<Record<string, unknown>>(endpoint + '/execute', 'POST', {token: proposal.token}))
-        })}>Approve and run</button>
-        <button type="button" onClick={() => setProposal(undefined)}>Discard proposal</button>
-      </div> : <div className="actions"><button className="primary" disabled={busy}>Review operation</button></div>}
+      {proposal ? <>
+        <div role="status">
+          <p>{proposal.preview.description}</p>
+          {proposal.preview.path !== undefined && <p>Workspace path <code>{proposal.preview.path}</code></p>}
+          {proposal.preview.url && <p>URL <code>{proposal.preview.url}</code></p>}
+          {proposal.preview.link && <p>Link text <code>{proposal.preview.link}</code></p>}
+          {proposal.preview.content_bytes !== undefined && <p>{proposal.preview.content_bytes} bytes of UTF-8 text</p>}
+          <p>Approval expires {proposal.expires_in_seconds} seconds after review.</p>
+        </div>
+        <div className="actions">
+          <button type="button" className="primary" disabled={busy} onClick={() => run(async () => {
+            setProposal(undefined)
+            setResult(await api<Record<string, unknown>>(endpoint + '/execute', 'POST', {token: proposal.token}))
+          })}>Approve and run</button>
+          <button type="button" onClick={() => setProposal(undefined)}>Discard proposal</button>
+        </div>
+      </> : <div className="actions"><button className="primary" disabled={busy}>Review operation</button></div>}
     </form> : null}
     {result && (typeof result.png === 'string'
       ? <img className="tool-capture" src={'data:image/png;base64,' + result.png} alt="Captured local page" />

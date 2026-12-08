@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Registered local tool providers and added approval previews, scoped document text extraction and timed hardware diagnostics.
 - Order 005: Added curated context, expiring working notes, opt-in retrieval and the RC5 development beta.
 - Order 005: Added disposable developer snapshots, approval-bound patches and syntax validation without execution.
 - Order 005: Added a twelve-role registry and dependency-scoped delegation and review.

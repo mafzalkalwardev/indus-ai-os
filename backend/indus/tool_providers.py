@@ -1,0 +1,291 @@
+"""Bounded implementations of registered local tool actions."""
+
+import asyncio
+from dataclasses import dataclass
+import ipaddress
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import stat
+import subprocess
+import sys
+from tempfile import NamedTemporaryFile
+from typing import Awaitable, Callable, Literal
+from urllib.parse import urlsplit
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from indus.media import DOCX, TEXT, extract_text
+
+
+MAX_BYTES = 256 * 1024
+FILE_COMPONENT = re.compile(r"[A-Za-z0-9._-]{1,80}")
+WINDOWS_DEVICES = {"CON", "PRN", "AUX", "NUL"} | {
+    prefix + str(index) for prefix in ("COM", "LPT") for index in range(1, 10)
+}
+COMMANDS = {
+    "terminal.sha256": "import hashlib,sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())",
+    "terminal.lines": "import sys; print(sum(1 for _ in sys.stdin.buffer))",
+}
+RESOURCE_PROBE = (
+    "from dataclasses import asdict; from pathlib import Path; "
+    "import json; from indus.hardware import probe; print(json.dumps(asdict(probe(Path.cwd()))))"
+)
+
+
+class ToolDenied(ValueError):
+    pass
+
+
+class ToolInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    action: str = Field(max_length=80)
+    path: str = Field(default="", max_length=480)
+    content: str | None = Field(default=None, max_length=MAX_BYTES)
+    url: str | None = Field(default=None, max_length=2048)
+    link: str | None = Field(default=None, max_length=100)
+
+
+def validate_relative_path(relative: str):
+    for part in relative.split("/") if relative else ():
+        if (
+            not FILE_COMPONENT.fullmatch(part) or part in {".", ".."} or part.endswith(".")
+            or part.split(".", 1)[0].upper() in WINDOWS_DEVICES
+        ):
+            raise ToolDenied("Path contains an invalid workspace component")
+
+
+def checked_path(root: Path, relative: str) -> Path:
+    validate_relative_path(relative)
+    path = root / PurePosixPath(relative)
+    for candidate in (path, *path.parents):
+        if candidate == root.parent:
+            break
+        try:
+            info = candidate.lstat()
+        except FileNotFoundError:
+            continue
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise ToolDenied("Links and reparse points are outside the workspace boundary")
+    if not path.resolve().is_relative_to(root.resolve()):
+        raise ToolDenied("Path is outside the workspace")
+    return path
+
+
+def read_file(path: Path):
+    info = path.stat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > MAX_BYTES:
+        raise ToolDenied("Expected a bounded regular workspace file")
+    with path.open("rb") as source:
+        content = source.read(MAX_BYTES + 1)
+    if len(content) > MAX_BYTES:
+        raise ToolDenied("Workspace file exceeded the size limit")
+    return content
+
+
+def write_file(path: Path, content: str):
+    payload = content.encode("utf-8")
+    if len(payload) > MAX_BYTES:
+        raise ToolDenied("Workspace text exceeded the size limit")
+    temp_path = None
+    try:
+        with NamedTemporaryFile(dir=path.parent, prefix=".indus-", delete=False) as output:
+            temp_path = Path(output.name)
+            output.write(payload)
+        if path.exists():
+            info = path.lstat()
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise ToolDenied("Expected a regular workspace file")
+        temp_path.replace(path)
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+    return {"bytes": len(payload)}
+
+
+async def run_python(options: tuple[str, ...], payload: bytes, root: Path, description: str):
+    process = await asyncio.create_subprocess_exec(
+        sys.executable, "-I", *options,
+        cwd=root, env=child_environment(), stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.DEVNULL,
+    )
+    try:
+        output, _ = await asyncio.wait_for(process.communicate(payload), timeout=3)
+        if process.returncode:
+            raise ToolDenied(f"{description} failed")
+        return output
+    except TimeoutError as error:
+        raise ToolDenied(f"{description} timed out") from error
+    finally:
+        if process.returncode is None:
+            process.kill()
+            await process.wait()
+
+
+def child_environment():
+    keys = ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LOCALAPPDATA", "HOME",
+            "USERPROFILE", "PROGRAMFILES", "PROGRAMFILES(X86)")
+    return {key: os.environ[key] for key in keys if key in os.environ}
+
+
+def browser_origin(url: str) -> str:
+    if any(character.isspace() or ord(character) < 32 or character == "\\" for character in url):
+        raise ToolDenied("Browser URL contains invalid characters")
+    try:
+        parsed = urlsplit(url)
+        if (
+            parsed.scheme == "http" and parsed.hostname and ipaddress.ip_address(parsed.hostname).is_loopback
+            and "%" not in parsed.hostname and parsed.port and parsed.username is None and parsed.password is None
+        ):
+            return f"http://{parsed.netloc}"
+    except ValueError:
+        pass
+    raise ToolDenied("Browser tools require an explicit loopback HTTP origin")
+
+
+async def browse(request: ToolInput):
+    script = Path(__file__).resolve().parents[2] / "frontend" / "tool-browser.mjs"
+    if not script.is_file():
+        raise ToolDenied("Optional browser worker is unavailable")
+    data = {
+        "action": request.action, "url": request.url, "link": request.link,
+        "executable": os.environ.get("INDUS_TOOL_BROWSER"),
+    }
+    process = await asyncio.create_subprocess_exec(
+        "node", script, env=child_environment(), stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+    )
+    try:
+        output, _ = await asyncio.wait_for(process.communicate(json.dumps(data).encode()), timeout=15)
+        if process.returncode or len(output) > 4 * 1024**2:
+            raise ToolDenied("Browser operation did not complete")
+        return json.loads(output)
+    except TimeoutError as error:
+        raise ToolDenied("Browser operation timed out") from error
+    finally:
+        if process.returncode is None:
+            process.kill()
+            await process.wait()
+
+
+def open_workspace(path: Path):
+    # A separately authorized manual operation, never a background agent tool.
+    if sys.platform == "win32":
+        os.startfile(str(path), "explore")
+    elif sys.platform == "linux":
+        subprocess.Popen(["xdg-open", str(path)], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    else:
+        raise ToolDenied("Workspace opening is unavailable on this platform")
+    return {"opened": True}
+
+
+
+async def list_files(request: ToolInput, root: Path):
+    path = checked_path(root, request.path)
+    result = []
+    for scanned, entry in enumerate(path.iterdir()):
+        if len(result) == 100 or scanned >= 1000:
+            break
+        info = entry.lstat()
+        directory = stat.S_ISDIR(info.st_mode)
+        if not getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT and (
+            directory or (stat.S_ISREG(info.st_mode) and info.st_nlink == 1)
+        ):
+            result.append({"name": entry.name, "directory": directory})
+    return {"entries": result}
+
+
+async def read_text(request: ToolInput, root: Path):
+    return {"text": read_file(checked_path(root, request.path)).decode("utf-8")}
+
+
+async def write_text(request: ToolInput, root: Path):
+    return write_file(checked_path(root, request.path), request.content)
+
+
+async def run_terminal(request: ToolInput, root: Path):
+    payload = read_file(checked_path(root, request.path))
+    output = await run_python(("-S", "-c", COMMANDS[request.action]), payload, root, "The registered command")
+    return {"stdout": output.decode("ascii").strip()}
+
+
+async def run_browser(request: ToolInput, _data: Path):
+    return await browse(request)
+
+
+async def run_desktop(_request: ToolInput, root: Path):
+    return open_workspace(root)
+
+
+DOCUMENT_TYPES = {".txt": TEXT, ".md": "text/markdown", ".docx": DOCX}
+
+
+async def extract_document(request: ToolInput, root: Path):
+    path = checked_path(root, request.path)
+    return {"text": extract_text(read_file(path), DOCUMENT_TYPES[path.suffix.lower()])}
+
+
+async def system_resources(_request: ToolInput, data: Path):
+    output = await run_python(("-c", RESOURCE_PROBE), b"", data, "The resource probe")
+    return {"hardware": json.loads(output)}
+
+
+@dataclass(frozen=True)
+class Tool:
+    execute: Callable[[ToolInput, Path], Awaitable[dict]]
+    description: str
+    workspace: bool = False
+    path: Literal["none", "optional", "required"] = "none"
+    content: bool = False
+    browser: bool = False
+    link: bool = False
+    suffixes: frozenset[str] = frozenset()
+
+    def preview(self, request: ToolInput):
+        if self.path == "required" and not request.path:
+            raise ToolDenied("A workspace file is required")
+        if self.path == "none" and request.path:
+            raise ToolDenied("This tool does not accept a workspace path")
+        validate_relative_path(request.path)
+        if self.suffixes and PurePosixPath(request.path).suffix.lower() not in self.suffixes:
+            raise ToolDenied("Choose a UTF-8 text, Markdown or DOCX file")
+        if self.content != (request.content is not None):
+            raise ToolDenied("Only file writes accept text content")
+        if self.browser != bool(request.url) or self.link != bool(request.link):
+            raise ToolDenied("Supply only the URL and link text required by this operation")
+
+        details = {"action": request.action, "description": self.description}
+        if self.workspace:
+            details["path"] = request.path or "."
+        if request.url:
+            details["url"] = request.url
+        if request.link:
+            details["link"] = request.link
+        if request.content is not None:
+            try:
+                size = len(request.content.encode("utf-8"))
+            except UnicodeError as error:
+                raise ToolDenied("Workspace text must be valid UTF-8") from error
+            if size > MAX_BYTES:
+                raise ToolDenied("Workspace text exceeded the size limit")
+            details["content_bytes"] = size
+        return details
+
+
+TOOLS = {
+    "files.list": Tool(list_files, "List bounded entries in a project directory.", workspace=True, path="optional"),
+    "files.read": Tool(read_text, "Read a UTF-8 workspace file.", workspace=True, path="required"),
+    "files.write": Tool(write_text, "Create or replace a UTF-8 workspace file.", workspace=True, path="required", content=True),
+    "terminal.sha256": Tool(run_terminal, "Compute the SHA-256 of a workspace file.", workspace=True, path="required"),
+    "terminal.lines": Tool(run_terminal, "Count lines in a workspace file.", workspace=True, path="required"),
+    "browser.inspect": Tool(run_browser, "Read a page at the approved loopback origin.", browser=True),
+    "browser.follow": Tool(run_browser, "Follow one named link at the approved loopback origin.", browser=True, link=True),
+    "browser.screenshot": Tool(run_browser, "Capture the viewport of a page at the approved loopback origin.", browser=True),
+    "desktop.open_workspace": Tool(run_desktop, "Open the project root in the native file manager.", workspace=True),
+    "document.extract": Tool(extract_document, "Extract text from a workspace document.", workspace=True, path="required",
+                             suffixes=frozenset(DOCUMENT_TYPES)),
+    "diagnostics.resources": Tool(system_resources, "Read host hardware and available resources."),
+}

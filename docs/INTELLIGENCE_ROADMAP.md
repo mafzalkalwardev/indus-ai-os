@@ -11,7 +11,7 @@ The [original roadmap](ROADMAP.md) remains the platform milestone record.
 | 4 Roles | Shared task and memory infrastructure, delegation and review under explicit capabilities. |
 | 5 Developer workspace | Authorized disposable project patches, allowlisted checks and rollback. |
 | 6 Memory | Scoped working memory, provenance, expiry and bounded retrieval. |
-| 7 Computer operation | Modular providers with previews, isolation and fixture validation. |
+| 7 Computer operation | Registered providers and approval previews verified. Native desktop smoke, general desktop interaction and clipboard remain open. |
 | 8 Security | Review session/vault lifecycle, approvals, broker boundaries and recovery. |
 | 9 Dashboard | Connect controls to verified backend functions and expose actual state. |
 | 10 Portable Debian | Reproducible isolated build and separate boot acceptance. |

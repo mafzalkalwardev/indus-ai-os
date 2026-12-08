@@ -6,7 +6,8 @@ from typing import Annotated
 from fastapi import FastAPI, HTTPException, Path as PathParam
 from pydantic import BaseModel, Field
 
-from indus.tool_broker import PROJECT, ToolBroker, ToolDenied, ToolInput
+from indus.tool_broker import APPROVAL_SECONDS, PROJECT, ToolBroker
+from indus.tool_providers import ToolDenied, ToolInput
 
 
 Project = Annotated[str, PathParam(pattern=PROJECT)]
@@ -29,7 +30,8 @@ def install_tools(app: FastAPI, home: Path, data: Path):
     @app.post("/api/tools/{project}/propose")
     async def propose(project: Project, data: ToolInput):
         try:
-            return {"token": broker.prepare(project, data), "expires_in_seconds": 60}
+            token, preview = broker.prepare(project, data)
+            return {"token": token, "expires_in_seconds": APPROVAL_SECONDS, "preview": preview}
         except ToolDenied as error:
             raise HTTPException(403, str(error)) from None
         except OSError:

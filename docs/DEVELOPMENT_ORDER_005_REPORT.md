@@ -42,3 +42,11 @@
 - Final Windows baseline passed 76 tests with 5 platform/capability skips. The authenticated Edge smoke used actual goal execution, developer patch approval and syntax checking, and context note storage. Type check, build and `pip check` passed. The hardware recheck measured 1,911,590,912 bytes available and zero inference budget.
 - Roles checkpoint `51f1e82` and developer checkpoint `36614ed` passed hosted CI (48069943181 and 48070553227). Next independent scope is modular computer/tool providers and security hardening. Qwen, a general sandboxed coding runner and production acceptance remain open.
 - Two local builds of `dist/order-005/verified/indus-ai-os-0.1.0rc5-beta.zip` matched at SHA-256 `e40fb5e07357304f3c4ff95a3c05bec10e2959bbdc8aa5bea28acaa4a255773a` (359,474 bytes). Windows packaged startup, bundled assets, shutdown and SQLite backup restoration passed. The archive and checksum remain local.
+- RC5 hosted run 48071344692 passed Windows, Ubuntu and dashboard jobs and reproduced the local ZIP digest on Ubuntu.
+
+## Registered computer tools
+
+- Extracted tool implementations from the approval broker into a registered provider catalog. Existing actions retained their policy names. Each proposal now validates applicable fields and returns a server-generated preview before allocating a one-use token. Invalid paths are rejected before approval. Workspace symlink, reparse-point and linked-file checks remain at execution.
+- Added scoped document extraction and a killable hardware probe. The Terminal screen shows the preview before executing. The audit excludes request details and file contents. Browser actions still require the optional browser worker and pinned Playwright source-checkout dependencies.
+- With `INDUS_TEST_TOOL_BROWSER=1`, `.venv/Scripts/python -m pytest -q tests/test_tools.py tests/test_media.py` passed 5 tests with 2 optional media skips. A local Edge fixture exercised browsing and viewport captures. A real local hardware probe and disposable DOCX passed. Native launch used a fixture adapter; general desktop and clipboard remain open. `npm run typecheck` and `npm run build` passed.
+- Windows reported 2,043,981,824 bytes of available RAM and 33,506,476,032 bytes free on the project volume. The 2 GiB reserve left zero inference budget. Next independent milestone is owner session and vault hardening.

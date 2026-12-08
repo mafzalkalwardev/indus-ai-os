@@ -4,12 +4,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 import threading
+from zipfile import ZipFile
 
 from fastapi.testclient import TestClient
 import pytest
 
 from indus.main import create_app
-from indus.tool_broker import ACTIONS, COMMANDS, ToolBroker, ToolDenied, ToolInput
+from indus.tool_broker import ACTIONS, ToolBroker
+from indus.tool_providers import COMMANDS, ToolDenied, ToolInput
 
 BASE = "/api/tools/local"
 
@@ -42,9 +44,8 @@ def test_scoped_files_terminal_approval_and_audit(tmp_path):
     assert execute(token).status_code == 403
     assert execute(propose("terminal.lines", path="note.txt")).json() == {"stdout": "2"}
     assert execute(propose("files.read", path="note.txt")).json()["text"] == "Private fixture\nTwo"
-    assert execute(propose("files.read", path="../outside.txt")).status_code == 403
-    for name in ("C:/outside", "sub//file", "nul.txt", "link\\name"):
-        assert execute(propose("files.read", path=name)).status_code == 403
+    for name in ("../outside.txt", "C:/outside", "sub//file", "nul.txt", "link\\name"):
+        assert client.post(BASE + "/propose", json={"action": "files.read", "path": name}).status_code == 403
     managed = tmp_path / "runtime-data" / "workspaces" / "local"
     outside = tmp_path / "private.txt"
     outside.write_text("outside")
@@ -68,7 +69,7 @@ def test_revalidate_policy_and_cancel_running_command(tmp_path, monkeypatch):
     data.mkdir()
     broker = ToolBroker(tmp_path, data)
     request = ToolInput(action="files.list")
-    token = broker.prepare("local", request)
+    token, _ = broker.prepare("local", request)
     (tmp_path / "config" / "tool-policy.json").unlink()
 
     async def run():
@@ -76,12 +77,12 @@ def test_revalidate_policy_and_cancel_running_command(tmp_path, monkeypatch):
             await broker.execute("local", token)
         owner_policy(tmp_path)
         write = ToolInput(action="files.write", path="text.txt", content="one")
-        await broker.execute("local", broker.prepare("local", write))
+        await broker.execute("local", broker.prepare("local", write)[0])
         monkeypatch.setitem(COMMANDS, "terminal.lines", "import time; time.sleep(20)")
         command = ToolInput(action="terminal.lines", path="text.txt")
         with pytest.raises(ToolDenied, match="timed out"):
-            await broker.execute("local", broker.prepare("local", command))
-        pending = asyncio.create_task(broker.execute("local", broker.prepare("local", command)))
+            await broker.execute("local", broker.prepare("local", command)[0])
+        pending = asyncio.create_task(broker.execute("local", broker.prepare("local", command)[0]))
         while broker.running is None:
             await asyncio.sleep(.01)
         await asyncio.sleep(.08)
@@ -91,6 +92,54 @@ def test_revalidate_policy_and_cancel_running_command(tmp_path, monkeypatch):
         assert broker.running is None
 
     asyncio.run(run())
+
+
+def test_provider_previews_and_scoped_document(tmp_path, monkeypatch):
+    owner_policy(tmp_path)
+    client = TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765")
+    workspace = tmp_path / "runtime-data" / "workspaces" / "local"
+    workspace.mkdir(parents=True)
+    with ZipFile(workspace / "fixture.docx", "w") as doc:
+        doc.writestr("word/document.xml", (
+            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            "<w:p><w:r><w:t>Private document fixture</w:t></w:r></w:p></w:document>"
+        ))
+
+    def propose(action, **data):
+        return client.post(BASE + "/propose", json={"action": action, **data})
+
+    def execute(proposal):
+        assert proposal.status_code == 200, proposal.text
+        return client.post(BASE + "/execute", json={"token": proposal.json()["token"]})
+
+    doc = propose("document.extract", path="fixture.docx")
+    assert doc.json()["preview"] == {
+        "action": "document.extract", "path": "fixture.docx",
+        "description": "Extract text from a workspace document.",
+    }
+    assert execute(doc).json() == {"text": "Private document fixture"}
+    assert propose("document.extract", path="fixture.pdf").status_code == 403
+    assert propose("diagnostics.resources", path="fixture.docx").status_code == 403
+    assert propose("files.write", path="fixture.txt", content="é" * 131073).status_code == 403
+    write = propose("files.write", path="fixture.txt", content="Test é")
+    assert write.json()["preview"]["content_bytes"] == 7
+    assert "Test é" not in write.text
+    assert not (workspace / "fixture.txt").exists()
+
+    probes = execute(propose("diagnostics.resources"))
+    assert probes.status_code == 200, probes.text
+    assert probes.json()["hardware"]["storage_free_bytes"] > 0
+
+    opened = []
+    monkeypatch.setattr("indus.tool_providers.open_workspace", lambda path: opened.append(path) or {"opened": True})
+    launch = propose("desktop.open_workspace")
+    assert launch.json()["preview"]["path"] == "."
+    assert propose("desktop.open_workspace", path="fixture.docx").status_code == 403
+    assert not opened
+    assert execute(launch).json() == {"opened": True}
+    assert opened == [workspace]
+    audit = (tmp_path / "runtime-data" / "tool-audit.jsonl").read_text()
+    assert "Private document fixture" not in audit and "fixture.docx" not in audit
 
 
 @contextmanager
@@ -132,6 +181,13 @@ def test_live_browser_actions_against_local_fixture(tmp_path):
             assert proposed.status_code == 200, proposed.text
             return client.post(BASE + "/execute", json={"token": proposed.json()["token"]})
 
+        preview = client.post(BASE + "/propose", json={
+            "action": "browser.follow", "url": origin, "link": "Next page",
+        }).json()["preview"]
+        assert preview["url"] == origin and preview["link"] == "Next page"
+        assert client.post(BASE + "/propose", json={
+            "action": "browser.inspect", "url": origin, "link": "Unexpected",
+        }).status_code == 403
         assert run("browser.inspect").json()["title"] == "Scoped fixture"
         assert run("browser.follow", link="Next page").json()["url"] == origin + "/next"
         assert run("browser.screenshot").json()["png"].startswith("iVBORw0K")
