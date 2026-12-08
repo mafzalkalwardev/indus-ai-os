@@ -66,6 +66,11 @@ try {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(base)
+  await page.getByRole('heading', {name: 'Overview', exact: true, level: 1}).waitFor()
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Skip to content')
+  await page.keyboard.press('Enter')
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'main-content')
   await page.getByText('Local runtime online').waitFor()
   await page.getByText('Available RAM').waitFor()
   assert(await page.locator('.hero img').evaluate(img => img.complete && img.naturalWidth > 0))

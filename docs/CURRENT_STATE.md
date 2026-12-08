@@ -1,6 +1,13 @@
 # Current state
 
-T01, T02, T04, T05, T06, T10 and T11 are complete on branch `codex/portable-foundation` at the tested scope. T12 is fixture-verified and T13 native media smoke passed. T14 staged updates and declarative plugin rollback passed; candidate runtime launch is tracked by T15.
+T01, T02, T04, T05, T06, T10, T11 and T14 are complete on branch `codex/portable-foundation` at the verified scope. T12 is fixture-verified and T13 native media smoke passed. The T15 beta is packaged and verified locally on Windows. Outstanding gates are listed in the acceptance matrix.
+
+## T15 beta archive and recovery
+
+- T14 checkpoint `f6a8dc7` synchronized. Hosted run 47978412435 passed Windows, Ubuntu and dashboard checks.
+- `dist/verified/indus-ai-os-0.1.0rc1-beta.zip` is a local build with SHA-256 `5e8bf55b85f74ffa77ce0354ca5a3e365a1909a316a53002b9e411b52c081b71`. A second build was byte-identical. Release source, dashboard and third-party notices are included. No archive was published.
+- Package verification on Windows AMD64 passed startup, bundled assets, graceful shutdown and offline backup restore. Startup measured 1573.60 ms. Twenty local health requests measured 15.96 ms median, 16.71 ms p95.
+- Extended Windows Python regression passed 61 tests. Browser smoke, frontend build and type checking passed. Pip and npm advisory scans reported zero known findings. Linux packaged launch and benchmark are pending hosted CI.
 
 ## T14 maintenance
 

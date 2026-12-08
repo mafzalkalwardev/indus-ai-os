@@ -1,0 +1,133 @@
+"""Exercise a packaged release, backup and recovery in a temporary local runtime."""
+
+import argparse
+from contextlib import contextmanager
+import hashlib
+import http.client
+import json
+from pathlib import Path
+import re
+import shutil
+import signal
+import socket
+import statistics
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import time
+
+
+def invoke(home, *args):
+    result = subprocess.run([sys.executable, "-m", "indus.maintenance", "--home", str(home), *args],
+                            capture_output=True, text=True, timeout=30)
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or "Maintenance command failed")
+
+
+def request(port, path, method="GET", body=None):
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+    try:
+        connection.request(method, path, body=json.dumps(body) if body else None,
+                           headers={"Content-Type": "application/json"} if body else {})
+        response = connection.getresponse()
+        if response.status >= 400:
+            raise RuntimeError(f"{method} {path} returned HTTP {response.status}")
+        return response.read()
+    finally:
+        connection.close()
+
+
+@contextmanager
+def launched(home, port):
+    start = time.perf_counter()
+    options = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if sys.platform == "win32" else {}
+    process = subprocess.Popen(
+        [sys.executable, "-m", "indus.maintenance", "--home", str(home), "start-active"],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **options,
+    )
+    ready = False
+    try:
+        while process.poll() is None and time.perf_counter() - start < 20:
+            try:
+                ready = json.loads(request(port, "/health")) == {"status": "ok"}
+            except (OSError, RuntimeError):
+                time.sleep(.1)
+            if ready:
+                break
+        if not ready:
+            if process.poll() is None:
+                raise RuntimeError("Packaged runtime did not start before the deadline")
+            raise RuntimeError(process.communicate()[0])
+        yield (time.perf_counter() - start) * 1000
+    finally:
+        if process.poll() is None:
+            try:
+                process.send_signal(signal.CTRL_BREAK_EVENT if sys.platform == "win32" else signal.SIGTERM)
+                logs = process.communicate(timeout=15)[0]
+                if ready and "Application shutdown complete" not in logs:
+                    raise RuntimeError(f"Packaged shutdown not verified\n{logs}")
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.communicate(timeout=5)
+
+
+def verify(archive: Path, expected: str):
+    with archive.open("rb") as source:
+        if hashlib.file_digest(source, "sha256").hexdigest() != expected:
+            raise RuntimeError("Package checksum did not match")
+    with TemporaryDirectory(prefix="indus release ") as temporary:
+        home = Path(temporary)
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        (home / "config").mkdir()
+        config = home / "config" / "runtime-defaults.json"
+        config.write_text(json.dumps({"port": port}), encoding="utf-8")
+        invoke(home, "stage", "release", str(archive), "--sha256", expected)
+        invoke(home, "activate", "release", expected)
+        with launched(home, port) as startup_ms:
+            html = request(port, "/").decode("utf-8")
+            js = re.search(r'src="(/assets/[^"]+\.js)"', html)
+            if not js or len(request(port, js.group(1))) < 1024:
+                raise RuntimeError("Packaged dashboard assets did not load")
+            samples = []
+            for _ in range(20):
+                before = time.perf_counter()
+                request(port, "/health")
+                samples.append((time.perf_counter() - before) * 1000)
+            hardware = json.loads(request(port, "/api/hardware"))["profile"]
+            base = "/api/projects/local/conversations"
+            item = json.loads(request(port, base, "POST", {"title": "Release restore fixture"}))
+        backup = home / "backup.sqlite3"
+        subprocess.run([sys.executable, "-m", "indus", "--home", str(home), "backup", "--backup-to", str(backup)],
+                       capture_output=True, text=True, check=True, timeout=15)
+        # Keep maintenance and original storage intact. Replace only the
+        # temporary fixture database to exercise the documented restore path.
+        database = home / "runtime-data" / "memory.sqlite3"
+        database.rename(database.with_suffix(".before.sqlite3"))
+        shutil.copyfile(backup, database)
+        with launched(home, port):
+            restored = json.loads(request(port, base + "/" + item["id"]))
+            if restored["title"] != "Release restore fixture":
+                raise RuntimeError("Restored conversation was not found")
+        return {
+            "sha256": expected, "platform": hardware["os"], "architecture": hardware["arch"],
+            "startup_ms": round(startup_ms, 2), "health_median_ms": round(statistics.median(samples), 2),
+            "health_p95_ms": round(sorted(samples)[18], 2), "requests": len(samples),
+            "assets": "passed", "shutdown": "passed", "backup_restore": "passed",
+        }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("--sha256")
+    args = parser.parse_args()
+    archive = args.archive.resolve()
+    expected = args.sha256 or archive.with_suffix(".zip.sha256").read_text(encoding="ascii").split()[0]
+    print(json.dumps(verify(archive, expected), indent=2))
+
+
+if __name__ == "__main__":
+    main()

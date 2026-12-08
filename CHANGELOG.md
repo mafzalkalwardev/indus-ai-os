@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- T15: Prepared the local 0.1.0rc1 beta archive, deterministic checksums, staged startup and recovery verification.
 - T14: Added offline plugin and release validation, explicit selection and rollback, and model digest verification.
 - T13: Added a local creative studio with bounded FFmpeg transforms, text extraction and optional OCR and model adapters.
 - T12: Added scoped business proposals, local invoice drafts and fixture-verified provider adapters.

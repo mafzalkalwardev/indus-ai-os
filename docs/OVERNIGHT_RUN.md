@@ -75,3 +75,10 @@
 - T13 checkpoint `8bcdca9` synchronized; hosted Windows, Ubuntu and dashboard checks passed.
 - Declarative plugins, versioned release staging, trusted digests, checksum-based model verification, manual activation and rollback implemented. Failed validation and permission expansion were rejected. Candidate execution as a separately staged process is the next T15 check.
 - Next is packaging, configuration, security review, benchmark, candidate startup and formal overnight report.
+
+## T15 beta checkpoint
+
+- T14 checkpoint `f6a8dc7` synchronized and passed hosted checks.
+- Built and reproduced the local 326,142-byte beta archive. SHA-256 `5e8bf55b85f74ffa77ce0354ca5a3e365a1909a316a53002b9e411b52c081b71`. Windows staged launch, assets, graceful shutdown and backup/restore passed. Windows health median/p95 were 15.96/16.71 ms over 20 requests.
+- Windows extended suite passed 61 tests with native speech, browser and FFmpeg opt-ins. Local Edge workflow smoke, type check, build, `pip check`, pip-audit and npm audit passed.
+- Next check is the hosted Ubuntu staged launch and benchmark. T03 real inference, T07 boot, physical voice/extra locales, broader desktop and live authorized integrations remain open.
