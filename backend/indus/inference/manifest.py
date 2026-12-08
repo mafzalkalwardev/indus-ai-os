@@ -21,6 +21,7 @@ class Model(BaseModel):
     chat_template: Literal["plain", "qwen2.5"] = "plain"
     license: str | None = Field(default=None, max_length=100)
     sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    backend_key_env: str | None = Field(default=None, pattern=r"^INDUS_LLAMA_[A-Z0-9_]{1,80}$")
 
     @field_validator("endpoint")
     @classmethod

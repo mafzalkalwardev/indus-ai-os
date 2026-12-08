@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 import json
+import os
 from pathlib import Path
 
 import httpx
@@ -52,8 +53,17 @@ class LlamaServer:
         self.model = model
         self.artifact = artifact
 
+    def headers(self):
+        if self.model.backend_key_env is None:
+            return {}
+        token = os.environ.get(self.model.backend_key_env)
+        if not token or len(token) > 1024 or not token.isascii() or any(char.isspace() for char in token):
+            raise BackendError("Configured backend credential is unavailable")
+        return {"Authorization": "Bearer " + token}
+
     async def request(self, method: str, path: str, **options):
-        return await _json_response(self.client, method, self.model.endpoint + path, **options)
+        return await _json_response(self.client, method, self.model.endpoint + path,
+                                    headers=self.headers(), **options)
 
     async def health(self) -> bool:
         return (await self.request("GET", "/health"))["status"] == "ok"
@@ -90,7 +100,8 @@ class LlamaServer:
         request = {"prompt": tokens, "n_predict": max_tokens, "stream": True}
         if chatml:
             request["stop"] = ["<|im_end|>", "<|endoftext|>"]
-        async with self.client.stream("POST", self.model.endpoint + "/completion", json=request) as response:
+        async with self.client.stream("POST", self.model.endpoint + "/completion",
+                                      headers=self.headers(), json=request) as response:
             response.raise_for_status()
             if response.headers.get("content-type", "").split(";")[0].strip().lower() != "text/event-stream":
                 raise BackendError("Expected a server-sent event stream")

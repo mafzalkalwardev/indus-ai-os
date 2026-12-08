@@ -6,8 +6,10 @@ import ctypes
 from ctypes import wintypes
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
+import secrets
 import signal
 import socket
 import subprocess
@@ -17,14 +19,12 @@ import time
 import zipfile
 
 import httpx
-from fastapi.testclient import TestClient
 
 from indus.config import load_model_policy
 from indus.hardware import probe, resource_budget
 from indus.inference import InferenceError, ModelManager, qwen_prompt
 from indus.inference.llama import LlamaServer, _lines
 from indus.inference.manifest import Manifest, Model
-from indus.main import create_app
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ROOT / "runtime-data" / "order-004"
@@ -42,8 +42,8 @@ MODELS = {
     True: ("qwen2.5-0.5b-instruct-q4_k_m.gguf", 491_400_032,
            "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db", 8192),
 }
-CONTEXT = 512
 OVERHEAD = 256 * 1024**2
+SMOKE_KEY = "INDUS_LLAMA_SMOKE_KEY"
 
 
 def check_budget(required):
@@ -134,6 +134,9 @@ def windows_process_memory(pid):
 
 
 def dashboard_api(model, root):
+    from fastapi.testclient import TestClient
+    from indus.main import create_app
+
     home = root / "dashboard"
     (home / "config").mkdir(parents=True)
     (home / "config" / "models.json").write_text(Manifest(models=[model]).model_dump_json(), encoding="utf-8")
@@ -176,7 +179,7 @@ async def exercise(model, artifact, process, started, qwen):
         startup = time.perf_counter() - started
         await server.probe()
         after, budget = check_budget(model.estimated_ram(artifact))
-        manager = ModelManager(ROOT, Manifest(models=[model]), budget, CONTEXT)
+        manager = ModelManager(ROOT, Manifest(models=[model]), budget, model.context_tokens)
         prompt = "Say hello and introduce yourself." if qwen else "Once upon a time"
         options = {"chat": ([], prompt)} if qwen else {}
         tokens = await server.request("POST", "/tokenize", json={
@@ -189,6 +192,7 @@ async def exercise(model, artifact, process, started, qwen):
         first = None
         timing = {}
         async with client.stream("POST", model.endpoint + "/completion",
+                                 headers=server.headers(),
                                  json={"prompt": tokens["tokens"], "n_predict": 16, "stream": True}) as response:
             response.raise_for_status()
             async for line in _lines(response):
@@ -234,7 +238,8 @@ def main():
     if sys.platform != "win32":
         parser.error("This smoke uses the pinned Windows x64 CPU release")
     name, size, sha, kv = MODELS[args.qwen]
-    before, _ = check_budget(size + CONTEXT * kv + OVERHEAD)
+    context = 512 if args.qwen else 128
+    before, _ = check_budget(size + context * kv + OVERHEAD)
     archive = stage_pinned(FILES / "runtime.zip", RUNTIME_URL, 25_641_752, RUNTIME_SHA)
     artifact = stage_pinned(FILES / name, WEIGHT_URLS[args.qwen] + name, size, sha)
     with TemporaryDirectory(prefix="indus-live-", dir=FILES) as folder:
@@ -246,14 +251,18 @@ def main():
             reservation.bind(("127.0.0.1", 0))
             port = reservation.getsockname()[1]
         model = Model(id=artifact.stem, artifact=str(artifact), endpoint=f"http://127.0.0.1:{port}",
-                      context_tokens=CONTEXT, kv_bytes_per_token=kv, runtime_overhead_bytes=OVERHEAD,
-                      chat_template="qwen2.5" if args.qwen else "plain")
+                      context_tokens=context, kv_bytes_per_token=kv, runtime_overhead_bytes=OVERHEAD,
+                      chat_template="qwen2.5" if args.qwen else "plain", backend_key_env=SMOKE_KEY)
+        token = secrets.token_urlsafe(32)
+        os.environ[SMOKE_KEY] = token
         started = time.perf_counter()
         with (root / "server.log").open("w+", encoding="utf-8") as log:
             process = subprocess.Popen(
                 [str(executable), "-m", str(artifact), "--alias", model.id, "--host", "127.0.0.1",
-                 "--port", str(port), "-ngl", "0", "--parallel", "1", "-c", str(CONTEXT),
-                 "-t", "2", "-b", "64", "-ub", "64", "--no-webui", "--no-webui-mcp-proxy"],
+                 "--port", str(port), "-ngl", "0", "--parallel", "1", "-c", str(context),
+                 "-t", "2", "-b", "64", "-ub", "64", "--no-ui", "--no-webui-mcp-proxy",
+                 "--cors-origins", "localhost", "--no-cors-credentials", "--no-agent"],
+                env={**os.environ, "LLAMA_API_KEY": token},
                 stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                 creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
             )
@@ -264,7 +273,7 @@ def main():
             except Exception:
                 log.seek(0, 2)
                 log.seek(max(0, log.tell() - 4096))
-                print(log.read(), file=sys.stderr)
+                print(log.read().replace(token, "[redacted]"), file=sys.stderr)
                 raise
             finally:
                 if process.poll() is None:

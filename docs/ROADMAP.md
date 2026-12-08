@@ -3,7 +3,7 @@ Dependencies are sequential by default; document exceptions.
 
 - [x] T01 — Foundation: Create Python package, minimal FastAPI health endpoint, config loader, path resolution, pytest and CI; preserve logo. Acceptance: Health endpoint and config/path tests pass; clean install documented.
 - [x] T02 — Hardware detection: Implement cross-platform hardware profile and resource budget, fixture tests. Acceptance: Reports available RAM, shared vs dedicated GPU, disk and OS; unknown fields explicit.
-- [ ] T03 — Inference and model manager: Implementation and fixture tests passed, including Qwen chat formatting. Verified Windows CPU artifacts staged and the owner-run smoke is ready. Live inference remains gated by measured RAM.
+- [x] T03 — Inference and model manager: Stories260K passed real gated Windows CPU inference, streaming, cancellation, shutdown and dashboard API persistence. Conversational Qwen verification remains RAM-gated.
 - [x] T04 — Chat and memory: SQLite migrations, conversation CRUD, streaming chat, model switch, export/delete. Restart, migration and project isolation passed with fixture inference.
 - [x] T05 — Dashboard: React TypeScript UI with approved SVG, chat, hardware, models, settings and runtime status. Build, type checking and Windows Edge UI smoke passed. Future services display pending scope.
 - [x] T06 — Portable launchers: Windows and Linux startup, relative paths, loopback, graceful shutdown, single-instance lock. Launcher path, shutdown and backup passed on local Windows and hosted Windows/Ubuntu.

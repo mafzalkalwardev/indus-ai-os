@@ -104,6 +104,22 @@ def test_manifest_and_memory_estimate(tmp_path):
         load_manifest(tmp_path)
 
 
+def test_backend_credentials_are_required_and_forwarded(tmp_path, monkeypatch):
+    model = make_model(tmp_path, backend_key_env="INDUS_LLAMA_TEST")
+    runtime = manager(tmp_path, [model])
+
+    def handler(request):
+        assert request.headers["authorization"] == "Bearer fixture-backend-value"
+        return server(request, {8080: model.model_copy(update={"artifact": str(tmp_path / model.artifact)})},
+                      httpx.Response(200, headers=SSE, content=OUTPUT))
+
+    monkeypatch.delenv("INDUS_LLAMA_TEST", raising=False)
+    with pytest.raises(InferenceError, match="credential is unavailable"):
+        asyncio.run(collect(runtime, handler))
+    monkeypatch.setenv("INDUS_LLAMA_TEST", "fixture-backend-value")
+    assert asyncio.run(collect(runtime, handler)) == ["answer"]
+
+
 @pytest.mark.parametrize("endpoint", [
     "https://127.0.0.1:8080", "http://192.0.2.4:8080", "http://localhost:8080",
     "http://user:secret@127.0.0.1:8080", "http://127.0.0.1:8080/other",

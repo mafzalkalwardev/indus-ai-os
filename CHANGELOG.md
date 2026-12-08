@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 004: Verified actual Windows CPU inference, streaming, cancellation and dashboard API persistence with Stories260K.
 - Order 004: Added local-model proposals for approved read-only report recipes and fixed a scheduler claim that could miss newly due work at a clock-tick boundary.
 - Order 004: Added optional local owner authentication, expiring bearer sessions and an encrypted integration vault.
 - Order 004: Added a memory-gated Windows inference smoke, Qwen chat template and RAM-aware model inventory.
