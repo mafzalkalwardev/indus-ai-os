@@ -147,3 +147,9 @@
 - The selected running goal refreshes progress automatically while its worker is pending, running or retrying. The timeline shows timestamps and the number of recorded steps. Authenticated Edge verified pending plan editing, approval, live evidence progress and final owner review.
 - Two builds of `dist/order-005/verified/indus-ai-os-0.1.0rc9-beta.zip` matched SHA-256 `9c8ca4edcea46c686e5f421fe09cef9ac96f630ea7cc44de62622d573f137d79` (379,940 bytes). The staged Windows verifier passed startup, assets, tool history, shutdown and SQLite restore. The archive stays local.
 - The full local Windows suite passed 93 tests with 6 skips.
+
+## Recovery after execution failure
+
+- RC9 hosted checks passed and reproduced the ZIP checksum in run 48147523614. This continuation measured 988,401,664 bytes of available RAM and zero inference budget.
+- The worker records categorical timeout, unavailable-resource, execution and evidence errors without the underlying exception message. An owner can request a revised plan after a failed step with time remaining. The previous plan, completed step IDs and failure code are passed as untrusted context. Completed steps and their evidence remain fixed. Recovery retains the original deadline and requires approval, and shares the existing two-attempt model revision allowance.
+- `.venv/Scripts/python -m pytest -q tests/test_goals.py` passed 6 tests. The restart fixture preserved evidence, rejected a changed completed step, and executed only the replacement after approval. Dashboard type check and build passed. Live model recovery remains open.

@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Added classified goal failures and owner-approved recovery that preserves completed checkpoints.
 - Order 005: Prepared the RC9 beta with live goal progress, timestamped execution history and plan revision.
 - Order 005: Added capped owner-requested model revision of unapproved goal plans.
 - Order 005: Added revision-bound owner editing of unapproved goals.

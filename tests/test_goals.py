@@ -3,7 +3,7 @@ import asyncio
 from fastapi.testclient import TestClient
 import pytest
 
-from indus.goals import GoalConflict, GoalEngine, GoalSpec
+from indus.goals import GoalConflict, GoalEngine, GoalSpec, Step
 from indus.main import create_app
 from indus.memory import MemoryStore
 from indus.owner_access import configure_owner
@@ -63,6 +63,40 @@ def test_stop_discards_stale_result_and_bounds_claims(tmp_path):
     controller.transition("local", key, "resume", paused["revision"])
     assert controller.claim() is None
     assert controller.inspect("local", key)["state"] == "FAILED"
+
+
+def test_failed_goal_replans_without_replaying_evidence_or_extending_deadline(tmp_path):
+    database = tmp_path / "test.sqlite3"
+    controller = engine(database)
+    goal = controller.submit("local", GoalSpec.model_validate({**SPEC, "max_retries": 0}))
+    key = goal["id"]
+    original = controller.transition("local", key, "approve", goal["revision"])
+    assert asyncio.run(controller.run_one())
+
+    def missing_resource(*_):
+        raise OSError("Private fixture detail")
+
+    controller.registry["memory"] = missing_resource
+    assert asyncio.run(controller.run_one())
+    restarted = engine(database)
+    failed = restarted.inspect("local", key)
+    assert failed["state"] == "FAILED"
+    spec, context = restarted.reserve_replan("local", key, failed["revision"])
+    assert context == {"completed_steps": ["host"], "failure": "notes: local resource unavailable"}
+    replacement = Step(id="replacement", capability="memory", depends_on=["host"])
+    host = next(step for step in spec.steps if step.id == "host")
+    with pytest.raises(GoalConflict, match="Completed steps"):
+        restarted.replace_steps("local", key, failed["revision"], [replacement], model_replan=True)
+    pending = restarted.replace_steps("local", key, failed["revision"], [host, replacement], model_replan=True)
+    restarted.recover()
+    assert pending["state"] == "WAITING_FOR_APPROVAL" and restarted.claim() is None
+    assert pending["results"] == failed["results"]
+    resumed = restarted.transition("local", key, "approve", pending["revision"])
+    assert resumed["deadline"] == original["deadline"]
+    assert asyncio.run(restarted.run_one())
+    result = restarted.inspect("local", key)
+    assert result["state"] == "VERIFYING"
+    assert list(result["results"]) == ["host", "replacement"]
 
 
 def test_goal_validation_and_owner_boundary(tmp_path, monkeypatch):

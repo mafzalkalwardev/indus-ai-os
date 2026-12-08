@@ -134,23 +134,50 @@ class GoalEngine:
     def reserve_replan(self, project, identifier, revision):
         with self.store.connect(write=True) as db:
             row = self.row(db, project, identifier)
-            self.require_pending_revision(row, revision)
+            self.require_replan_revision(row, revision)
             attempts = db.execute(
                 "SELECT COUNT(*) FROM goal_events WHERE goal_id=? AND detail='model replan requested'", (identifier,)
             ).fetchone()[0]
             if attempts >= 2:
                 raise GoalConflict("This goal has reached its two model revision attempts")
+            last = db.execute(
+                "SELECT detail FROM goal_events WHERE goal_id=? AND detail!='model replan requested' ORDER BY id DESC LIMIT 1",
+                (identifier,),
+            ).fetchone()
             self.event(db, identifier, row["state"], "model replan requested")
-            return GoalSpec.model_validate_json(row["specification"])
+            context = {"completed_steps": sorted(json.loads(row["results"]))}
+            if row["state"] == "FAILED" and last is not None:
+                context["failure"] = last["detail"]
+            return GoalSpec.model_validate_json(row["specification"]), context
+
+    @classmethod
+    def require_replan_revision(cls, row, revision):
+        if row["state"] == "FAILED" and row["revision"] == revision:
+            if row["deadline"] is not None and time.time() < row["deadline"]:
+                return
+            raise GoalConflict("Recovery requires an execution failure with time remaining")
+        cls.require_pending_revision(row, revision)
 
     def replace_steps(self, project, identifier, revision, steps, *, model_replan=False):
         with self.store.connect(write=True) as db:
             row = self.row(db, project, identifier)
-            self.require_pending_revision(row, revision)
+            if model_replan:
+                self.require_replan_revision(row, revision)
+            else:
+                self.require_pending_revision(row, revision)
             updated = json.loads(row["specification"])
+            completed = json.loads(row["results"])
+            old_steps = {step.id: step for step in GoalSpec.model_validate(updated).steps}
+            new_steps = {step.id: step.model_copy(update={"role": step.assigned_role}) for step in steps}
+            if any(new_steps.get(identifier) != old_steps[identifier].model_copy(
+                update={"role": old_steps[identifier].assigned_role}
+            ) for identifier in completed):
+                raise GoalConflict("Completed steps and their dependencies must remain intact")
+            if completed and len(steps) <= len(completed):
+                raise GoalConflict("A recovery plan must include unfinished work")
             updated["steps"] = [step.model_dump() | {"role": step.assigned_role} for step in steps]
             spec = GoalSpec.model_validate(updated)
-            db.execute("UPDATE goals SET specification=? WHERE id=?", (spec.model_dump_json(), identifier))
+            db.execute("UPDATE goals SET specification=?, attempts=0 WHERE id=?", (spec.model_dump_json(), identifier))
             self.state(db, identifier, "WAITING_FOR_APPROVAL",
                        "model revised plan" if model_replan else "owner edited plan")
             return self.snapshot(self.row(db, project, identifier))
@@ -172,8 +199,11 @@ class GoalEngine:
                 target = "COMPLETED" if action == "verify-pass" else "FAILED"
             elif action == "approve" and current == "WAITING_FOR_APPROVAL":
                 target = "PENDING"
-                db.execute("UPDATE goals SET deadline=? WHERE id=?",
-                           (time.time() + json.loads(row["specification"])["max_seconds"], identifier))
+                if row["deadline"] is None:
+                    db.execute("UPDATE goals SET deadline=? WHERE id=?",
+                               (time.time() + json.loads(row["specification"])["max_seconds"], identifier))
+                elif time.time() >= row["deadline"]:
+                    raise GoalConflict("The original execution deadline has expired")
             else:
                 raise GoalConflict("Action is invalid in this goal state")
             self.state(db, identifier, target, action)
@@ -234,7 +264,7 @@ class GoalEngine:
                 if not isinstance(value, dict) or EVIDENCE[step.capability] not in value:
                     error = "invalid evidence"
             if error is not None:
-                self.failure(db, row, spec, error)
+                self.failure(db, row, spec, f"{step.id}: {error}")
                 return
             results[step.id] = value
             db.execute("UPDATE goals SET results=?,attempts=0 WHERE id=?", (json.dumps(results), row["id"]))
@@ -256,7 +286,13 @@ class GoalEngine:
                 timeout=min(ROLES[step.assigned_role].timeout_seconds, max(.01, row["deadline"] - time.time())),
             )
         except Exception as error:
-            await asyncio.to_thread(self.finish, claim, None, type(error).__name__)
+            if isinstance(error, TimeoutError):
+                reason = "step timed out"
+            elif isinstance(error, OSError):
+                reason = "local resource unavailable"
+            else:
+                reason = "step execution failed"
+            await asyncio.to_thread(self.finish, claim, None, reason)
         else:
             await asyncio.to_thread(self.finish, claim, result, None)
         return True

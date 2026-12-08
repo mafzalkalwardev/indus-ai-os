@@ -106,9 +106,10 @@ def install_goals(app, goals, owner, inference_slot, manager_factory):
             raise HTTPException(409, "An inference request is already running")
         async with inference_slot:
             try:
-                spec = await run_in_threadpool(goals.reserve_replan, project, identifier, data.revision)
+                spec, execution = await run_in_threadpool(goals.reserve_replan, project, identifier, data.revision)
                 manager = await run_in_threadpool(manager_factory)
-                context = {"previous_steps": [step.model_dump() for step in spec.steps], "feedback": data.feedback}
+                context = {**execution, "previous_steps": [step.model_dump() for step in spec.steps],
+                           "feedback": data.feedback}
                 revised = await while_connected(request, propose(manager, spec, revision_context=context))
                 return await run_in_threadpool(
                     goals.replace_steps, project, identifier, data.revision, revised.steps, model_replan=True,

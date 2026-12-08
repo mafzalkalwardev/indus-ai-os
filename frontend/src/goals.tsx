@@ -1,7 +1,7 @@
 import {useEffect, useState} from 'react'
 import {api, projectUrl} from './api'
 
-type Goal = {id: string; state: string; revision: number; specification: {objective: string; criteria: string[];
+type Goal = {id: string; state: string; revision: number; deadline?: number | null; specification: {objective: string; criteria: string[];
   steps: {id: string; role?: string | null; capability: string; depends_on: string[]}[]};
   results: Record<string, unknown>; history?: {state: string; detail: string; occurred_at: number}[]}
 
@@ -128,7 +128,9 @@ export function Goals({project}: {project: string}) {
           </form> :
           <button disabled={busy} onClick={() => setEdit({id: selected.id, revision: selected.revision,
             steps: JSON.stringify(selected.specification.steps, null, 2)})}>Edit plan</button>)}
-        {selected.state === 'WAITING_FOR_APPROVAL' && edit?.id !== selected.id &&
+        {(selected.state === 'WAITING_FOR_APPROVAL' || (selected.state === 'FAILED' &&
+          selected.deadline !== undefined && selected.deadline !== null && selected.deadline > Date.now() / 1000)) &&
+          edit?.id !== selected.id &&
           <form className="composer" onSubmit={event => {
             event.preventDefault()
             void act(async () => {
@@ -139,7 +141,9 @@ export function Goals({project}: {project: string}) {
           }}>
             <label>Feedback for the local model <input required maxLength={400} value={feedback}
               onChange={event => setFeedback(event.target.value)} /></label>
-            <button disabled={busy || !feedback.trim()}>Request revised plan</button>
+            <button disabled={busy || !feedback.trim()}>
+              {selected.state === 'FAILED' ? 'Request recovery plan' : 'Request revised plan'}
+            </button>
           </form>}
         <h3>Execution history</h3>
         <p>{Object.keys(selected.results).length} of {selected.specification.steps.length} steps recorded</p>
