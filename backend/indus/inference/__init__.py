@@ -35,6 +35,7 @@ class ModelManager:
         max_tokens: int = 128,
         *,
         transport: httpx.AsyncBaseTransport | None = None,
+        model_id: str | None = None,
     ) -> AsyncIterator[str]:
         """Cancel the consuming task to close the HTTP stream immediately."""
         if not prompt.strip() or len(prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
@@ -54,6 +55,8 @@ class ModelManager:
             transport=transport, trust_env=False, follow_redirects=False, timeout=30
         ) as client:
             for model in self.manifest.models:
+                if model_id is not None and model.id != model_id:
+                    continue
                 try:
                     artifact = (self.home / model.artifact).resolve()
                     needed = model.estimated_ram(artifact)

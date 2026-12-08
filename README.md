@@ -1,7 +1,7 @@
 # INDUS AI OS
 Your Intelligence. Your Infrastructure.
 
-The portable runtime currently provides a local health endpoint. The bootable operating system, models and credentials are separate milestones.
+The portable runtime provides local chat and persistent conversation history. The bootable operating system, model artifacts and credentials are separate milestones. Development checkpoints are tracked in the private [GitHub repository](https://github.com/mafzalkalwardev/indus-ai-os).
 
 ## Clean development install
 
@@ -24,6 +24,8 @@ python3.12 -m venv .venv
 ```
 
 With the server running, request `http://127.0.0.1:8765/health` and expect `{"status":"ok"}`. Press Ctrl+C to stop the server.
+
+Visit `/docs` on the same loopback origin for the conversation API. Conversations are scoped by a project slug and stored under the configured `data_root` in `memory.sqlite3`. Export a conversation as JSON from its export route. Chat streams `delta`, `done` and `error` events. Disconnection cancels the request and leaves any already-saved user message available in history.
 
 The launcher resolves the runtime home from `--home`, then `INDUS_HOME`, then the editable checkout. Set an explicit home when using a non-editable install. The runtime reads `config/runtime-defaults.json` under that home, with secure built-in defaults for absent settings. Relative `data_root` values resolve under the home. Choose a loopback IP and a valid port if overriding the listener. Use `requirements.txt` in place of `requirements-dev.txt` for runtime dependencies only.
 

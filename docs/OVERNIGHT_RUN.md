@@ -1,0 +1,15 @@
+# Overnight development session 003
+
+- Started 2026-12-07 at 21:36 EST. Starting checkpoint `d3228c6`, branch `codex/portable-foundation`.
+- Baseline `.venv/Scripts/python -m pytest -q` passed all 35 tests. D: had 31.48 GiB free, C: had 23.64 GiB, and Windows reported about 1.1 GiB available RAM.
+- GitHub CLI authenticated as `mafzalkalwardev`. Reviewed tracked history paths and checked common credential/key patterns before pushing. Created and confirmed the private [INDUS AI OS repository](https://github.com/mafzalkalwardev/indus-ai-os).
+- Current milestone T04. Verify SQLite migrations, restart durability, project isolation, CRUD, search, export and error-aware streaming with fixture inference.
+- Pending T03 live verification requires an approved GGUF and compatible backend on a host with sufficient RAM. Linux execution and physical boot verification also remain pending.
+- Next executable milestone after the T04 checkpoint is T05.
+
+## T04 checkpoint
+
+- Parent `d3228c6` verified on both GitHub branches. Private default branch is `main`.
+- Windows local regression suite passed 39 tests. Initial hosted Linux run passed. Initial hosted Windows run failed on CLI script discovery. Fixed lookup with `sysconfig.get_path("scripts")`.
+- Implemented SQLite migrations, project-scoped CRUD and message history, search, export and streaming using the guarded model abstraction. Tests use fixture responses.
+- Current checkpoint content is the Git commit that last changed this section. Next is T05.

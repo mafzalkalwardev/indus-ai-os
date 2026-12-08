@@ -1,6 +1,12 @@
 # Current state
 
-T01 and T02 are complete on branch `codex/portable-foundation`. T03 implementation and mock verification are checkpointed. The next task is the T03 live-model smoke on a host with sufficient RAM, an approved local GGUF, and a compatible llama.cpp server.
+T01, T02 and T04 are complete on branch `codex/portable-foundation`. T03 live verification remains pending. The next independent milestone is T05.
+
+## T04 chat and memory
+
+- `backend/indus/memory.py`, `backend/indus/chat.py` and existing runtime/manager integration add project-scoped SQLite storage, pagination, search, export, model selection and SSE. The database is initialized under configured `data_root`. Failed or cancelled completions may retain the user message and discard unfinished assistant output.
+- `.venv/Scripts/python -m pytest -q`: 39 passed, with one Starlette TestClient deprecation warning. `git diff --check` passed. Tests exercise fixture generation, restart, migrations, scope isolation, export, deletion and host/origin guards.
+- Initial GitHub CI passed on Linux. Windows failed because the live CLI test searched beside the Python interpreter. The test now uses the installation's scripts directory, pending hosted confirmation.
 
 ## T01 portable API foundation
 

@@ -8,21 +8,40 @@ import json
 from pathlib import Path
 import sys
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 import uvicorn
 
-from indus.config import load_config, load_model_policy, resolve_home
+from indus.chat import install_chat
+from indus.config import RuntimeConfig, load_config, load_model_policy, resolve_home
 from indus.hardware import probe, resource_budget
 from indus.inference import InferenceError, MAX_PROMPT_BYTES, ModelManager
 from indus.inference.manifest import load_manifest
 
 
-def create_app() -> FastAPI:
+def create_app(home: Path | None = None, config: RuntimeConfig | None = None, **chat_options) -> FastAPI:
     app = FastAPI(title="INDUS AI OS")
 
     @app.get("/health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    if home is not None:
+        config = config or load_config(home)
+        install_chat(app, home, config, **chat_options)
+
+        @app.middleware("http")
+        async def local_owner_boundary(request: Request, call_next):
+            host = request.headers.get("host")
+            bind = f"[{config.bind}]" if ":" in config.bind else config.bind
+            if host not in {bind, f"{bind}:{config.port}"}:
+                return JSONResponse({"detail": "Invalid host"}, status_code=400)
+            origin = request.headers.get("origin")
+            if origin is not None and origin != f"http://{host}":
+                return JSONResponse({"detail": "Cross-origin requests are disabled"}, status_code=403)
+            response = await call_next(request)
+            response.headers["Cache-Control"] = "no-store"
+            return response
 
     return app
 
@@ -44,7 +63,7 @@ def main() -> None:
         home = resolve_home(args.home)
         config = load_config(home)
         if args.command == "serve":
-            uvicorn.run(create_app(), host=config.bind, port=config.port)
+            uvicorn.run(create_app(home, config), host=config.bind, port=config.port, proxy_headers=False)
             return
 
         policy = load_model_policy(home)
