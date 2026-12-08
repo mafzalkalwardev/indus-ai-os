@@ -10,7 +10,8 @@ import pytest
 
 from indus.hardware import GIB, ResourceBudget
 from indus.inference import InferenceError
-from indus.inference.managed import ManagedEngine
+from indus.inference.managed import ManagedEngine, Running
+from indus.inference.llama import BackendError
 from indus.inference.manifest import Manifest, Model
 from indus.config import ModelPolicy
 
@@ -132,3 +133,42 @@ def test_guardian_exits_after_owner_pipe_closes():
         if process.poll() is None:
             process.kill()
             process.wait(5)
+
+
+def test_health_monitor_reports_failure_and_recovery_without_status_requests(tmp_path, monkeypatch):
+    engine, artifact = fixture(tmp_path)
+    model = Manifest.model_validate_json((tmp_path / "config/models.json").read_bytes()).models[0]
+    monkeypatch.setattr("indus.inference.managed.HEALTH_INTERVAL", 0)
+
+    async def run():
+        failed, recovered = asyncio.Event(), asyncio.Event()
+        retry = asyncio.Event()
+
+        async def probe(_):
+            if not failed.is_set():
+                failed.set()
+                raise BackendError("Fixture outage")
+            await retry.wait()
+            recovered.set()
+
+        monkeypatch.setattr("indus.inference.managed.LlamaServer.probe", probe)
+        process = SimpleNamespace(returncode=None)
+        process.stdin = SimpleNamespace(close=lambda: setattr(process, "returncode", 0))
+
+        async def wait():
+            return process.returncode
+
+        process.wait = wait
+        engine.active = Running(process, model, artifact, "fixture", verified=True)
+        engine.monitor = asyncio.create_task(engine.watch_health(engine.active))
+        try:
+            await asyncio.wait_for(failed.wait(), 2)
+            assert not (await engine.status())["verified"]
+            retry.set()
+            await asyncio.wait_for(recovered.wait(), 2)
+            assert (await engine.status())["verified"]
+        finally:
+            await engine.stop()
+        assert engine.monitor is None and engine.active is None
+
+    asyncio.run(run())

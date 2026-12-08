@@ -1,6 +1,7 @@
 """Owner-managed CPU backend for an explicitly pinned local runtime."""
 
 import asyncio
+from contextlib import suppress
 from dataclasses import dataclass
 import hashlib
 import os
@@ -19,6 +20,7 @@ from indus.inference.llama import BackendError, LlamaServer
 from indus.inference.manifest import Manifest, Model, load_manifest
 
 MIN_DISK_BYTES = 10 * GIB
+HEALTH_INTERVAL = 5
 
 
 class RuntimePin(BaseModel):
@@ -34,6 +36,7 @@ class Running:
     model: Model
     artifact: Path
     key: str
+    verified: bool = False
 
 
 def verify_digest(path: Path, expected: str | None):
@@ -49,6 +52,7 @@ class ManagedEngine:
         self.home = home
         self.data = data
         self.active: Running | None = None
+        self.monitor: asyncio.Task | None = None
 
     def budget(self, required: int):
         policy = load_model_policy(self.home)
@@ -157,11 +161,19 @@ class ManagedEngine:
                 else:
                     raise InferenceError("Pinned backend exited before its identity could be verified")
             await asyncio.to_thread(self.budget, model.estimated_ram(artifact))
+            running = self.active
+            running.verified = True
+            self.monitor = asyncio.create_task(self.watch_health(running))
         except BaseException:
             await self.stop()
             raise
 
     async def stop(self):
+        if self.monitor is not None:
+            self.monitor.cancel()
+            with suppress(asyncio.CancelledError):
+                await self.monitor
+            self.monitor = None
         running = self.active
         if running is not None:
             running.process.stdin.close()
@@ -176,16 +188,21 @@ class ManagedEngine:
         return ModelManager(self.home, Manifest(models=[running.model]), budget, policy.default_context_tokens,
                             backend_key=running.key)
 
+    async def watch_health(self, running: Running):
+        while running.process.returncode is None:
+            await asyncio.sleep(HEALTH_INTERVAL)
+            if running.process.returncode is not None:
+                break
+            try:
+                async with httpx.AsyncClient(trust_env=False, timeout=2) as client:
+                    await LlamaServer(client, running.model, running.artifact, running.key).probe()
+                running.verified = True
+            except (httpx.HTTPError, BackendError, ValueError, TypeError, KeyError):
+                running.verified = False
+        running.verified = False
+
     async def status(self):
         running = self.active
         if running is None:
             return {"model": None, "verified": False}
-        verified = False
-        if running.process.returncode is None:
-            try:
-                async with httpx.AsyncClient(trust_env=False, timeout=2) as client:
-                    await LlamaServer(client, running.model, running.artifact, running.key).probe()
-                verified = True
-            except (httpx.HTTPError, BackendError, ValueError, TypeError, KeyError):
-                pass
-        return {"model": running.model.id, "verified": verified}
+        return {"model": running.model.id, "verified": running.verified and running.process.returncode is None}
