@@ -22,3 +22,9 @@
 - Authenticated Edge smoke created and approved a goal, collected a real host report and confirmed its criteria. Full Windows Python regression passed 71 tests with 5 optional/platform skips. Dependency consistency, frontend type check and build passed.
 - RC4 is a development candidate. The next independent milestone is the extensible role registry and bounded delegation over the existing goal queue, followed by the other gates in the intelligence roadmap.
 - Two local RC4 builds matched at SHA-256 `0470a1cc535f8e70783fcbdaddd65f3253f46b6de192a704b9057730d933875a` (347,376 bytes). Windows staged startup, dashboard assets, shutdown, and backup restoration passed using `scripts/verify_release.py`. The archive remains local under `dist/order-005/verified`.
+
+## Logical roles and delegation
+
+- Registered all 12 logical roles with instructions, tool allowlists, model preferences, evidence types and per-step limits. Each new goal persists the chosen role per step. Older goals resolve a default role when executed. Step results are handed only to consumers that explicitly name them as dependencies. Structural review is separate from the owner's final acceptance.
+- The Agents dashboard shows the authenticated registry, and Goals displays assigned roles. All roles use the current four read-only capabilities. Standalone coding, media, external-account and general agent tools are outside this registry.
+- Eleven targeted goal, workflow and planner tests passed, including forbidden delegation and dependency-only hand-off. Type checking and the frontend build passed. This evidence verifies deterministic dispatch and review. Live role planning is still RAM-gated.

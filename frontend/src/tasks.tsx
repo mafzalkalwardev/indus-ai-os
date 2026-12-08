@@ -2,6 +2,8 @@ import {useEffect, useState} from 'react'
 import {api, projectUrl} from './api'
 
 type Recipe = {id: string; steps: string[]}
+type Role = {id: string; name: string; permitted_tools: string[]; instructions: string; expected_output: string;
+  model_preference: string; limits: {parallel: number; timeout_seconds: number}}
 type Job = {id: string; recipe: string; status: string; results: Record<string, unknown>;
   events?: {event: string; detail: string; at: string}[]}
 type Schedule = {id: string; recipe: string; next_at: number; enabled: number}
@@ -18,6 +20,7 @@ export function Tasks({project, workflows}: {project: string; workflows: boolean
   const [error, setError] = useState('')
   const [working, setWorking] = useState(false)
   const [canPlan, setCanPlan] = useState(false)
+  const [roles, setRoles] = useState<Role[]>([])
   const [goal, setGoal] = useState('')
 
   function report(error: unknown) {
@@ -35,7 +38,10 @@ export function Tasks({project, workflows}: {project: string; workflows: boolean
   useEffect(() => {
     api<Recipe[]>('/api/workflows').then(setRecipes).catch(report)
     if (!workflows) api<{authenticated: boolean}>('/api/auth/status')
-      .then(value => setCanPlan(value.authenticated)).catch(report)
+      .then(async value => {
+        setCanPlan(value.authenticated)
+        if (value.authenticated) setRoles(await api<Role[]>('/api/agent-roles'))
+      }).catch(report)
     refresh().catch(report)
   }, [])
 
@@ -54,6 +60,15 @@ export function Tasks({project, workflows}: {project: string; workflows: boolean
 
   return <div className="voice-layout">
     {error && <p className="error" role="alert">{error}</p>}
+    {!!roles.length && <section className="panel">
+      <h2>Registered roles</h2>
+      {roles.map(role => <details key={role.id}>
+        <summary>{role.name}</summary>
+        <p>{role.instructions} Output: {role.expected_output}.</p>
+        <p>Capabilities: {role.permitted_tools.join(', ')}. Timeout: {role.limits.timeout_seconds}s.</p>
+        <p>{role.model_preference}</p>
+      </details>)}
+    </section>}
     <section className="panel">
       <form className="actions" onSubmit={event => {
         event.preventDefault()

@@ -6,6 +6,7 @@ from fastapi import HTTPException, Path, Request
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
+from indus.agent_roles import ROLES
 from indus.goal_planner import InvalidPlan, propose
 from indus.goals import GoalConflict, GoalIntent, GoalSpec
 from indus.inference import InferenceError
@@ -25,6 +26,11 @@ def install_goals(app, goals, owner, inference_slot, manager_factory):
     def require_owner():
         if not owner.enabled:
             raise HTTPException(403, "Initialize owner authentication to use persistent goals")
+
+    @app.get("/api/agent-roles")
+    def agent_roles():
+        require_owner()
+        return [role.public(identifier) for identifier, role in ROLES.items()]
 
     @app.get("/api/projects/{project}/goals")
     def listing(project: Project):

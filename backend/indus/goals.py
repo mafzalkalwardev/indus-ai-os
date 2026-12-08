@@ -8,8 +8,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-Capability = Literal["hardware", "memory"]
-EVIDENCE = {"hardware": "available_ram_bytes", "memory": "recent_conversations"}
+from indus.agent_roles import DEFAULT_ROLE, EVIDENCE, HANDOFF, ROLES, Capability, RoleId, review, summarize
+
 TERMINAL = {"COMPLETED", "FAILED", "CANCELLED"}
 ID = r"^[a-z][a-z0-9_-]{0,31}$"
 StepId = Annotated[str, Field(pattern=ID)]
@@ -19,14 +19,27 @@ class Step(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     id: StepId
     capability: Capability
+    role: RoleId | None = None
     depends_on: list[StepId] = Field(default_factory=list, max_length=12)
+
+    @property
+    def assigned_role(self):
+        return self.role or DEFAULT_ROLE[self.capability]
+
+    @model_validator(mode="after")
+    def validate_role(self):
+        if self.capability not in ROLES[self.assigned_role].tools:
+            raise ValueError("Role is not permitted to use this capability")
+        if self.capability in HANDOFF and not self.depends_on:
+            raise ValueError("Hand-off capability needs at least one declared dependency")
+        return self
 
 
 class GoalIntent(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     objective: str = Field(min_length=1, max_length=1000)
     criteria: list[str] = Field(min_length=1, max_length=12)
-    capabilities: list[Capability] = Field(min_length=1, max_length=2)
+    capabilities: list[Capability] = Field(min_length=1, max_length=4)
     priority: int = Field(default=0, ge=0, le=10)
     max_seconds: int = Field(default=120, ge=5, le=1200)
     max_retries: int = Field(default=1, ge=0, le=2)
@@ -64,7 +77,8 @@ class GoalConflict(ValueError):
 class GoalEngine:
     def __init__(self, store, registry, max_retries):
         self.store = store
-        self.registry = {name: registry[name] for name in EVIDENCE}
+        self.registry = {"hardware": registry["hardware"], "memory": registry["memory"],
+                         "summarize": summarize, "review": review}
         self.max_retries = max_retries
 
     @staticmethod
@@ -89,6 +103,8 @@ class GoalEngine:
 
     def submit(self, project, spec):
         identifier = uuid4().hex
+        steps = [step.model_copy(update={"role": step.assigned_role}) for step in spec.steps]
+        spec = spec.model_copy(update={"steps": steps})
         with self.store.connect(write=True) as db:
             db.execute("INSERT INTO goals (id,project,specification,state,priority) VALUES (?,?,?,?,?)",
                        (identifier, project, spec.model_dump_json(), "PENDING", spec.priority))
@@ -172,7 +188,7 @@ class GoalEngine:
                 self.state(db, row["id"], "BLOCKED", "no executable dependency")
                 return None
             db.execute("UPDATE goals SET attempts=attempts+1 WHERE id=?", (row["id"],))
-            self.state(db, row["id"], "RUNNING", step.id)
+            self.state(db, row["id"], "RUNNING", f"{step.id} delegated to {step.assigned_role}")
             return self.row(db, row["project"], row["id"]), spec, step, results
 
     def finish(self, claim, value, error):
@@ -203,11 +219,12 @@ class GoalEngine:
         claim = await asyncio.to_thread(self.claim)
         if claim is None:
             return False
-        row, _, step, _ = claim
+        row, _, step, results = claim
+        inputs = {dependency: results[dependency] for dependency in step.depends_on}
         try:
             result = await asyncio.wait_for(
-                asyncio.to_thread(self.registry[step.capability], row["project"], {}),
-                timeout=min(15, max(.01, row["deadline"] - time.time())),
+                asyncio.to_thread(self.registry[step.capability], row["project"], inputs),
+                timeout=min(ROLES[step.assigned_role].timeout_seconds, max(.01, row["deadline"] - time.time())),
             )
         except Exception as error:
             await asyncio.to_thread(self.finish, claim, None, type(error).__name__)

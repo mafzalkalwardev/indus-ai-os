@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Added a twelve-role registry and dependency-scoped delegation and review.
 - Order 005: Added fixture-verified local model DAG proposals and prepared the RC4 development beta.
 - Order 005: Added owner-approved persistent goals with dependency validation, bounded recovery and evidence review.
 - Order 005: Added owner-controlled pinned llama.cpp process management and a dashboard backend health view.

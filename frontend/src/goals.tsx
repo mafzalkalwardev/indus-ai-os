@@ -2,7 +2,7 @@ import {useEffect, useState} from 'react'
 import {api, projectUrl} from './api'
 
 type Goal = {id: string; state: string; revision: number; specification: {objective: string; criteria: string[];
-  steps: {id: string; capability: string; depends_on: string[]}[]};
+  steps: {id: string; role?: string | null; capability: string; depends_on: string[]}[]};
   results: Record<string, unknown>; history?: {state: string; detail: string}[]}
 
 export function Goals({project}: {project: string}) {
@@ -81,7 +81,7 @@ export function Goals({project}: {project: string}) {
         <p role="status">{selected.state}</p>
         <ul>{selected.specification.criteria.map((criterion, index) => <li key={index}>{criterion}</li>)}</ul>
         <ol>{selected.specification.steps.map(step => <li key={step.id}>
-          {step.id} · {step.capability}{step.depends_on.length ? ' · after ' + step.depends_on.join(', ') : ''}
+          {step.id} · {step.role ? step.role + ' · ' : ''}{step.capability}{step.depends_on.length ? ' · after ' + step.depends_on.join(', ') : ''}
         </li>)}</ol>
         <ol>{selected.history?.map((event, index) => <li key={index}>{event.state} · {event.detail}</li>)}</ol>
         <pre>{JSON.stringify(selected.results, null, 2)}</pre>

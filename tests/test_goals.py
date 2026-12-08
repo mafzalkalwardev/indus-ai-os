@@ -77,11 +77,38 @@ def test_goal_validation_and_owner_boundary(tmp_path, monkeypatch):
     assert client.post(url, json=SPEC).status_code == 401
     token = client.post("/api/auth/login", json={"password": password}).json()["token"]
     client.headers["Authorization"] = "Bearer " + token
+    assert len(client.get("/api/agent-roles").json()) == 12
     malicious = {**SPEC, "steps": [{"id": "host", "capability": "shell"}]}
     assert client.post(url, json=malicious).status_code == 422
     created = client.post(url, json=SPEC)
     assert created.status_code == 201
     assert client.get(url.replace("/local/", "/other/") + "/" + created.json()["id"]).status_code == 404
+
+
+def test_role_delegation_hands_off_only_approved_dependencies(tmp_path):
+    controller = engine(tmp_path / "goals.sqlite3")
+    specification = {**SPEC, "capabilities": ["hardware", "memory", "review"], "steps": [
+        {"id": "host", "capability": "hardware", "role": "operator"},
+        {"id": "notes", "capability": "memory", "role": "memory-manager"},
+        {"id": "audit", "capability": "review", "role": "security-reviewer", "depends_on": ["host"]},
+    ]}
+    invalid = {**specification, "steps": [*specification["steps"][:2],
+              {**specification["steps"][2], "role": "developer"}]}
+    with pytest.raises(ValueError, match="Role is not permitted"):
+        GoalSpec.model_validate(invalid)
+
+    goal = controller.submit("local", GoalSpec.model_validate(specification))
+    controller.transition("local", goal["id"], "approve", goal["revision"])
+
+    async def run():
+        for _ in range(3):
+            assert await controller.run_one()
+
+    asyncio.run(run())
+    result = controller.inspect("local", goal["id"])
+    assert result["results"]["audit"]["reviewed_dependencies"] == ["host"]
+    assert result["state"] == "VERIFYING"
+    assert any(event["detail"] == "audit delegated to security-reviewer" for event in result["history"])
 
 
 def test_model_cannot_expand_owner_capabilities(tmp_path, monkeypatch):
