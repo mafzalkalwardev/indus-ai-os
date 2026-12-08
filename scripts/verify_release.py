@@ -1,7 +1,7 @@
 """Exercise a packaged release, backup and recovery in a temporary local runtime."""
 
 import argparse
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 import hashlib
 import http.client
 import json
@@ -10,6 +10,7 @@ import re
 import shutil
 import signal
 import socket
+import sqlite3
 import statistics
 import subprocess
 import sys
@@ -72,6 +73,32 @@ def launched(home, port):
                     process.communicate(timeout=5)
 
 
+def verify_encrypted_recovery(home: Path, digest: str, conversation: str):
+    staged = home / "runtime-data" / "maintenance" / "releases" / digest / "backend"
+    archive, recovery_home = home / "recovery.indus", home / "encrypted restore"
+    bootstrap = (
+        "import sys; from unittest.mock import patch; "
+        "sys.path.insert(0, sys.argv.pop(1)); "
+        "from indus.main import main; password=sys.stdin.read(); "
+        "patch('indus.main.require_terminal').start(); "
+        "patch('getpass.getpass', return_value=password).start(); main()"
+    )
+    for target, command, flag in (
+        (home, "backup-encrypted", "--backup-to"),
+        (recovery_home, "restore-encrypted", "--backup-from"),
+    ):
+        subprocess.run(
+            [sys.executable, "-I", "-B", "-c", bootstrap, str(staged), "--home", str(target),
+             command, flag, str(archive)],
+            input="Disposable package backup passphrase", capture_output=True, text=True, check=True, timeout=15,
+        )
+    database = recovery_home / "runtime-data" / "memory.sqlite3"
+    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as snapshot:
+        row = snapshot.execute("SELECT title FROM conversations WHERE id=?", (conversation,)).fetchone()
+        if row != ("Release restore fixture",):
+            raise RuntimeError("Encrypted restore did not preserve the fixture conversation")
+
+
 def verify(archive: Path, expected: str):
     with archive.open("rb") as source:
         if hashlib.file_digest(source, "sha256").hexdigest() != expected:
@@ -116,6 +143,7 @@ def verify(archive: Path, expected: str):
             base = "/api/projects/local/conversations"
             item = json.loads(request(port, base, "POST", {"title": "Release restore fixture"}))
         backup = home / "backup.sqlite3"
+        verify_encrypted_recovery(home, expected, item["id"])
         subprocess.run([sys.executable, "-m", "indus", "--home", str(home), "backup", "--backup-to", str(backup)],
                        capture_output=True, text=True, check=True, timeout=15)
         # Keep maintenance and original storage intact. Replace only the
@@ -132,6 +160,7 @@ def verify(archive: Path, expected: str):
             "startup_ms": round(startup_ms, 2), "health_median_ms": round(statistics.median(samples), 2),
             "health_p95_ms": round(sorted(samples)[18], 2), "requests": len(samples),
             "assets": "passed", "shutdown": "passed", "backup_restore": "passed", "tool_history": "passed",
+            "encrypted_recovery": "passed",
         }
 
 

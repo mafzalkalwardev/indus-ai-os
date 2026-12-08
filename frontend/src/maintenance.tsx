@@ -58,6 +58,13 @@ export function Maintenance({plugins}: {plugins: boolean}) {
         <div><dt>Rollback release</dt><dd>{registry.previous ? registry.releases[registry.previous]?.version : 'None'}</dd></div>
       </dl>
       <p className="muted">Stop the runtime before activating, backing up, restoring or rolling back storage. Start a selected release with the offline maintenance launcher.</p>
+      <details>
+        <summary>Encrypted SQLite recovery</summary>
+        <p>Use these commands from a local terminal with the runtime stopped. Choose a separate backup passphrase.</p>
+        <pre className="tool-output">indus --home CURRENT_HOME backup-encrypted --backup-to BACKUP.indus</pre>
+        <pre className="tool-output">indus --home NEW_HOME restore-encrypted --backup-from BACKUP.indus</pre>
+        <p>The restore home must be empty of SQLite data. Keep the original home until you verify the restored workspace.</p>
+      </details>
       <ul className="workspace-list">{Object.entries(registry.releases).map(([digest, release]) =>
         <li key={digest}><strong>{release.version}</strong><span>{release.channel}</span><code>{digest.slice(0, 12)}</code></li>)}</ul>
     </section>}

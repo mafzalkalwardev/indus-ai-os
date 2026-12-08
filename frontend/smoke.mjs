@@ -136,6 +136,8 @@ try {
     await page.getByRole('link', {name, exact: true}).click()
     await page.getByRole('heading', {name, exact: true, level: 1}).waitFor()
   }
+  await page.getByText('Encrypted SQLite recovery', {exact: true}).click()
+  await page.getByText(/restore-encrypted --backup-from/).waitFor()
   await page.getByRole('link', {name: 'Knowledge', exact: true}).click()
   await page.getByRole('textbox', {name: 'Document title'}).fill('Smoke reference')
   await page.getByRole('textbox', {name: 'Document text'}).fill('Local reference includes tide measurements.')

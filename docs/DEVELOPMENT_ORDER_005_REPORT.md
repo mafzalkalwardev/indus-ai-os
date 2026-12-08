@@ -175,3 +175,9 @@
 
 - The offline launcher commands snapshot SQLite and stream AES-256-GCM using a separate scrypt-derived backup passphrase. Restore authenticates the archive before opening the recovered SQLite data and verifies database integrity before publishing to a new home. An existing database or SQLite sidecar blocks restore. Temporary plaintext remains inside the owner-managed homes. The owner verifier, vault and configuration remain separate.
 - Fixtures exercised the full command path and authenticated data round trip, rejected wrong passphrases, tampered or truncated archives and existing destinations, and checked that failed restores published no database.
+
+## Recovery dashboard and RC11
+
+- Updates and recovery shows the offline backup and restore commands. Edge verified the setup wizard, authenticated dashboard and visible recovery guidance. The staged verifier ran the encrypted CLI commands against the staged runtime and recovered the recorded fixture conversation into a separate temporary home.
+- Two builds of `dist/order-005/verified/indus-ai-os-0.1.0rc11-beta.zip` matched SHA-256 `fba5c207afa2a3fe138a93f859cc098833c77aeaff7901c975fc347515c19c17` (384,949 bytes). Windows staged startup, bundled assets, tool history, shutdown and both restore checks passed. The archive remains local.
+- The full local Windows suite passed 99 tests with 6 skips.

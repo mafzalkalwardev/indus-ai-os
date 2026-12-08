@@ -30,6 +30,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | Session and vault | API tests passed tool token isolation across replacement sessions, discard, cross-origin metadata denial, authenticated vault locking and the lock/dispatch race with a mock transport. A locked configured vault denied credential use despite an environment value for the same account. |
 | First-run owner setup | API tests verified setup lockout, incorrect and expired codes, origin checks, one-time use and persisted login. Edge verified the dashboard setup and sign-in with a disposable code. |
 | Encrypted SQLite recovery | Offline tests covered authenticated round trip, wrong passphrase, tampering, truncation, SQLite sidecars and preservation of an existing backup. |
+| RC11 package | Two local builds matched. Packaged Windows commands restored the encrypted fixture conversation, and staged assets, tools, shutdown and plaintext restore passed. |
 | Tool history | API tests passed newest-first order, limit, scope, interrupted-line handling and omission of paths, contents and tokens. Authenticated Edge used the real preview, approval and history controls. |
 | RC6 package | Two local archives matched. Windows staged dashboard, tool approval, diagnostics, audit history, graceful shutdown, restart and SQLite backup restoration passed. |
 | Portable Debian | Snapshot plan and cross-platform staged input hashes verified. Build evidence passed positive and missing-UEFI fixture tests. Actual ISO build, firmware boot and removable storage acceptance remain open. |
