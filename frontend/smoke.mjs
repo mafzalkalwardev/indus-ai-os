@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {spawn} from 'node:child_process'
+import {spawn, spawnSync} from 'node:child_process'
 import {once} from 'node:events'
 import {mkdtemp, mkdir, rm, writeFile} from 'node:fs/promises'
 import {createServer} from 'node:net'
@@ -17,12 +17,21 @@ await once(socket, 'close')
 const home = await mkdtemp(join(tmpdir(), 'indus dashboard '))
 const config = join(home, 'config')
 const base = `http://127.0.0.1:${port}`
+const python = process.env.INDUS_SMOKE_PYTHON || (process.platform === 'win32'
+  ? '../.venv/Scripts/python.exe' : '../.venv/bin/python')
+const authSmoke = process.env.INDUS_TEST_OWNER_AUTH === '1'
+const fixturePassword = 'Disposable smoke passphrase'
 let backend, exited, browser
 try {
   await mkdir(config)
   await writeFile(join(config, 'runtime-defaults.json'), JSON.stringify({port}))
-  backend = spawn(process.env.INDUS_SMOKE_PYTHON || (process.platform === 'win32'
-    ? '../.venv/Scripts/python.exe' : '../.venv/bin/python'), [
+  if (authSmoke) {
+    const prepared = spawnSync(python, ['-c',
+      'from pathlib import Path; import sys; from unittest.mock import patch; from indus.owner_access import configure_owner; p=sys.stdin.read(); pctx=patch("getpass.getpass", return_value=p); pctx.start(); configure_owner(Path(sys.argv[1])/"runtime-data")',
+      home], {input: fixturePassword, encoding: 'utf-8'})
+    assert.equal(prepared.status, 0, prepared.stderr)
+  }
+  backend = spawn(python, [
     '-c', 'from indus.main import main; main()', '--home', home,
   ], {stdio: 'inherit'})
   exited = new Promise(resolve => {
@@ -39,7 +48,7 @@ try {
     await sleep(125)
   }
   assert(healthy, 'Backend did not start')
-  const nativeSpeech = process.env.INDUS_TEST_NATIVE_SPEECH === '1'
+  const nativeSpeech = !authSmoke && process.env.INDUS_TEST_NATIVE_SPEECH === '1'
   const browserArgs = []
   if (nativeSpeech) {
     const response = await fetch(base + '/api/voice/synthesize', {
@@ -66,8 +75,18 @@ try {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(base)
+  const signIn = async () => {
+    await page.getByLabel('Owner passphrase').fill(fixturePassword)
+    await page.getByRole('button', {name: 'Sign in', exact: true}).click()
+    await page.getByRole('button', {name: 'Sign out', exact: true}).waitFor()
+  }
+  if (authSmoke) {
+    assert.equal((await fetch(base + '/api/projects')).status, 401)
+    await signIn()
+  }
   await page.getByRole('heading', {name: 'Overview', exact: true, level: 1}).waitFor()
   await page.keyboard.press('Tab')
+  if (authSmoke) await page.keyboard.press('Tab')
   assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Skip to content')
   await page.keyboard.press('Enter')
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'main-content')
@@ -86,10 +105,11 @@ try {
   await page.getByRole('alert').waitFor()
   await page.getByText('Local persistence test', {exact: true}).waitFor()
   await page.reload()
+  if (authSmoke) await signIn()
   await page.getByRole('button', {name: 'Dashboard smoke'}).click()
   await page.getByText('Local persistence test', {exact: true}).waitFor()
   const [download] = await Promise.all([
-    page.waitForEvent('download'), page.getByRole('link', {name: 'Export'}).click(),
+    page.waitForEvent('download'), page.getByRole(authSmoke ? 'button' : 'link', {name: 'Export'}).click(),
   ])
   assert.match(download.suggestedFilename(), /^[0-9a-f]{32}\.json$/)
   await page.setViewportSize({width: 390, height: 800})
@@ -116,6 +136,11 @@ try {
   })
   await page.getByRole('button', {name: 'Process locally'}).click()
   await page.getByText('Studio smoke extracted this text.', {exact: true}).waitFor()
+  if (authSmoke) {
+    await page.getByRole('button', {name: 'Sign out', exact: true}).click()
+    await page.getByRole('button', {name: 'Sign in', exact: true}).waitFor()
+    console.log('Owner authentication smoke passed: sign-in, protected export, reload and sign-out.')
+  }
   if (nativeSpeech) {
     await page.getByRole('link', {name: 'Voice', exact: true}).click()
     await page.getByRole('textbox', {name: 'Text to synthesize'}).fill('Hello world')

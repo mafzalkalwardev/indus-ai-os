@@ -16,3 +16,9 @@ Run `./scripts/verify_live_inference.ps1` from a regular PowerShell with Codex a
 - Added registered-model metadata, offline SHA-256 registration, dashboard memory fit and an explicit backend identity check. Existing ordered fallback uses the same reserve. Managed general-purpose start/stop, download progress and live monitoring are pending.
 - `.venv/Scripts/python -m pytest -q tests/test_inference.py tests/test_chat.py`: 22 passed. `npm run typecheck` and `npm run build` passed.
 - T03 remains the next live gate after the owner can restore clean available memory.
+
+## Owner security
+
+- Added offline owner initialization, scrypt password verification with retry throttling, expiring memory-only sessions, dashboard sign-in, logout and API enforcement. Existing homes opt in explicitly.
+- Added an offline AES-256-GCM integration vault with a separate scrypt passphrase. Credentials are decrypted only during authorized local startup. No real owner credential was requested or stored during tests.
+- X64 Windows installed the pinned cryptography, cffi and pycparser dependencies. Browser and API fixture verification use isolated homes. Direct access by a process with the owner's OS privileges is outside the application boundary.

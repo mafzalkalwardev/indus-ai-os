@@ -4,7 +4,7 @@ import logo from '../../branding/logo.svg?url'
 import '@fontsource/inter/latin-400.css'
 import '@fontsource/inter/latin-700.css'
 import '@fontsource/jetbrains-mono/latin-400.css'
-import {api, type Model} from './api'
+import {api, setOwnerToken, type Model} from './api'
 import {Chat} from './chat'
 import {Voice} from './voice'
 import {Tools} from './tools'
@@ -197,4 +197,49 @@ function App() {
     </main>
   </div>
 }
-createRoot(document.getElementById('root')!).render(<App />)
+function OwnerBoundary() {
+  const [state, setState] = useState<'loading' | 'open' | 'locked' | 'authenticated' | 'failed'>('loading')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    api<{required: boolean}>('/api/auth/status').then(result => setState(result.required ? 'locked' : 'open'))
+      .catch(() => setState('failed'))
+    const onEnd = () => setState('locked')
+    window.addEventListener('indus-session-ended', onEnd)
+    return () => window.removeEventListener('indus-session-ended', onEnd)
+  }, [])
+  if (state === 'loading' || state === 'failed') return <main>
+    <p role="status">{state === 'loading' ? 'Checking owner access…' : 'Owner access is unavailable. Reload to retry.'}</p>
+  </main>
+  if (state === 'open') return <App />
+  if (state === 'authenticated') return <>
+    <button className="sign-out" onClick={async () => {
+      try { await api('/api/auth/logout', 'POST') }
+      finally { setOwnerToken(''); setState('locked') }
+    }}>Sign out</button>
+    <App />
+  </>
+  return <main><form className="panel composer" onSubmit={async event => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const password = String(new FormData(form).get('password'))
+    form.reset()
+    setError('')
+    setBusy(true)
+    try {
+      const result = await api<{token: string}>('/api/auth/login', 'POST', {password})
+      setOwnerToken(result.token)
+      setState('authenticated')
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Sign-in failed')
+    } finally { setBusy(false) }
+  }}>
+    <h1>INDUS AI OS</h1>
+    <label>Owner passphrase <input name="password" type="password" autoComplete="current-password"
+      minLength={12} maxLength={128} required /></label>
+    {error && <p role="alert" className="error">{error}</p>}
+    <div className="actions"><button className="primary" disabled={busy}>Sign in</button></div>
+  </form></main>
+}
+
+createRoot(document.getElementById('root')!).render(<OwnerBoundary />)

@@ -117,13 +117,13 @@ def load_accounts(home: Path):
         raise BusinessError("Integration policy is invalid") from error
 
 
-def authorization(home, config, project, kind, account_id):
+def authorization(home, config, project, kind, account_id, credentials=None):
     if not config.network_tools_enabled or not config.external_publish_enabled:
         raise BusinessError("External integration actions are disabled")
     account = load_accounts(home).get(account_id)
     if account is None or account.kind != PROVIDERS[kind] or project not in account.projects:
         raise BusinessError("Account is not approved for this project and operation")
-    token = os.environ.get(account.credential_env)
+    token = (os.environ if credentials is None else credentials).get(account.credential_env)
     if not token or not token.isascii() or any(character.isspace() for character in token):
         raise BusinessError("Approved account credentials are unavailable")
     return account, token

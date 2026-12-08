@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react'
-import {api, completion, projectUrl, type Conversation, type Message, type Model} from './api'
+import {api, check, completion, hasOwnerToken, localFetch, projectUrl, type Conversation, type Message, type Model} from './api'
 
 export function Chat({project, memoryOnly = false}: {project: string; memoryOnly?: boolean}) {
   const conversations = projectUrl(project) + '/conversations'
@@ -146,7 +146,15 @@ export function Chat({project, memoryOnly = false}: {project: string; memoryOnly
             {models.map(model => <option key={model.id}>{model.id}</option>)}
           </select>
           <button disabled={working}>Save</button>
-          <a className="button" href={path + '/export'}>Export</a>
+          {hasOwnerToken() ? <button type="button" disabled={working} onClick={() => run(async () => {
+            const response = await localFetch(path + '/export')
+            await check(response)
+            const download = document.createElement('a')
+            download.href = URL.createObjectURL(await response.blob())
+            download.download = selection.id + '.json'
+            download.click()
+            window.setTimeout(() => URL.revokeObjectURL(download.href), 1000)
+          })}>Export</button> : <a className="button" href={path + '/export'}>Export</a>}
           <button type="button" disabled={working} onClick={() => {
             if (window.confirm('Delete this conversation and its messages?')) void run(async () => {
               await api(path!, 'DELETE')

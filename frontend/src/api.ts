@@ -6,6 +6,23 @@ export type Model = {
 }
 export const projectUrl = (project: string) => '/api/projects/' + encodeURIComponent(project)
 
+let ownerToken = ''
+export function setOwnerToken(token: string) { ownerToken = token }
+export function hasOwnerToken() { return !!ownerToken }
+
+export async function localFetch(url: string, options: RequestInit = {}) {
+  const target = new URL(url, window.location.origin)
+  if (target.origin !== window.location.origin) throw new Error('Expected a local API URL')
+  const headers = new Headers(options.headers)
+  if (ownerToken) headers.set('Authorization', 'Bearer ' + ownerToken)
+  const response = await fetch(target, {...options, headers, redirect: 'error'})
+  if (response.status === 401 && ownerToken) {
+    ownerToken = ''
+    window.dispatchEvent(new Event('indus-session-ended'))
+  }
+  return response
+}
+
 export async function check(response: Response) {
   if (response.ok) return
   const body = await response.json().catch(() => null)
@@ -13,7 +30,7 @@ export async function check(response: Response) {
 }
 
 export async function api<T>(url: string, method = 'GET', data?: object): Promise<T> {
-  const response = await fetch(url, {
+  const response = await localFetch(url, {
     method,
     ...(data && {headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)}),
   })
@@ -24,7 +41,7 @@ export async function api<T>(url: string, method = 'GET', data?: object): Promis
 export async function completion(
   url: string, message: string, signal: AbortSignal, onDelta: (text: string) => void,
 ) {
-  const response = await fetch(url + '/stream', {
+  const response = await localFetch(url + '/stream', {
     method: 'POST', signal, headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({message}),
   })

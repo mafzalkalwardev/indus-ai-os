@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react'
-import {api, check} from './api'
+import {api, check, localFetch} from './api'
 
 type Capabilities = {transforms: string[]; document_text: boolean; ocr: boolean; vision: boolean; generation: boolean}
 type Output = {url: string; type: string}
@@ -45,9 +45,9 @@ export function Studio() {
       if (action !== 'generate' && (!file || !kind || file.size > 8 * 1024 ** 2)) {
         throw new Error('Choose a supported input file up to 8 MiB.')
       }
-      const response = action === 'generate' ? await fetch('/api/media/generate', {
+      const response = action === 'generate' ? await localFetch('/api/media/generate', {
         method: 'POST', body: JSON.stringify({prompt}), headers: {'Content-Type': 'application/json'},
-      }) : await fetch('/api/media/transform/' + action + (action === 'describe' && prompt.trim()
+      }) : await localFetch('/api/media/transform/' + action + (action === 'describe' && prompt.trim()
         ? '?' + new URLSearchParams({prompt}) : ''), {
         method: 'POST', body: file, headers: {'Content-Type': kind!},
       })

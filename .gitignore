@@ -16,6 +16,8 @@ workspaces/
 maintenance/
 models/
 /config/models.json
+owner-auth.json
+credential-vault.json
 secrets/
 backups/
 pytest-debug.log

@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react'
 import worklet from './pcm-worklet.js?url&no-inline'
-import {api, check} from './api'
+import {api, check, localFetch} from './api'
 
 type Capabilities = {transcribe: string[]; synthesize: string[]}
 type Entry = {id: number; operation: string; language: string; content: string}
@@ -89,7 +89,7 @@ export function Voice() {
     setWorking(true)
     setError('')
     try {
-      const response = await fetch(url, {
+      const response = await localFetch(url, {
         method: 'POST', signal: controller.signal, body, headers: {'Content-Type': type},
       })
       await check(response)
