@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=INDUS AI OS diagnostics
+Comment=Inventory detected hardware and boot mode
+Exec=indus-diagnose
+Icon=indus
+Terminal=true
+Categories=System;Utility;

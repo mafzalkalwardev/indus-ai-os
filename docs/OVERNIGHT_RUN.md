@@ -26,3 +26,9 @@
 - T05 checkpoint `c84db67` synchronized. Hosted Windows, Ubuntu and Ubuntu dashboard build all passed.
 - Native Windows launcher passed relocated path, graceful shutdown, conflicting storage rejection, offline backup and restart. Linux wrapper awaits hosted runtime verification. Local WSL could not start because the configured VHDX is missing.
 - Next executable task is T07 boot preparation. VM, external disk and physical acceptance remain pending.
+
+## T07 preparation checkpoint
+
+- T06 checkpoint `4d2657f` synchronized. Hosted CI passed the native Windows and Ubuntu launcher checks.
+- File-only Debian build staging passed Windows verification and rejected tampered or existing inputs. No block devices were written. Image, VM and physical boot verification remain pending.
+- Next is T08 voice. Windows exposes en-US SAPI speech recognition and synthesis. Other languages need installed, tested providers.

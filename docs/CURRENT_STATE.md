@@ -1,6 +1,12 @@
 # Current state
 
-T01, T02, T04 and T05 are complete on branch `codex/portable-foundation`. T06 passed on the Windows host and awaits hosted Linux confirmation. T03 live verification remains pending. The next independent work is T07 OS preparation.
+T01, T02, T04, T05 and T06 are complete on branch `codex/portable-foundation`. T03 live verification remains pending. T07 preparation is checkpointed while VM and physical acceptance remain pending. Next independent development is T08 voice.
+
+## T07 Debian boot preparation
+
+- T06 checkpoint `4d2657f` synchronized. GitHub run 47973822305 passed the real launcher lifecycle smoke on Windows and Ubuntu, plus the dashboard build.
+- Added file-only Debian 13 XFCE live-build staging and checksum verification, BIOS and UEFI configuration, approved branding, driver inventory, an explicit portable runtime entry, external GPT layout and recovery/install instructions.
+- The Windows staging test passed. Linux shell syntax will be verified in CI. ISO build, VM boot, host driver acceptance, Secure Boot and external physical boot are pending. This host's WSL disk is missing and the external drive is unavailable.
 
 ## T06 portable launchers
 

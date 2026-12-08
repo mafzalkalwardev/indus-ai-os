@@ -1,0 +1,12 @@
+live-boot
+live-config
+task-xfce-desktop
+linux-image-amd64
+firmware-iwlwifi
+firmware-misc-nonfree
+pciutils
+usbutils
+ntfs-3g
+efibootmgr
+util-linux
+ca-certificates
