@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts/offline_runtime.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "launchers/offline_runtime.py"
 
 
 def test_wheelhouse_verification_precedes_environment_creation(tmp_path, monkeypatch):

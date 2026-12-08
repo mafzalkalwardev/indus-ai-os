@@ -9,13 +9,25 @@ if [ "$mountpoint" = "/" ]; then
     echo "Select an explicitly mounted external volume." >&2
     exit 2
 fi
-if ! filesystem=$(findmnt --noheadings --output FSTYPE --mountpoint "$mountpoint"); then
+if ! mount_state=$(findmnt --noheadings --raw --output FSTYPE,OPTIONS --mountpoint "$mountpoint"); then
     echo "Select an explicit mountpoint, not a directory within another volume." >&2
     exit 2
 fi
+if [ "$(printf '%s\n' "$mount_state" | wc -l)" -ne 1 ]; then
+    echo "Select a mountpoint with one visible filesystem." >&2
+    exit 2
+fi
+read -r filesystem options <<EOF
+$mount_state
+EOF
 case "$filesystem" in
     ext4|ntfs|ntfs3|fuseblk) ;;
     *) echo "Select an ext4 or NTFS external mountpoint." >&2; exit 2 ;;
+esac
+case ",$options," in
+    *,ro,*) echo "The selected volume is mounted read-only." >&2; exit 2 ;;
+    *,rw,*) ;;
+    *) echo "The selected volume has no confirmed write access." >&2; exit 2 ;;
 esac
 test -x "$INDUS_PYTHON"
 home="$mountpoint/indus"

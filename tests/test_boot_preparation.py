@@ -105,7 +105,7 @@ def test_install_helper_rejects_host_root_and_stages_vetted_mount_fixture(tmp_pa
     mount = tmp_path / "external fixture"
     mount.mkdir()
     shim = tmp_path / "findmnt"
-    shim.write_text("#!/bin/sh\nprintf 'ext4\\n'\n")
+    shim.write_text("#!/bin/sh\nprintf '%s\\n' \"$INDUS_FIXTURE_MOUNT\"\n")
     shim.chmod(0o755)
     monkeypatch.setenv("PATH", str(tmp_path) + ":/usr/bin:/bin")
     monkeypatch.setenv("INDUS_PYTHON", sys.executable)
@@ -115,8 +115,24 @@ def test_install_helper_rejects_host_root_and_stages_vetted_mount_fixture(tmp_pa
     command = ["sh", ROOT / "os/debian/install-runtime.sh"]
     denied = subprocess.run([*command, "/", archive, sha(data)], capture_output=True, text=True, timeout=10)
     assert denied.returncode == 2
+    monkeypatch.setenv("INDUS_FIXTURE_MOUNT", "ext4 ro,nosuid,nodev")
+    readonly = subprocess.run([*command, mount, archive, sha(data)], capture_output=True, text=True, timeout=10)
+    assert readonly.returncode == 2 and "read-only" in readonly.stderr
+    assert not (mount / "indus").exists()
+    monkeypatch.setenv("INDUS_FIXTURE_MOUNT", "ext4 rw,nosuid,nodev")
     accepted = subprocess.run([*command, mount, archive, sha(data)], capture_output=True, text=True, timeout=20)
     assert accepted.returncode == 0, accepted.stderr
     registry = json.loads((mount / "indus/runtime-data/maintenance/registry.json").read_text())
     assert registry["releases"][sha(data)]["version"] == "0.1.0rc2"
     assert registry["active"] is None
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Boot diagnostics use Linux device metadata")
+def test_diagnostics_refuse_a_directory_inside_an_existing_mount(tmp_path):
+    command = ["sh", ROOT / "os/debian/indus-diagnose.sh"]
+    actual = subprocess.run([*command, "/"], capture_output=True, text=True, timeout=10)
+    assert actual.returncode == 0, actual.stderr
+    assert "Boot mode:" in actual.stdout and "Installed firmware packages" in actual.stdout
+    assert "Chosen storage mount" in actual.stdout and "SOURCE" in actual.stdout
+    denied = subprocess.run([*command, tmp_path], capture_output=True, text=True, timeout=10)
+    assert denied.returncode == 2 and "exact mounted directory" in denied.stderr

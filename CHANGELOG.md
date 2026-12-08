@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Prepared the RC7 beta with offline runtime setup and read-only boot and shared-storage diagnostics.
 - Order 005: Added checksum-verified offline preparation and installation for the pinned Python runtime.
 - Order 005: Added a Debian snapshot build workflow with tool versions, ISO checksums and BIOS/UEFI catalog evidence.
 - Order 005: Added scoped tool history to Terminal and prepared the RC6 beta with packaged tool verification.

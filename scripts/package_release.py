@@ -20,7 +20,7 @@ FILES = {
     "branding/logo.svg", "branding/brand-guidelines.md", "launchers/windows/start.ps1",
     "launchers/linux/start.sh", "docs/ARCHITECTURE.md", "docs/BOOTABLE_OS.md", "docs/INTEGRATIONS.md",
     "docs/MAINTENANCE.md", "docs/RECOVERY.md", "docs/SECURITY.md", "docs/TOOLS.md", "docs/RELEASE.md",
-    "scripts/offline_runtime.py",
+    "launchers/offline_runtime.py",
 }
 
 

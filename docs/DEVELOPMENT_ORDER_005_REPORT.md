@@ -81,3 +81,11 @@
 
 - Added a release-carried wheelhouse command. It downloads the existing pins for the connected target, issues a manifest digest, and verifies that digest, platform, requirements and all wheels before creating a fresh environment. Installation disables package indexes and build isolation and verifies dependency consistency and the FastAPI import.
 - `.venv/Scripts/python -m pytest -q tests/test_offline_runtime.py tests/test_boot_preparation.py` passed 4 tests with 1 Linux-only skip. Tests rejected wrong manifest and wheel bytes before environment creation. A separate Windows install used 21 real wheels, passed `pip check`, imported the application and prepared SQLite in a disposable home. Wheels remained local. Next is shared-storage diagnostics and a packaged checkpoint.
+
+## Storage diagnostics and RC7
+
+- Added read-only firmware, Secure Boot flag and storage transport/UUID reporting to the Debian diagnostics. Release staging refuses a read-only or ambiguous mount before writing. The Debian launcher forwards CLI arguments to the standard Linux launcher. Physical media and the firmware paths inside a booted INDUS image still need separate acceptance.
+- Hosted run 48075328032 caught a compatibility failure in the first wheelhouse checkpoint. The helper had been packaged at a path that existing release verification did not allow. Moved it under `launchers/`, which the earlier verifier already accepts, and kept the archive validation rules intact.
+- Local Windows suite with `INDUS_TEST_TOOL_BROWSER=1` passed 84 tests with 5 skips. `pip check`, dashboard type checking and build, and staged Windows tool, assets, shutdown and restore verification passed. The revised shell scripts passed `sh -n`. The Linux-specific diagnostics and mount fixtures run in hosted CI.
+- Two builds of `dist/order-005/verified/indus-ai-os-0.1.0rc7-beta.zip` matched at SHA-256 `47181f48934580e065471fc8527311100a108450031c1ea05f5aa6bf251eb0a4` (370,449 bytes). Windows staged startup was 1,573.45 ms. Twenty health requests measured 16.08 ms median and 22.88 ms p95.
+- Windows measured 2,045,095,936 bytes of available RAM, zero inference budget with the unchanged reserve, and 33,434,996,736 bytes free on the project drive. Next independent scope is resumable managed model transfers. Live Qwen, Debian build and boot, and production acceptance remain open.

@@ -19,5 +19,6 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | RC6 package | Two local archives matched. Windows staged dashboard, tool approval, diagnostics, audit history, graceful shutdown, restart and SQLite backup restoration passed. |
 | Portable Debian | Snapshot plan and cross-platform staged input hashes verified. Build evidence passed positive and missing-UEFI fixture tests. Actual ISO build, firmware boot and removable storage acceptance remain open. |
 | Offline runtime | Windows downloaded the real pinned wheels, installed into a fresh CPython 3.12 environment with package indexes disabled, passed dependency and import checks, and initialized SQLite storage. Tampered manifest and package fixtures were denied before environment creation. |
+| RC7 package | Two local archives matched. Windows staged dashboard, tools, shutdown and SQLite backup restoration passed. The Windows wheelhouse passed offline installation from an extracted candidate. |
 | Authenticated goal UI | Windows Edge completed create, approve, refresh, evidence review and explicit confirmation using the real local API. |
 | Production | Remaining intelligence, isolation, boot and release gates are open. |

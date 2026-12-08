@@ -53,7 +53,7 @@ jobs:
           release="$RUNNER_TEMP/indus-offline-release"
           wheelhouse="$RUNNER_TEMP/indus-offline-wheels"
           python -m zipfile -e dist/indus-ai-os-*.zip "$release"
-          python "$release/scripts/offline_runtime.py" prepare "$wheelhouse"
+          python "$release/launchers/offline_runtime.py" prepare "$wheelhouse"
           read -r digest _ < <(sha256sum "$wheelhouse/wheelhouse.json")
-          python "$release/scripts/offline_runtime.py" install "$wheelhouse" --manifest-sha256 "$digest" --venv "$release/.venv"
+          python "$release/launchers/offline_runtime.py" install "$wheelhouse" --manifest-sha256 "$digest" --venv "$release/.venv"
           sh "$release/launchers/linux/start.sh" prepare
