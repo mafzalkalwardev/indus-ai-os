@@ -1,6 +1,7 @@
 # Changelog
 ## Unreleased
-- Order 005: Normalize Windows line endings in packaged web assets and compare Windows/Linux beta archive digests in CI; preparing RC20.
+- Order 005: Verified RC20 with Windows/Linux byte-identical packages (14,903,281 bytes; SHA-256 `9f269d076564b27073a536f92c3f9ececcdf2471ec47a7ffe56a5151911e09ae`) and added automated CI comparison with per-file mismatch reporting.
+- Order 005: Normalize web source line endings and use stored ZIP entries to remove cross-platform package differences.
 - Order 005: Reconciled release status to RC19 and hosted run 48400151743; recorded the current RAM gate and an unsuccessful opt-in native text-entry probe without retaining unverified code.
 - Order 005: Added project-granted display discovery and owner-approved capture of one explicitly selected connected Windows display.
 - Order 005: Prepared unpublished RC19 with project-granted connected-display discovery and selected-display capture; local browser/native desktop suite passed 125 tests with 8 skips. Two local Windows builds matched.
