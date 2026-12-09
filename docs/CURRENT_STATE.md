@@ -2,7 +2,7 @@
 
 Order 005 continues on `codex/order-005-intelligence`. Managed conversational inference has fixture evidence and live Qwen remains RAM-gated. RC3 and Order 004 measurements below are historical. See [Order 005](DEVELOPMENT_ORDER_005_REPORT.md) and [current acceptance](ACCEPTANCE_MATRIX.md).
 
-RC15 is the current local packaged development candidate. Two Windows builds and the hosted Ubuntu build match at 3,680,649 bytes and SHA-256 `a41c2d50a7856cf9231960a5a92d883658dd7ca5db003c187aa5c68052729967`. Hosted run 48209932695 passed all Windows, Ubuntu and dashboard/package jobs. The Windows staged verifier now checks project discovery from scoped-store-only records as well as owner sign-in, approvals, project restrictions, assets, shutdown and both backup restore paths. Live model behavior and broad process isolation remain open.
+RC15 is the current local packaged development candidate. Two Windows builds and the hosted Ubuntu build match at 3,680,794 bytes and SHA-256 `6a91f712600b1a3bb9260c341d349bac10d79578560c9953c93575d4c1226d86`. Hosted run 48352787941 passed all Windows, Ubuntu and dashboard/package jobs. The Windows staged verifier checks project discovery from scoped-store-only records, owner sign-in, approvals, project restrictions, assets, shutdown and both backup restore paths. The release documentation now states session expiration and per-process login-backoff behavior. Live model behavior and broad process isolation remain open.
 
 The development branch adds an exact directory-name check for project workspace tools and rechecks stored context notes before including them in a prompt. Local API fixtures verified filesystem alias denial and that action-shaped chat output remains inert.
 
@@ -10,7 +10,7 @@ Goal-planning fixtures now verify that instruction-like owner text cannot expand
 
 Project discovery includes IDs found in goal, schedule, business, developer and context records.
 
-RC15 implementation checkpoint `0137857` is synchronized and passed hosted run 48209932695. Latest Windows hardware probe: 2,315,005,952 bytes available RAM, 167,522,304 bytes of inference budget after the unchanged reserve, below Qwen's 764,029,792-byte requirement; 33,334,026,240 bytes of project storage remain free. New fake-clock API tests verify owner idle/absolute session expiry and capped login backoff.
+RC15 security checkpoint `0c6c560` is synchronized and passed hosted run 48352787941. Latest Qwen workflow preflight measured 2,630,758,400 bytes available and 483,274,752 bytes of inference budget; the follow-up hardware probe measured 432,791,552 bytes. Both are below Qwen's 764,029,792-byte requirement. The workflow stopped before downloads or backend startup. Project storage has 33,333,948,416 bytes free. Fake-clock API tests verify owner idle/absolute session expiry and capped login backoff.
 
 ## Debian staging follow-up, December 8, 2026
 

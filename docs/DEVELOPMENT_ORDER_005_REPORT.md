@@ -280,9 +280,19 @@
 ## Memory-accounting decision
 
 - The existing admission check reserves 2 GiB and compares the full model estimate both before startup and after backend identity verification. Post-start available RAM already reflects some resident model pages, so the second full-estimate check is conservative and can count some memory twice.
-- Existing Stories260K measurements recorded a 49,152,000-byte host-available decline and a 19,742,720-byte working set; those values do not establish future peak allocation or KV growth. No phase-by-phase conversational-model allocation trace is available. The latest host probe leaves 167,522,304 bytes of inference budget, below Qwen's 764,029,792-byte requirement, so no current backend probe can resolve that gap. Keep the existing check and reserve; do not credit resident memory without a measured peak allocation profile.
+- Existing Stories260K measurements recorded a 49,152,000-byte host-available decline and a 19,742,720-byte working set; those values do not establish future peak allocation or KV growth. No phase-by-phase conversational-model allocation trace is available. The latest Qwen preflight measured 483,274,752 bytes and the immediate follow-up measured 432,791,552 bytes, both below the 764,029,792-byte requirement, so no current backend probe can resolve that gap. Keep the existing check and reserve; do not credit resident memory without a measured peak allocation profile.
 
 ## Owner session boundary audit
 
 - Added fake-clock API regressions for expiration exactly at the 30-minute idle boundary and at the 8-hour absolute boundary while requests keep the session active. A separate test checks login delay growth through 2, 4, 8, 16 and the 30-second cap without real sleeping. No authentication policy changed.
 - `.venv/Scripts/python.exe -m pytest -q tests/test_owner_access.py` passed 7 tests. The full Windows suite passed 107 tests with 8 skips and one existing Starlette deprecation warning. The project drive had 33,334,026,240 bytes free; Qwen remained below its measured admission threshold.
+- Hosted run 48352787941 passed Windows, Ubuntu and dashboard/package jobs.
+
+## RC15 security refresh
+
+- Two Windows builds and the hosted Ubuntu package matched at 3,680,794 bytes with SHA-256 `6a91f712600b1a3bb9260c341d349bac10d79578560c9953c93575d4c1226d86`. The local candidate is `dist/order-005/rc15-security-final/indus-ai-os-0.1.0rc15-beta.zip`.
+- `scripts/verify_release.py` passed on Windows AMD64, including project discovery from scoped-store-only records, project allowlisting, approvals, tool history, dashboard assets, shutdown, and encrypted/plaintext recovery. Startup was 2,150.60 ms; twenty health requests measured 16.12 ms median and 16.74 ms p95. Hosted run 48352787941's Ubuntu package reproduced the same digest and passed the same staged checks plus offline wheel installation.
+
+## Qwen memory-gated recheck
+
+- A standalone hardware probe briefly measured 897,413,120 bytes of inference budget. The authorized workflow immediately rechecked before downloads and measured 483,274,752 bytes against a 764,029,792-byte requirement. A follow-up probe measured 432,791,552 bytes. The workflow stopped before download or backend startup; no Qwen weights were fetched in this attempt.
