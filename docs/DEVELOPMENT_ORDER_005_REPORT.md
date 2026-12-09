@@ -321,3 +321,9 @@
 - `scripts/verify_release.py` passed on Windows AMD64, including owner setup/sign-in, scoped project discovery and allowlisting, approvals, tool history, dashboard assets, shutdown and encrypted/plaintext recovery. Startup took 1,566.66 ms; twenty health requests measured 16.19 ms median and 17.33 ms p95.
 - Hosted run 48365861992 built the same digest on Ubuntu, passed staged verification and offline runtime installation, and passed Windows, Ubuntu and dashboard/package jobs. Ubuntu startup was 1,325.26 ms; twenty health requests measured 0.82 ms median and 0.94 ms p95. The candidate remains unpublished.
 - RC16 includes bounded T08 synthesized output and the owner-approved Windows primary-display capture from T09. General desktop input, multi-monitor capture, live Qwen, Debian ISO/boot, general generated-code isolation and production acceptance remain open.
+
+## RC17 development candidate
+
+- Updated the version to `0.1.0rc17` and rebuilt the dashboard with the reviewed browser click action. Two Windows package builds matched at 3,683,507 bytes and SHA-256 `a453976de229cf09f81d8b3eb5a99c5307c6838162ad1d9800af8f35b9967c5f`. The archive is local at `dist/order-005/rc17-final/indus-ai-os-0.1.0rc17-beta.zip`; a repeat is under `dist/order-005/rc17-repeat/`.
+- `scripts/verify_release.py` passed staged Windows owner initialization/sign-in, approval and tool history, project access/discovery, assets, shutdown, and encrypted/plaintext recovery. Startup was 1,569.50 ms; twenty health requests measured 16.21 ms median and 17.67 ms p95. The archive audit found 211 manifest files, verified the packaged browser worker byte-for-byte against source, confirmed the dashboard action and approved logo, and found no model weights.
+- Hosted verification is pending. RC17 is unpublished. T09 native desktop input, multi-monitor capture and broader platform acceptance remain open alongside Qwen, Debian boot and production gates.

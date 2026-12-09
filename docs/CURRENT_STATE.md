@@ -4,7 +4,7 @@ Order 005 remains active on `codex/order-005-intelligence`. T09 now includes a o
 
 Order 005 continues on `codex/order-005-intelligence`. Managed conversational inference has fixture evidence and live Qwen remains RAM-gated. RC3 and Order 004 measurements below are historical. See [Order 005](DEVELOPMENT_ORDER_005_REPORT.md) and [current acceptance](ACCEPTANCE_MATRIX.md).
 
-RC16 is the current local packaged development candidate at `dist/order-005/rc16-final/indus-ai-os-0.1.0rc16-beta.zip` (3,683,099 bytes; SHA-256 `fd419f4530d12e80568a882d77193bcdc0c5a7f0fe87ea9387ea8c159c7fa4c8`). Two local Windows builds matched. Windows staged verification passed owner setup, project discovery and allowlisting, approvals, tool history, assets, shutdown, and encrypted/plaintext restore. Startup was 1,566.66 ms; twenty health requests measured 16.19 ms median and 17.33 ms p95. Hosted run 48365861992 reproduced the same digest on Ubuntu, passed the staged checks and offline runtime installation, and passed Windows and dashboard jobs. RC16 remains unpublished; live model behavior and broad process isolation remain open.
+RC17 is the current local packaged development candidate at `dist/order-005/rc17-final/indus-ai-os-0.1.0rc17-beta.zip` (3,683,507 bytes; SHA-256 `a453976de229cf09f81d8b3eb5a99c5307c6838162ad1d9800af8f35b9967c5f`). Two local Windows builds matched. Windows staged verification passed owner setup, project discovery and allowlisting, approvals, tool history, assets, shutdown, and encrypted/plaintext restore. Startup was 1,569.50 ms; twenty health requests measured 16.21 ms median and 17.67 ms p95. The archive manifest includes the exact scoped browser worker, the dashboard click UI and approved logo; model weights are absent. Hosted verification is pending. RC17 remains unpublished; live model behavior and broad process isolation remain open.
 
 The development branch adds an exact directory-name check for project workspace tools and rechecks stored context notes before including them in a prompt. Local API fixtures verified filesystem alias denial and that action-shaped chat output remains inert.
 
@@ -26,6 +26,8 @@ Owner authentication and the encrypted integration vault are available as offlin
 T01, T02, T04, T05, T06, T10, T11 and T14 are complete on branch `codex/portable-foundation` at the verified scope. T12 is fixture-verified and T13 native media smoke passed. The T15 beta is packaged and verified locally on Windows. Outstanding gates are listed in the acceptance matrix.
 
 ## T15 beta archive and recovery
+
+- RC17 contains the verified loopback browser click, rebuilt dashboard and approved logo. Two local Windows builds matched at 3,683,507 bytes with SHA-256 `a453976de229cf09f81d8b3eb5a99c5307c6838162ad1d9800af8f35b9967c5f`. The staged Windows verifier passed approvals, project access/discovery, dashboard assets, tool history, shutdown, and encrypted/plaintext recovery. Startup was 1,569.50 ms; twenty health requests measured 16.21 ms median and 17.67 ms p95. The manifest audit found 211 declared files, the updated browser worker and dashboard action, the approved logo, and no model weights. Hosted checks pending; no release was published.
 
 - T14 checkpoint `f6a8dc7` synchronized. Hosted run 47978412435 passed Windows, Ubuntu and dashboard checks.
 - Hosted Linux verified the initial candidate at `68cf73d` in run 47978976426, including packaged launch, shutdown, assets and backup restoration. Startup measured 1019.55 ms. Twenty local health requests measured 0.88 ms median and 1.10 ms p95.
