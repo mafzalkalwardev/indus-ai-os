@@ -19,6 +19,10 @@ MAX_RECORDS = 256
 MAX_CONTEXT_BYTES = 2048
 
 
+def safe_reference(text: str) -> bool:
+    return "<|" not in text and SECRET.search(text) is None
+
+
 class Note(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     kind: Literal["working", "project", "goal", "preference"]
@@ -31,7 +35,7 @@ class Note(BaseModel):
     def validate_scope(self):
         if not self.body.strip() or len(self.body.encode("utf-8")) > 4096:
             raise ValueError("Context note must have between 1 and 4096 UTF-8 bytes")
-        if "<|" in self.body or SECRET.search(self.body):
+        if not safe_reference(self.body):
             raise ValueError("Remove credentials or model control markers from the note")
         if (self.kind == "goal") != (self.goal_id is not None):
             raise ValueError("A goal ID belongs only on goal-specific notes")
@@ -115,7 +119,7 @@ class ContextMemory:
         for item in reversed(recent[:8]):
             text = item["content"]
             excerpt = " ".join(text.split())[:180]
-            if excerpt and not SECRET.search(text) and "<|" not in text:
+            if excerpt and safe_reference(text):
                 extracts.append({"role": item["role"], "excerpt": excerpt})
         return {"mode": "extractive", "conversation_id": conversation, "excerpts": extracts}
 
@@ -125,8 +129,11 @@ class ContextMemory:
         used = 0
         data = []
         for note in self.search(project, query, limit=8):
+            if not safe_reference(note["body"]):
+                continue
             excerpt = note["body"].encode("utf-8")[:480].decode("utf-8", errors="ignore")
             line = json.dumps({"note": note["id"], "kind": note["kind"], "text": excerpt}, ensure_ascii=False)
+            line = line.replace("\u0085", r"\u0085").replace("\u2028", r"\u2028").replace("\u2029", r"\u2029")
             size = len(line.encode("utf-8")) + 1
             if used + size > MAX_CONTEXT_BYTES:
                 break

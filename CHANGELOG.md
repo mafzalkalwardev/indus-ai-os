@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Recheck stored notes before retrieval and escape Unicode line separators in model context.
 - Order 005: Require exact project directory spelling for workspace-backed tools.
 - Order 005: Prepared RC14 with the project approvals inbox and staged owner approval checks.
 - Order 005: Added session-bound tool previews, execution and discard to the project approvals page.
