@@ -51,6 +51,9 @@ def install_knowledge(app: FastAPI, home: Path, config: RuntimeConfig, index: Kn
                 """WITH scopes AS (
                     SELECT id FROM projects UNION SELECT project FROM conversations
                     UNION SELECT project FROM knowledge UNION SELECT project FROM jobs
+                    UNION SELECT project FROM schedules UNION SELECT project FROM goals
+                    UNION SELECT project FROM integrations UNION SELECT project FROM developer_workspaces
+                    UNION SELECT project FROM context_notes
                     UNION SELECT value FROM json_each(:allowed)
                 )
                 SELECT scopes.id, coalesce(p.name, scopes.id) AS name, coalesce(p.description, '') AS description

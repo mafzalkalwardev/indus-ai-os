@@ -100,3 +100,27 @@ def test_approval_inbox_lists_only_pending_requests_in_the_selected_project(tmp_
     assert client.post(project + "/business/" + invoice_id + "/approve").status_code == 200
     assert client.post(project + "/tasks/" + task["id"] + "/cancel").status_code == 200
     assert client.get(project + "/approvals").json()["items"] == []
+
+
+def test_project_discovery_includes_every_scoped_store(tmp_path):
+    store = MemoryStore(tmp_path / "runtime-data" / "memory.sqlite3")
+    with store.connect(write=True) as db:
+        db.execute("INSERT INTO schedules VALUES ('schedule', 'schedule-only', 'host-report', 60, 1, 1)")
+        db.execute("INSERT INTO goals (id,project,specification,state,priority) VALUES "
+                   "('goal','goal-only','{}','WAITING_FOR_APPROVAL',0)")
+        db.execute("INSERT INTO integrations "
+                   "(id,project,request_key,account,kind,payload,status) "
+                   "VALUES ('business','business-only','fixture','','invoice.draft','{}','proposal')")
+        db.execute("INSERT INTO developer_workspaces (id,project,name,editable) "
+                   "VALUES ('workspace','workspace-only','Fixture','[]')")
+        db.execute("INSERT INTO context_notes "
+                   "(id,project,kind,body,fingerprint,created_at) "
+                   "VALUES ('note','context-only','project','Fixture','fingerprint',1)")
+        db.execute("INSERT INTO jobs (id,project,recipe,request_key,status,available_at) "
+                   "VALUES ('job','task-only','host-report','fixture','approval',1)")
+
+    client = TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765")
+    projects = client.get("/api/projects").json()
+    assert {item["id"] for item in projects} == {
+        "local", "context-only", "business-only", "goal-only", "schedule-only", "task-only", "workspace-only",
+    }

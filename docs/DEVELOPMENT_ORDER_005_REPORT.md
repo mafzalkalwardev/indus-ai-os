@@ -258,3 +258,8 @@
 
 - The developer workflow evidence is already present in `tests/test_developer_workspace.py` and the authenticated dashboard smoke. A fixture repaired a calculator against its known acceptance script after patch approval, syntax validation rejected invalid Python without importing the snapshot, and revision 0 was restored as a new revision. API checks reject unauthorized paths, stale bases, cross-project lookups and consumed proposals. This does not establish isolated execution of general model-generated build or test commands.
 - Planner checkpoint `1e24cb6` passed hosted Windows, Ubuntu and dashboard CI in run 48207230632. The full local suite passed with 104 tests and 8 skips. Live model planning and generated-code isolation remain open.
+
+## Project discovery completeness
+
+- Project discovery now unions every project-scoped table, including scheduled jobs, goals, business integrations, developer workspaces and context notes. Existing named projects, conversations, knowledge records and jobs remain included. Runtime allowlisting still filters the combined result.
+- The regression test inserted project records into each scoped store without adding rows to the project catalog. The API returned all those project IDs. The full local suite passed with 105 tests and 8 skips. The next release should repeat staged project-allowlist verification after packaging.
