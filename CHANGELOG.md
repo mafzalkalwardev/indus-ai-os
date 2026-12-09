@@ -5,6 +5,8 @@
 - Order 005: Confirmed an opt-in WinForms text-entry probe cannot uniquely address its editable control through UI Automation; removed the unverified implementation and left T09 open.
 - Order 005: Re-ran the staged Windows verifier and startup/health benchmark against the exact RC20 archive; recovery, tools, project access, approvals and assets passed.
 - Order 005: Recorded that hosted Ubuntu lacks FFmpeg and therefore provides no Linux media-transform acceptance evidence.
+- Order 005: Probed native Windows AppContainer profile lifecycle and launched a disposable child with an AppContainer token; escape denial and resource controls remain unverified.
+- Order 005: Stopped the host-file denial probe when tool policy rejected an outside-repository sentinel/ACL action; no workaround or generated-code execution was attempted.
 - Order 005: Normalize web source line endings and use stored ZIP entries to remove cross-platform package differences.
 - Order 005: Reconciled release status to RC19 and hosted run 48400151743; recorded the current RAM gate and an unsuccessful opt-in native text-entry probe without retaining unverified code.
 - Order 005: Added project-granted display discovery and owner-approved capture of one explicitly selected connected Windows display.

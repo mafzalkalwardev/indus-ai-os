@@ -9,7 +9,7 @@ The [original roadmap](ROADMAP.md) remains the platform milestone record.
 | 2 Persistent goals | Scoped durable states, bounded execution, recovery and owner controls. |
 | 3 Orchestration | Validated dependency graph, owner editing, capped model revision, classified execution errors and checkpoint-preserving recovery have fixture evidence. Live model planning remains open. |
 | 4 Roles | Shared task and memory infrastructure, delegation and review under explicit capabilities. |
-| 5 Developer workspace | Authorized disposable project patches, allowlisted checks and rollback. |
+| 5 Developer workspace | Authorized disposable project patches, syntax checks and rollback have fixture evidence. Windows AppContainer APIs are available and a disposable child ran with an AppContainer token, but host-file/network denial, handle inheritance, resource limits and execution of an allowlisted known project test remain unverified; general sandboxed execution is open. |
 | 6 Memory | Scoped working memory, provenance, expiry and bounded retrieval. |
 | 7 Computer operation | Approved Windows clipboard write, Explorer selection, exact-name native window button invocation, primary-display capture, selected connected-display capture and portable loopback browser navigation/click have test evidence. Native text entry, physical multi-monitor comparison and broader platform acceptance remain open. |
 | 8 Security | Session-bound approvals, origin checks, owner setup, vault locking, offline encrypted database recovery and runtime-wide project allowlisting verified. Broader platform isolation remains open. |
