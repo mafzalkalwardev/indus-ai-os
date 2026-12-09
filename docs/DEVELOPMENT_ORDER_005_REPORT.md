@@ -325,7 +325,7 @@
 
 - Updated the version to `0.1.0rc18`. Two Windows package builds matched at 3,686,032 bytes and SHA-256 `11b31cb6bcf1354f500c4a84ab0ac28eb94dda706e531aaa031b26bd8e219e52`. The archive is local at `dist/order-005/rc18-final/indus-ai-os-0.1.0rc18-beta.zip`; a repeat is under `dist/order-005/rc18-repeat/`.
 - The staged Windows verifier passed owner setup/sign-in, project discovery and access, approvals, tool history, assets, shutdown, and encrypted/plaintext recovery. Startup was 2,145.36 ms; twenty health requests measured 16.06 ms median and 16.55 ms p95. The 211-file archive audit confirmed the native desktop capability and approved logo, with no model weights.
-- With both browser and native desktop fixtures enabled, the full suite passed 117 tests with 9 skips and one existing Starlette deprecation warning. Dashboard typecheck/build/smoke and `pip check` passed. Hosted verification is pending; the candidate remains unpublished. General text entry, multi-monitor capture, broader platform coverage and production acceptance remain open.
+- With both browser and native desktop fixtures enabled, the full suite passed 117 tests with 9 skips and one existing Starlette deprecation warning. Dashboard typecheck/build/smoke and `pip check` passed. Hosted run 48382928870 passed Windows and Ubuntu tests plus dashboard/package checks, staged verification and offline runtime installation. Cross-host digest equality was not independently compared; the candidate remains unpublished. General text entry, multi-monitor capture, broader platform coverage and production acceptance remain open.
 
 ## RC16 development candidate
 
