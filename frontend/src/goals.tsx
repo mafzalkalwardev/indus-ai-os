@@ -27,6 +27,7 @@ export function Goals({project, review}: {project: string; review?: string}) {
   const [busy, setBusy] = useState(false)
   const [edit, setEdit] = useState<{id: string; revision: number; steps: string}>()
   const [feedback, setFeedback] = useState('')
+  const [useContext, setUseContext] = useState(false)
   const [error, setError] = useState('')
   const report = (failure: unknown) => setError(failure instanceof Error ? failure.message : 'Goal request failed')
   async function refresh() {
@@ -129,6 +130,7 @@ export function Goals({project, review}: {project: string; review?: string}) {
       <ul>{items.map(item => <li key={item.id}><button disabled={busy} onClick={() => act(async () => {
         setEdit(undefined)
         setFeedback('')
+        setUseContext(false)
         select(await api<Goal>(path + '/' + item.id))
       })}>{item.specification.objective} · {item.state}</button></li>)}</ul>
       {selected && <section>
@@ -162,13 +164,18 @@ export function Goals({project, review}: {project: string; review?: string}) {
           <form className="composer" onSubmit={event => {
             event.preventDefault()
             void act(async () => {
-              await api(path + '/' + selected.id + '/replan', 'POST', {revision: selected.revision, feedback})
+              await api(path + '/' + selected.id + '/replan', 'POST', {
+                revision: selected.revision, feedback, use_context: useContext,
+              })
               setFeedback('')
+              setUseContext(false)
               await refresh()
             })
           }}>
             <label>Feedback for the local model <input required maxLength={400} value={feedback}
               onChange={event => setFeedback(event.target.value)} /></label>
+            <label><input type="checkbox" checked={useContext} onChange={event => setUseContext(event.target.checked)} />
+              Include saved project and goal notes for this replan</label>
             <button disabled={busy || !feedback.trim()}>
               {selected.state === 'FAILED' ? 'Request recovery plan' : 'Request revised plan'}
             </button>

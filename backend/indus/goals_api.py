@@ -32,6 +32,7 @@ class Replan(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     revision: int = Field(ge=0)
     feedback: str = Field(min_length=1, max_length=400, pattern=r"\S")
+    use_context: bool = False
 
 
 def install_goals(app, goals, owner, inference_slot, manager_factory, context_memory=None):
@@ -110,7 +111,9 @@ def install_goals(app, goals, owner, inference_slot, manager_factory, context_me
                 manager = await run_in_threadpool(manager_factory)
                 context = {**execution, "previous_steps": [step.model_dump() for step in spec.steps],
                            "feedback": data.feedback}
-                if context_memory is not None:
+                if data.use_context:
+                    if context_memory is None:
+                        raise HTTPException(403, "Curated goal context is unavailable")
                     query = " ".join([spec.objective, *spec.criteria, data.feedback])
                     context["untrusted_goal_memory"] = await run_in_threadpool(
                         context_memory.context, project, query, goal_id=identifier,
