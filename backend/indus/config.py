@@ -4,8 +4,12 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+ProjectID = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")]
 
 
 class RuntimeConfig(BaseModel):
@@ -19,6 +23,7 @@ class RuntimeConfig(BaseModel):
     self_update_auto_activate: bool = False
     max_task_retries: int = Field(default=2, ge=0)
     voice_microphone_default: bool = False
+    allowed_projects: list[ProjectID] | None = Field(default=None, max_length=100)
 
     @field_validator("bind")
     @classmethod

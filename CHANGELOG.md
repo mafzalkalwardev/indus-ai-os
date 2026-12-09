@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Added optional project allowlisting for API access, discovery, and background task, schedule and goal execution.
 - Order 005: Packaged the approved loopback browser worker and its pinned Playwright runtime in RC12.
 - Order 005: Added owner-approved selection of scoped workspace files in Windows Explorer.
 - Order 005: Added owner-approved copying of bounded workspace text to the Windows clipboard.

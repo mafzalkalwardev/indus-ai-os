@@ -26,10 +26,11 @@ class TaskConflict(ValueError):
 
 
 class TaskQueue:
-    def __init__(self, store, data_path, retries):
+    def __init__(self, store, data_path, retries, *, project_filter: str | None = None):
         self.store = store
         self.data_path = data_path
         self.retries = min(retries, 5)
+        self.project_filter = project_filter
         self.changed = asyncio.Event()
         self.goals = None
         self.registry = {
@@ -138,7 +139,11 @@ class TaskQueue:
 
     def recover(self):
         with self.store.connect(write=True) as db:
-            jobs = db.execute("SELECT id, retries FROM jobs WHERE status = 'running'").fetchall()
+            jobs = db.execute(
+                """SELECT id, retries FROM jobs WHERE status = 'running'
+                   AND (:allowed IS NULL OR project IN (SELECT value FROM json_each(:allowed)))""",
+                {"allowed": self.project_filter},
+            ).fetchall()
             for job in jobs:
                 retries = job["retries"] + 1
                 status = "queued" if retries <= self.retries else "failed"
@@ -148,8 +153,11 @@ class TaskQueue:
 
     def claim(self, now):
         with self.store.connect(write=True) as db:
+            parameters = {"now": now, "allowed": self.project_filter}
             schedules = db.execute(
-                "SELECT * FROM schedules WHERE enabled AND next_at <= ? ORDER BY next_at LIMIT 16", (now,),
+                """SELECT * FROM schedules WHERE enabled AND next_at <= :now
+                   AND (:allowed IS NULL OR project IN (SELECT value FROM json_each(:allowed)))
+                   ORDER BY next_at LIMIT 16""", parameters,
             ).fetchall()
             for schedule in schedules:
                 key = f"schedule:{schedule['id']}:{schedule['next_at']}"
@@ -157,9 +165,10 @@ class TaskQueue:
                 db.execute("UPDATE schedules SET next_at = ? WHERE id = ?",
                            (now + schedule["interval_seconds"], schedule["id"]))
             row = db.execute(
-                """SELECT * FROM jobs WHERE status = 'queued' AND available_at <= ?
+                """SELECT * FROM jobs WHERE status = 'queued' AND available_at <= :now
+                   AND (:allowed IS NULL OR project IN (SELECT value FROM json_each(:allowed)))
                    ORDER BY available_at, rowid LIMIT 1""",
-                (now,),
+                parameters,
             ).fetchone()
             if row is None:
                 return None

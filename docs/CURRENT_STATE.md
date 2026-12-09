@@ -2,7 +2,9 @@
 
 Order 005 continues on `codex/order-005-intelligence`. Managed conversational inference has fixture evidence and live Qwen remains RAM-gated. RC3 and Order 004 measurements below are historical. See [Order 005](DEVELOPMENT_ORDER_005_REPORT.md) and [current acceptance](ACCEPTANCE_MATRIX.md).
 
-RC12 is the current packaged development candidate. It adds approved Windows clipboard and Explorer actions for scoped workspace files, and carries its pinned optional browser worker. Live model recovery remains RAM-gated. ISO build and boot still require the authorized Linux environment. Remaining independent scope includes review of project access controls and production acceptance.
+RC12 is the current packaged development candidate. It adds approved Windows clipboard and Explorer actions for scoped workspace files, and carries its pinned optional browser worker. Live model recovery remains RAM-gated. ISO build and boot still require the authorized Linux environment.
+
+The development branch adds an optional runtime-wide project allowlist beyond RC12. Project routes and discovery honor it, and task, schedule and goal workers skip excluded projects after restart. Broader platform isolation and production acceptance remain open.
 
 Order 004 completed T03 live technical verification with Stories260K and the pinned llama.cpp CPU backend. The successful post-start budget was 271,753,216 bytes with the unchanged 2 GiB reserve. Real dashboard API conversation persistence passed. Next is Qwen conversational verification on a host that meets its separate RAM estimate. See [Order 004](DEVELOPMENT_ORDER_004_REPORT.md).
 

@@ -12,7 +12,7 @@ import secrets
 import sqlite3
 import sys
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 import uvicorn
@@ -62,12 +62,16 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
                owner_setup_digest: bytes | None = None,
                **chat_options) -> FastAPI:
     queue = None
+    allowed_projects = None
     if home is not None:
         config = config or load_config(home)
+        if config.allowed_projects is not None:
+            allowed_projects = frozenset(config.allowed_projects)
+        project_filter = None if allowed_projects is None else json.dumps(sorted(allowed_projects))
         data_path = config.data_path(home)
         store = MemoryStore(data_path / "memory.sqlite3")
-        queue = TaskQueue(store, data_path, config.max_task_retries)
-        queue.goals = GoalEngine(store, queue.registry, config.max_task_retries)
+        queue = TaskQueue(store, data_path, config.max_task_retries, project_filter=project_filter)
+        queue.goals = GoalEngine(store, queue.registry, config.max_task_retries, project_filter=project_filter)
         owner = OwnerAccess(data_path, owner_setup_digest)
         vault = RuntimeVault(data_path / "credential-vault.json", credentials)
         engine = ManagedEngine(home, data_path)
@@ -83,7 +87,13 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
             await transfers.stop()
             await engine.stop()
 
-    app = FastAPI(title="INDUS AI OS", lifespan=managed_lifespan if queue else None)
+    async def require_allowed_project(request: Request):
+        project = request.path_params.get("project")
+        if allowed_projects is not None and project is not None and project not in allowed_projects:
+            raise HTTPException(403, "Project access is disabled in this runtime")
+
+    app = FastAPI(title="INDUS AI OS", lifespan=managed_lifespan if queue else None,
+                  dependencies=[Depends(require_allowed_project)])
 
     @app.get("/health")
     async def health() -> dict[str, str]:
@@ -108,7 +118,8 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         install_goals(app, queue.goals, owner, inference_slot, lambda: model_factory(home, config))
         install_developer(app, DeveloperWorkspace(store), owner, inference_slot,
                           lambda: model_factory(home, config))
-        install_knowledge(app, home, config, KnowledgeIndex(store, embedding_provider))
+        install_knowledge(app, home, config, KnowledgeIndex(store, embedding_provider),
+                          project_filter=project_filter)
         install_integrations(app, home, config, store, integration_transport, vault if vault.configured else None)
         install_media(app, media_studio or MediaStudio())
         install_maintenance(app, data_path)

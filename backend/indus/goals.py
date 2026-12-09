@@ -75,11 +75,12 @@ class GoalConflict(ValueError):
 
 
 class GoalEngine:
-    def __init__(self, store, registry, max_retries):
+    def __init__(self, store, registry, max_retries, *, project_filter: str | None = None):
         self.store = store
         self.registry = {"hardware": registry["hardware"], "memory": registry["memory"],
                          "summarize": summarize, "review": review}
         self.max_retries = max_retries
+        self.project_filter = project_filter
         self.execution: asyncio.Task | None = None
 
     @property
@@ -226,7 +227,12 @@ class GoalEngine:
 
     def recover(self):
         with self.store.connect(write=True) as db:
-            for row in db.execute("SELECT * FROM goals WHERE state='RUNNING'").fetchall():
+            running = db.execute(
+                """SELECT * FROM goals WHERE state='RUNNING'
+                   AND (:allowed IS NULL OR project IN (SELECT value FROM json_each(:allowed)))""",
+                {"allowed": self.project_filter},
+            ).fetchall()
+            for row in running:
                 self.failure(db, row, GoalSpec.model_validate_json(row["specification"]), "interrupted")
 
     def failure(self, db, row, spec, reason):
@@ -239,7 +245,9 @@ class GoalEngine:
         with self.store.connect(write=True) as db:
             row = db.execute(
                 """SELECT * FROM goals WHERE deadline IS NOT NULL AND state IN ('PENDING','RETRYING')
-                ORDER BY priority DESC,rowid LIMIT 1"""
+                AND (:allowed IS NULL OR project IN (SELECT value FROM json_each(:allowed)))
+                ORDER BY priority DESC,rowid LIMIT 1""",
+                {"allowed": self.project_filter},
             ).fetchone()
             if row is None:
                 return None

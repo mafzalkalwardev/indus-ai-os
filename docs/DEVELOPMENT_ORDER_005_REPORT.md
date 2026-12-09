@@ -198,3 +198,9 @@
 - The RC12 archive carries the loopback browser worker and the exact Playwright package already selected by the frontend lock, including its upstream notices. A packaged runtime uses the bundled worker. An extracted RC12 backend passed the live Windows Edge fixture, with no source worker available in the extraction. It inspected and followed an approved local page, captured its viewport and rejected a redirect that left the origin.
 - Two builds of `dist/order-005/verified/indus-ai-os-0.1.0rc12-beta.zip` matched SHA-256 `d4fff853c6e0fc50f8ad1a8e9bd539403e8ba0f5af40d7375aab28e00327dcd4` (3,677,014 bytes). Windows staged startup, assets, tool history, shutdown and both restore checks passed. The archive remains local.
 - The full local Windows suite passed 100 tests with 8 skips.
+
+## Runtime project restrictions
+
+- `allowed_projects` in the portable runtime configuration restricts project discovery, project routes and background execution. The default keeps existing projects eligible. Excluded rows stay in SQLite and can become eligible again after an authorized configuration change and restart.
+- The authenticated regression test verified project discovery, denied reads and writes, and dormant tasks, schedules and goals for an excluded project after restart. The real local worker completed a permitted job and advanced a permitted goal to verification. `.venv/Scripts/python.exe -m pytest -q` passed 101 tests with 8 skips.
+- Windows reported 1,853,960,192 bytes of available RAM and 33,364,611,072 bytes of project storage free at the checkpoint. Broader system isolation and production acceptance remain open. The next local release gate is a staged package verification with the project policy enabled.
