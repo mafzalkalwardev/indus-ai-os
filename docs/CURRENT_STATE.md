@@ -2,7 +2,7 @@
 
 Order 005 continues on `codex/order-005-intelligence`. Managed conversational inference has fixture evidence and live Qwen remains RAM-gated. RC3 and Order 004 measurements below are historical. See [Order 005](DEVELOPMENT_ORDER_005_REPORT.md) and [current acceptance](ACCEPTANCE_MATRIX.md).
 
-RC14 is the current packaged development candidate. It includes the project approvals inbox for goal plans, workflow tasks, business proposals, developer patches and active-session tools. Staged Windows verification covered owner sign-in, pending approvals, tool replay rejection, project restrictions, dashboard assets, shutdown and both backup restore paths. Live model recovery remains RAM-gated. ISO build and boot still require an authorized Linux environment. Broader platform isolation and production acceptance remain open.
+RC15 is the current local packaged development candidate. Two Windows builds and the hosted Ubuntu build match at 3,680,649 bytes and SHA-256 `a41c2d50a7856cf9231960a5a92d883658dd7ca5db003c187aa5c68052729967`. Hosted run 48209932695 passed all Windows, Ubuntu and dashboard/package jobs. The Windows staged verifier now checks project discovery from scoped-store-only records as well as owner sign-in, approvals, project restrictions, assets, shutdown and both backup restore paths. Live model behavior and broad process isolation remain open.
 
 The development branch adds an exact directory-name check for project workspace tools and rechecks stored context notes before including them in a prompt. Local API fixtures verified filesystem alias denial and that action-shaped chat output remains inert.
 
@@ -10,7 +10,7 @@ Goal-planning fixtures now verify that instruction-like owner text cannot expand
 
 Project discovery includes IDs found in goal, schedule, business, developer and context records.
 
-The current branch head is `20ab1e2`; hosted run 48208508733 passed Windows, Ubuntu and dashboard/package checks. The latest hardware probe leaves 230,846,464 bytes of inference budget after the unchanged reserve, below Qwen's 764,029,792-byte requirement. The project drive has 33,341,599,744 bytes free.
+RC15 implementation checkpoint `0137857` is synchronized and passed hosted run 48209932695. The latest hardware probe leaves 230,846,464 bytes of inference budget after the unchanged reserve, below Qwen's 764,029,792-byte requirement. The project drive has 33,341,599,744 bytes free.
 
 ## Debian staging follow-up, December 8, 2026
 

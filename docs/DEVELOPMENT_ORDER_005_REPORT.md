@@ -274,4 +274,10 @@
 
 - `npm run typecheck` and `npm run build` passed. The full Windows suite passed 105 tests with 8 skips and one existing Starlette deprecation warning.
 - Two local `scripts/package_release.py` builds matched at 3,680,649 bytes with SHA-256 `a41c2d50a7856cf9231960a5a92d883658dd7ca5db003c187aa5c68052729967`. The candidate is local at `dist/order-005/rc15-final/indus-ai-os-0.1.0rc15-beta.zip`.
-- `scripts/verify_release.py` passed on Windows AMD64: owner setup, scoped-store-only project discovery, runtime project allowlisting, approvals, tool history, dashboard assets, shutdown, and both backup recovery paths. Startup was 1,555.65 ms; twenty health requests measured 16.14 ms median and 16.97 ms p95. Hosted CI is pending.
+- `scripts/verify_release.py` passed on Windows AMD64: owner setup, scoped-store-only project discovery, runtime project allowlisting, approvals, tool history, dashboard assets, shutdown, and both backup recovery paths. Startup was 1,555.65 ms; twenty health requests measured 16.14 ms median and 16.97 ms p95.
+- Hosted run 48209932695 passed Windows, Ubuntu and dashboard/package jobs. The Ubuntu package reproduced the same archive digest, passed packaged project discovery and allowlist verification, installed from its offline wheelhouse, and completed Linux runtime preparation. The candidate remains local and unpublished.
+
+## Memory-accounting decision
+
+- The existing admission check reserves 2 GiB and compares the full model estimate both before startup and after backend identity verification. Post-start available RAM already reflects some resident model pages, so the second full-estimate check is conservative and can count some memory twice.
+- Existing Stories260K measurements recorded a 49,152,000-byte host-available decline and a 19,742,720-byte working set; those values do not establish future peak allocation or KV growth. No phase-by-phase conversational-model allocation trace is available. The latest host budget is 230,846,464 bytes, below Qwen's 764,029,792-byte requirement, so no current backend probe can resolve that gap. Keep the existing check and reserve; do not credit resident memory without a measured peak allocation profile.
