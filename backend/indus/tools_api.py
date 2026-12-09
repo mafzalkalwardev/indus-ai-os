@@ -34,6 +34,22 @@ def install_tools(app: FastAPI, home: Path, data: Path, owner: OwnerAccess):
         except ToolDenied as error:
             raise HTTPException(403, str(error)) from None
 
+    @app.get("/api/tools/{project}/displays")
+    async def displays(project: Project, request: Request):
+        session = approval_session(request)
+        try:
+            permitted = broker.permitted(project, session)
+        except ToolDenied as error:
+            raise HTTPException(403, str(error)) from None
+        if "desktop.screenshot_display" not in permitted:
+            raise HTTPException(403, "Selected display capture is not permitted for this project")
+        try:
+            from indus.windows_capture import list_connected_displays
+
+            return {"displays": await list_connected_displays()}
+        except (OSError, RuntimeError):
+            raise HTTPException(503, "Connected display discovery is unavailable") from None
+
     @app.get("/api/tools/{project}/history")
     async def history(project: Project, request: Request, limit: Annotated[int, Query(ge=1, le=50)] = 25):
         approval_session(request)

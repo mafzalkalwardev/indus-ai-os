@@ -9,17 +9,19 @@ const labels: Record<string, string> = {
   'browser.screenshot': 'Capture local page', 'desktop.open_workspace': 'Open workspace in file manager',
   'desktop.invoke_button': 'Invoke an approved window button',
   'desktop.screenshot': 'Capture primary display',
+  'desktop.screenshot_display': 'Capture selected display',
   'clipboard.copy_file': 'Copy workspace text to Windows clipboard',
   'desktop.reveal_file': 'Select workspace file in Windows Explorer',
   'document.extract': 'Extract document text', 'diagnostics.resources': 'Read hardware resources',
 }
 
 type Status = {actions: string[]; stopped: boolean}
+type Display = {display_id: string; primary: boolean; width: number; height: number}
 type AuditEvent = {at: string; action: string; result: string}
 export type ToolProposal = {
   token: string; expires_in_seconds: number
   preview: {action: string; description: string; path?: string; url?: string; link?: string;
-    window_title?: string; control_name?: string; content_bytes?: number}
+    window_title?: string; control_name?: string; display_id?: string; content_bytes?: number}
 }
 
 export function ToolPreview({proposal}: {proposal: ToolProposal}) {
@@ -31,6 +33,7 @@ export function ToolPreview({proposal}: {proposal: ToolProposal}) {
     {preview.link && <p>{preview.action === 'browser.click' ? 'Button name' : 'Link text'} <code>{preview.link}</code></p>}
     {preview.window_title && <p>Approved window <code>{preview.window_title}</code></p>}
     {preview.control_name && <p>Button name <code>{preview.control_name}</code></p>}
+    {preview.display_id && <p>Selected display <code>{preview.display_id}</code></p>}
     {preview.content_bytes !== undefined && <p>{preview.content_bytes} bytes of UTF-8 text</p>}
     <p>Approval valid for up to {proposal.expires_in_seconds} seconds from when this preview loaded.</p>
   </div>
@@ -39,7 +42,8 @@ export function ToolPreview({proposal}: {proposal: ToolProposal}) {
 export function ToolResult({result}: {result: Record<string, unknown>}) {
   return typeof result.png === 'string'
     ? <img className="tool-capture" src={'data:image/png;base64,' + result.png}
-        alt={result.scope === 'primary-display' ? 'Captured primary display' : 'Captured local page'} />
+        alt={result.scope === 'primary-display' ? 'Captured primary display' :
+          result.scope === 'selected-display' ? 'Captured selected display' : 'Captured local page'} />
     : <pre className="tool-output">{String(result.stdout ?? result.text ?? JSON.stringify(result, null, 2))}</pre>
 }
 
@@ -51,6 +55,8 @@ export function Tools({project}: {project: string}) {
   const [link, setLink] = useState('')
   const [windowTitle, setWindowTitle] = useState('')
   const [controlName, setControlName] = useState('')
+  const [displayId, setDisplayId] = useState('')
+  const [displays, setDisplays] = useState<Display[]>([])
   const [content, setContent] = useState('')
   const [proposal, setProposal] = useState<ToolProposal>()
   const [result, setResult] = useState<Record<string, unknown>>()
@@ -60,12 +66,20 @@ export function Tools({project}: {project: string}) {
   const [historyError, setHistoryError] = useState('')
   const browser = action.startsWith('browser.')
   const needsWindow = action === 'desktop.invoke_button'
-  const needsTarget = !needsWindow && !['desktop.open_workspace', 'desktop.screenshot', 'diagnostics.resources'].includes(action)
+  const needsDisplay = action === 'desktop.screenshot_display'
+  const needsTarget = !needsWindow && !needsDisplay && !['desktop.open_workspace', 'desktop.screenshot', 'diagnostics.resources'].includes(action)
 
   async function refresh() {
     const current = await api<Status>(endpoint)
     setStatus(current)
     setAction(previous => current.actions.includes(previous) ? previous : current.actions[0] ?? '')
+    if (current.actions.includes('desktop.screenshot_display')) {
+      try {
+        setDisplays((await api<{displays: Display[]}>(endpoint + '/displays')).displays)
+      } catch {
+        setDisplays([])
+      }
+    } else setDisplays([])
   }
 
   async function refreshHistory() {
@@ -116,12 +130,13 @@ export function Tools({project}: {project: string}) {
           action, ...(browser ? {url: target} : needsTarget ? {path: target} : {}),
           ...((action === 'browser.follow' || action === 'browser.click') && {link}),
           ...(needsWindow && {window_title: windowTitle, control_name: controlName}),
+          ...(needsDisplay && {display_id: displayId}),
           ...(action === 'files.write' && {content}),
         }))
       })
     }}>
       <select aria-label="Operation" value={action} disabled={busy || !!proposal}
-        onChange={event => { setAction(event.target.value); setTarget(''); setWindowTitle(''); setControlName('') }}>
+        onChange={event => { setAction(event.target.value); setTarget(''); setWindowTitle(''); setControlName(''); setDisplayId('') }}>
         {status.actions.map(name => <option key={name} value={name}>{labels[name] ?? name}</option>)}
       </select>
       {needsTarget && <input aria-label={browser ? 'Approved loopback URL' : 'Workspace path'}
@@ -132,6 +147,14 @@ export function Tools({project}: {project: string}) {
           value={windowTitle} onChange={event => setWindowTitle(event.target.value)} />
         <input aria-label="Button name" maxLength={120} required disabled={busy || !!proposal}
           value={controlName} onChange={event => setControlName(event.target.value)} />
+      </>}
+      {needsDisplay && <>
+        <input aria-label="Windows display identifier" list="connected-displays" placeholder={'\\\\.\\DISPLAY1'}
+          maxLength={32} required disabled={busy || !!proposal}
+          value={displayId} onChange={event => setDisplayId(event.target.value)} />
+        <datalist id="connected-displays">{displays.map(display => <option key={display.display_id}
+          value={display.display_id}>{display.primary ? 'Primary' : 'Connected'} display · {display.width}×{display.height}</option>)}</datalist>
+        {!displays.length && <small>Connected display IDs are unavailable; enter an ID such as \\.\DISPLAY1.</small>}
       </>}
       {(action === 'browser.follow' || action === 'browser.click') && <input
         aria-label={action === 'browser.click' ? 'Button name' : 'Link text'} required disabled={busy || !!proposal}

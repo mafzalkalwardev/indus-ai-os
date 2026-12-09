@@ -126,6 +126,7 @@ class ToolInput(BaseModel):
     link: str | None = Field(default=None, max_length=100)
     window_title: str | None = Field(default=None, max_length=200)
     control_name: str | None = Field(default=None, max_length=120)
+    display_id: str | None = Field(default=None, max_length=32)
 
 
 def validate_relative_path(relative: str):
@@ -348,6 +349,14 @@ async def capture_desktop(_request: ToolInput, _data: Path):
     return await capture_primary_display()
 
 
+async def capture_selected_desktop(request: ToolInput, _data: Path):
+    if sys.platform != "win32":
+        raise ToolDenied("Selected display capture requires Windows")
+    from indus.windows_capture import capture_selected_display
+
+    return await capture_selected_display(request.display_id)
+
+
 async def reveal_workspace_file(request: ToolInput, root: Path):
     path = checked_path(root, request.path)
     info = path.lstat()
@@ -398,6 +407,7 @@ class Tool:
     browser: bool = False
     link: bool = False
     window_control: bool = False
+    display_selection: bool = False
     suffixes: frozenset[str] = frozenset()
     owner_required: bool = False
     platform: str | None = None
@@ -421,6 +431,10 @@ class Tool:
                                            for value in (request.window_title, request.control_name)
                                            for char in value)):
             raise ToolDenied("Native window and control names must be visible text without control characters")
+        if self.display_selection != bool(request.display_id):
+            raise ToolDenied("Supply a connected display identifier only for selected display capture")
+        if request.display_id and not re.fullmatch(r"\\\\\.\\DISPLAY[1-9][0-9]*", request.display_id):
+            raise ToolDenied("Choose a Windows display identifier such as \\\\.\\DISPLAY1")
 
         details = {"action": request.action, "description": self.description}
         if self.workspace:
@@ -431,6 +445,8 @@ class Tool:
             details["link"] = request.link
         if request.window_title:
             details["window_title"] = request.window_title
+        if request.display_id:
+            details["display_id"] = request.display_id
         if request.control_name:
             details["control_name"] = request.control_name
         if request.content is not None:
@@ -461,6 +477,9 @@ TOOLS = {
     "desktop.screenshot": Tool(capture_desktop,
                                 "Capture the full primary display as a bounded image for local review.",
                                 owner_required=True, platform="win32"),
+    "desktop.screenshot_display": Tool(capture_selected_desktop,
+                                       "Capture one explicitly selected, currently connected display for local review.",
+                                       display_selection=True, owner_required=True, platform="win32"),
     "desktop.reveal_file": Tool(reveal_workspace_file, "Select this workspace file in Windows Explorer.",
                                 workspace=True, path="required", owner_required=True, platform="win32"),
     "clipboard.copy_file": Tool(copy_workspace_text, "Replace the Windows clipboard with this workspace file's text.",

@@ -1,5 +1,7 @@
 # Changelog
 ## Unreleased
+- Order 005: Added project-granted display discovery and owner-approved capture of one explicitly selected connected Windows display.
+- Order 005: Prepared unpublished RC19 with project-granted connected-display discovery and selected-display capture; local browser/native desktop suite passed 125 tests with 8 skips. Two local Windows builds matched.
 - Order 005: Prepared unpublished RC18 with owner-approved native Windows button interaction for project-allowlisted windows.
 - Order 005: Added owner-approved exact-name native button invocation for allowlisted visible Windows application windows.
 - Order 005: Prepared unpublished RC17 with the verified scoped loopback browser interaction; hosted run 48373917192 passed Windows, Ubuntu and dashboard/package checks.
