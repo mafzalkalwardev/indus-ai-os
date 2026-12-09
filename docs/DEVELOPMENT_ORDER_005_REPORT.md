@@ -224,3 +224,9 @@
 - The project inbox now includes unapplied developer patches based on the current workspace revision. The review endpoint reconstructs the same diff from the persisted edits and immutable base revision. Approval still checks the active revision and one-use state inside the write transaction.
 - Frontend type checking, build, and authenticated Edge smoke passed. Edge reopened a patch from the inbox after a full reload and sign-in, reviewed the saved diff, then applied and checked the disposable snapshot. The locally executed API test verified exact diff reconstruction and cross-project, stale and replay rejection.
 - Next independent scope is bringing pending tool previews into Approvals while preserving expiry, session binding and broker authorization. Live Qwen, ISO boot and production acceptance remain open.
+
+## Session-bound tool review
+
+- Approvals now lists the original previews for pending tools created by the active owner session in the selected project. It uses the existing execute and discard endpoints. The broker retains the 60-second expiry, one-use token, live policy check and emergency stop. Tokens stay in the authenticated API response and page state.
+- Frontend type checking, production build and authenticated Edge smoke passed. Edge moved a disposable Terminal write into Approvals, executed it, confirmed the pending list cleared and checked the Terminal audit. The local suite passed 102 tests with 8 skips. The targeted owner and tool suite passed 10 tests with 1 skip after retaining the original preview in memory.
+- Next independent scope is staging an updated candidate with the verified approvals center. Live Qwen, ISO boot and production acceptance remain open.

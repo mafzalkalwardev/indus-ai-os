@@ -42,6 +42,16 @@ def install_tools(app: FastAPI, home: Path, data: Path, owner: OwnerAccess):
         except (ToolDenied, OSError):
             raise HTTPException(503, "Tool history is unavailable") from None
 
+    @app.get("/api/tools/{project}/pending")
+    async def pending(project: Project, request: Request):
+        session = approval_session(request)
+        if session is None:
+            raise HTTPException(403, "Initialize owner access to review pending tools")
+        try:
+            return {"items": broker.pending_reviews(project, session)}
+        except ToolDenied as error:
+            raise HTTPException(403, str(error)) from None
+
     @app.post("/api/tools/{project}/propose")
     async def propose(project: Project, data: ToolInput, request: Request):
         try:

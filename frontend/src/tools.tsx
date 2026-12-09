@@ -13,9 +13,27 @@ const labels: Record<string, string> = {
 
 type Status = {actions: string[]; stopped: boolean}
 type AuditEvent = {at: string; action: string; result: string}
-type Proposal = {
+export type ToolProposal = {
   token: string; expires_in_seconds: number
   preview: {description: string; path?: string; url?: string; link?: string; content_bytes?: number}
+}
+
+export function ToolPreview({proposal}: {proposal: ToolProposal}) {
+  const preview = proposal.preview
+  return <div>
+    <p>{preview.description}</p>
+    {preview.path !== undefined && <p>Workspace path <code>{preview.path}</code></p>}
+    {preview.url && <p>URL <code>{preview.url}</code></p>}
+    {preview.link && <p>Link text <code>{preview.link}</code></p>}
+    {preview.content_bytes !== undefined && <p>{preview.content_bytes} bytes of UTF-8 text</p>}
+    <p>Approval valid for up to {proposal.expires_in_seconds} seconds from when this preview loaded.</p>
+  </div>
+}
+
+export function ToolResult({result}: {result: Record<string, unknown>}) {
+  return typeof result.png === 'string'
+    ? <img className="tool-capture" src={'data:image/png;base64,' + result.png} alt="Captured local page" />
+    : <pre className="tool-output">{String(result.stdout ?? result.text ?? JSON.stringify(result, null, 2))}</pre>
 }
 
 export function Tools({project}: {project: string}) {
@@ -25,7 +43,7 @@ export function Tools({project}: {project: string}) {
   const [target, setTarget] = useState('')
   const [link, setLink] = useState('')
   const [content, setContent] = useState('')
-  const [proposal, setProposal] = useState<Proposal>()
+  const [proposal, setProposal] = useState<ToolProposal>()
   const [result, setResult] = useState<Record<string, unknown>>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -84,7 +102,7 @@ export function Tools({project}: {project: string}) {
       event.preventDefault()
       void run(async () => {
         setResult(undefined)
-        setProposal(await api<Proposal>(endpoint + '/propose', 'POST', {
+        setProposal(await api<ToolProposal>(endpoint + '/propose', 'POST', {
           action, ...(browser ? {url: target} : needsTarget ? {path: target} : {}),
           ...(action === 'browser.follow' && {link}), ...(action === 'files.write' && {content}),
         }))
@@ -102,14 +120,7 @@ export function Tools({project}: {project: string}) {
       {action === 'files.write' && <textarea aria-label="File content" rows={6} disabled={busy || !!proposal}
         maxLength={262144} value={content} onChange={event => setContent(event.target.value)} />}
       {proposal ? <>
-        <div role="status">
-          <p>{proposal.preview.description}</p>
-          {proposal.preview.path !== undefined && <p>Workspace path <code>{proposal.preview.path}</code></p>}
-          {proposal.preview.url && <p>URL <code>{proposal.preview.url}</code></p>}
-          {proposal.preview.link && <p>Link text <code>{proposal.preview.link}</code></p>}
-          {proposal.preview.content_bytes !== undefined && <p>{proposal.preview.content_bytes} bytes of UTF-8 text</p>}
-          <p>Approval expires {proposal.expires_in_seconds} seconds after review.</p>
-        </div>
+        <div role="status"><ToolPreview proposal={proposal} /></div>
         <div className="actions">
           <button type="button" className="primary" disabled={busy} onClick={() => run(async () => {
             setProposal(undefined)
@@ -122,9 +133,7 @@ export function Tools({project}: {project: string}) {
         </div>
       </> : <div className="actions"><button className="primary" disabled={busy}>Review operation</button></div>}
     </form> : null}
-    {result && (typeof result.png === 'string'
-      ? <img className="tool-capture" src={'data:image/png;base64,' + result.png} alt="Captured local page" />
-      : <pre className="tool-output">{String(result.stdout ?? result.text ?? JSON.stringify(result, null, 2))}</pre>)}
+    {result && <ToolResult result={result} />}
     <section aria-labelledby="tool-history-heading">
       <h2 id="tool-history-heading">Tool history</h2>
       {historyError ? <p role="alert">{historyError}</p> : !history ? <p role="status">Reading tool history…</p> :

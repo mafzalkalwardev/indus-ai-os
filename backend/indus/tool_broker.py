@@ -4,6 +4,7 @@ import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime
 import json
+import math
 from pathlib import Path
 import re
 import secrets
@@ -33,6 +34,7 @@ class Policy(BaseModel):
 class ToolApproval:
     project: str
     request: ToolInput
+    preview: dict[str, str | int]
     expires: float
     session: bytes | None
 
@@ -126,7 +128,7 @@ class ToolBroker:
             raise ToolDenied("Too many pending approvals")
         token = secrets.token_urlsafe(24)
         self.log(project, request.action, "proposed")
-        self.pending[token] = ToolApproval(project, request, now + APPROVAL_SECONDS, session)
+        self.pending[token] = ToolApproval(project, request, preview, now + APPROVAL_SECONDS, session)
         return token, preview
 
     def stop(self):
@@ -134,6 +136,17 @@ class ToolBroker:
         self.pending.clear()
         if self.running:
             self.running.cancel()
+
+    def pending_reviews(self, project: str, session: bytes):
+        allowed = self.permitted(project, session)
+        now = time.monotonic()
+        self.pending = {token: approval for token, approval in self.pending.items() if approval.expires > now}
+        return [
+            {"token": token, "expires_in_seconds": math.ceil(approval.expires - now),
+             "preview": approval.preview}
+            for token, approval in self.pending.items()
+            if approval.project == project and approval.session == session and approval.request.action in allowed
+        ]
 
     def check_browser(self, project: str, request: ToolInput):
         if not TOOLS[request.action].browser:

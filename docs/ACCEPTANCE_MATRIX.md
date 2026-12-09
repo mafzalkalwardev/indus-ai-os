@@ -44,4 +44,5 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | Authenticated goal UI | Windows Edge completed create, approve, refresh, evidence review and explicit confirmation using the real local API. |
 | Project approvals inbox | Authenticated Edge opened a pending goal from the inbox, approved and completed it on the goal screen, and saw the inbox clear. API tests covered pending tasks and invoice drafts, scope, owner access and removal after resolution. No provider action was sent. |
 | Saved developer patch review | Authenticated Edge opened a patch from Approvals, reloaded and signed back in, reviewed the saved diff and applied it to a disposable snapshot. API tests verified exact diff reconstruction, cross-project denial and rejection of consumed or stale patches. |
+| Pending tool review | Authenticated Edge proposed a disposable file write in Terminal, approved it in Approvals and verified the Terminal audit result. API tests covered no-store responses, project and session scope, expiry, discard and single use. |
 | Production | Remaining intelligence, isolation, boot and release gates are open. |

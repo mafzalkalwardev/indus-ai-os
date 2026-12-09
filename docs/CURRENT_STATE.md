@@ -4,7 +4,7 @@ Order 005 continues on `codex/order-005-intelligence`. Managed conversational in
 
 RC13 is the current packaged development candidate. Staged Windows verification covered optional project restrictions, dashboard assets, tools, shutdown and both backup restore paths. Live model recovery remains RAM-gated. ISO build and boot still require the authorized Linux environment. Broader platform isolation and production acceptance remain open.
 
-The development branch adds a project approvals inbox for pending goal plans, workflow tasks, business proposals and current-revision developer patches. Session-local tool approvals still use the Terminal.
+The development branch adds a project approvals inbox for pending goal plans, workflow tasks, business proposals, current-revision developer patches and tool requests from the active owner session.
 
 Order 004 completed T03 live technical verification with Stories260K and the pinned llama.cpp CPU backend. The successful post-start budget was 271,753,216 bytes with the unchanged 2 GiB reserve. Real dashboard API conversation persistence passed. Next is Qwen conversational verification on a host that meets its separate RAM estimate. See [Order 004](DEVELOPMENT_ORDER_004_REPORT.md).
 

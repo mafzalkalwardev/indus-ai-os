@@ -102,7 +102,7 @@ def test_tool_approval_is_bound_to_session_and_can_be_discarded(tmp_path, monkey
     config = tmp_path / "config"
     config.mkdir()
     (config / "tool-policy.json").write_text(json.dumps({
-        "enabled": True, "projects": {"local": ["files.list"]},
+        "enabled": True, "projects": {"local": ["files.list"], "other": ["files.list"]},
     }))
     path = "/api/tools/local"
     with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765") as client:
@@ -117,7 +117,13 @@ def test_tool_approval_is_bound_to_session_and_can_be_discarded(tmp_path, monkey
 
         first_session = sign_in()
         first = propose(first_session)
+        listed = client.get(path + "/pending", headers=first_session)
+        assert listed.headers["cache-control"] == "no-store"
+        assert [item["token"] for item in listed.json()["items"]] == [first["token"]]
+        assert client.get("/api/tools/other/pending", headers=first_session).json()["items"] == []
         active_session = sign_in()
+        assert client.get(path + "/pending", headers=first_session).status_code == 401
+        assert client.get(path + "/pending", headers=active_session).json()["items"] == []
         assert client.get(path + "/history", headers=first_session).status_code == 401
         assert client.get(path + "/history", headers=active_session).status_code == 200
         assert client.post(path + "/execute", json=first, headers=first_session).status_code == 401
@@ -127,5 +133,11 @@ def test_tool_approval_is_bound_to_session_and_can_be_discarded(tmp_path, monkey
         assert blocked.status_code == 403
         pending = propose(active_session)
         assert client.post(path + "/discard", json=pending, headers=active_session).status_code == 204
+        assert client.get(path + "/pending", headers=active_session).json()["items"] == []
         assert client.post(path + "/execute", json=pending, headers=active_session).status_code == 403
         assert client.post(path + "/execute", json=propose(active_session), headers=active_session).status_code == 200
+        assert client.get(path + "/pending", headers=active_session).json()["items"] == []
+        monkeypatch.setattr("indus.tool_broker.APPROVAL_SECONDS", 0)
+        expired = propose(active_session)
+        assert client.get(path + "/pending", headers=active_session).json()["items"] == []
+        assert client.post(path + "/execute", json=expired, headers=active_session).status_code == 403
