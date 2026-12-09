@@ -28,6 +28,7 @@ class Policy(BaseModel):
     enabled: bool = False
     projects: dict[str, list[str]] = Field(default_factory=dict, max_length=128)
     browser_origins: dict[str, list[str]] = Field(default_factory=dict, max_length=128)
+    desktop_windows: dict[str, list[str]] = Field(default_factory=dict, max_length=128)
 
 
 @dataclass(frozen=True)
@@ -118,6 +119,7 @@ class ToolBroker:
                 raise ToolDenied("Tool is not permitted for this project")
             preview = TOOLS[request.action].preview(request)
             self.check_browser(project, request)
+            self.check_desktop(project, request)
         except ToolDenied:
             self.log(project, request.action, "denied")
             raise
@@ -153,6 +155,10 @@ class ToolBroker:
             return
         if browser_origin(request.url) not in read_policy(self.home).browser_origins.get(project, []):
             raise ToolDenied("The browser origin is not approved for this project")
+
+    def check_desktop(self, project: str, request: ToolInput):
+        if TOOLS[request.action].window_control and request.window_title not in read_policy(self.home).desktop_windows.get(project, []):
+            raise ToolDenied("The native window is not approved for this project")
 
     def take(self, project: str, token: str, session: bytes | None):
         approval = self.pending.get(token)
@@ -193,6 +199,7 @@ class ToolBroker:
     async def run(self, project: str, request: ToolInput):
         tool = TOOLS[request.action]
         self.check_browser(project, request)
+        self.check_desktop(project, request)
         root = None
         if tool.workspace:
             root = checked_path(self.workspaces, project)

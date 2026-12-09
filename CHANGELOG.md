@@ -1,5 +1,7 @@
 # Changelog
 ## Unreleased
+- Order 005: Prepared unpublished RC18 with owner-approved native Windows button interaction for project-allowlisted windows.
+- Order 005: Added owner-approved exact-name native button invocation for allowlisted visible Windows application windows.
 - Order 005: Prepared unpublished RC17 with the verified scoped loopback browser interaction; hosted run 48373917192 passed Windows, Ubuntu and dashboard/package checks.
 - Order 005: Added a one-use-approved loopback browser button click with exact accessible-name matching and blocked non-GET requests.
 - Order 005: Prepared unpublished RC16 with bounded speech output and owner-approved Windows primary-display capture.

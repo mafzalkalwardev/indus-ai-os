@@ -1,6 +1,7 @@
 """Bounded implementations of registered local tool actions."""
 
 import asyncio
+import base64
 from dataclasses import dataclass
 import ipaddress
 import json
@@ -12,6 +13,7 @@ import subprocess
 import sys
 from tempfile import NamedTemporaryFile
 from typing import Awaitable, Callable, Literal
+import unicodedata
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -33,6 +35,82 @@ RESOURCE_PROBE = (
     "from dataclasses import asdict; from pathlib import Path; "
     "import json; from indus.hardware import probe; print(json.dumps(asdict(probe(Path.cwd()))))"
 )
+WINDOW_BUTTON_SCRIPT = r"""
+$ErrorActionPreference = 'Stop'
+[Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class IndusUser32 {
+  [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr hWnd, uint flags);
+  [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr hWnd);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
+  [DllImport("user32.dll", SetLastError=true)]
+  public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint message, UIntPtr wParam,
+    IntPtr lParam, uint flags, uint timeout, out UIntPtr result);
+}
+'@
+$request = [Console]::In.ReadToEnd() | ConvertFrom-Json
+$title = [string]$request.window_title
+$name = [string]$request.control_name
+$root = [System.Windows.Automation.AutomationElement]::RootElement
+$windowCondition = [System.Windows.Automation.PropertyCondition]::new(
+    [System.Windows.Automation.AutomationElement]::NameProperty, $title)
+$windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $windowCondition)
+if ($windows.Count -ne 1) { throw 'Expected exactly one window with that title' }
+$window = $windows.Item(0)
+if (-not [string]::Equals($window.Current.Name, $title, [StringComparison]::Ordinal)) {
+    throw 'Window title did not match exactly'
+}
+$windowHandle = [IntPtr]$window.Current.NativeWindowHandle
+if ($windowHandle -eq [IntPtr]::Zero -or -not [IndusUser32]::IsWindowVisible($windowHandle) -or
+    [IndusUser32]::IsIconic($windowHandle) -or $window.Current.IsOffscreen) {
+    throw 'The approved window must be visible and not minimized'
+}
+$targets = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+    [System.Windows.Automation.Condition]::TrueCondition)
+$targetMatches = New-Object 'System.Collections.Generic.List[object]'
+foreach ($candidate in $targets) {
+    if ([string]::Equals($candidate.Current.Name, $name, [StringComparison]::Ordinal)) {
+        $targetMatches.Add($candidate)
+    }
+}
+if ($targetMatches.Count -ne 1) { throw 'Expected exactly one named button' }
+$button = $targetMatches[0]
+if (-not $button.Current.IsEnabled) { throw 'The named button is disabled' }
+$buttonHandle = [IntPtr]$button.Current.NativeWindowHandle
+if ($buttonHandle -eq [IntPtr]::Zero -or -not [IndusUser32]::IsWindow($buttonHandle) -or
+    -not [IndusUser32]::IsWindowVisible($buttonHandle) -or
+    [IndusUser32]::GetAncestor($buttonHandle, 2) -ne $windowHandle) {
+    throw 'The named button is not a visible control in the approved window'
+}
+$className = $button.Current.ClassName
+$nativeButton = ([string]::Equals($className, 'Button', [StringComparison]::OrdinalIgnoreCase) -or ($className.StartsWith('WindowsForms', [StringComparison]::OrdinalIgnoreCase) -and ($className -match '\.BUTTON\.')))
+$isButton = $button.Current.ControlType.Equals([System.Windows.Automation.ControlType]::Button)
+if (-not $nativeButton -and -not $isButton) { throw 'The named element is not an invocable button' }
+$method = 'UI Automation Invoke'
+$pattern = $null
+try {
+    $pattern = $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+} catch {
+    if (-not $nativeButton) { throw 'The button does not expose an Invoke pattern' }
+}
+if ($null -ne $pattern) {
+    $pattern.Invoke()
+} else {
+    $messageResult = [UIntPtr]::Zero
+    $sent = [IndusUser32]::SendMessageTimeout($buttonHandle, 0x00F5, [UIntPtr]::Zero,
+        [IntPtr]::Zero, 0x0002, 3000, [ref]$messageResult)
+    if ($sent -eq [IntPtr]::Zero) { throw 'The native button did not respond to BM_CLICK' }
+    $method = 'Windows button message'
+}
+[pscustomobject]@{invoked=$true; window_title=$title; control_name=$name; method=$method} | ConvertTo-Json -Compress
+"""
+WINDOW_BUTTON_COMMAND = base64.b64encode(WINDOW_BUTTON_SCRIPT.encode("utf-16-le")).decode("ascii")
 
 
 class ToolDenied(ValueError):
@@ -46,6 +124,8 @@ class ToolInput(BaseModel):
     content: str | None = Field(default=None, max_length=MAX_BYTES)
     url: str | None = Field(default=None, max_length=2048)
     link: str | None = Field(default=None, max_length=100)
+    window_title: str | None = Field(default=None, max_length=200)
+    control_name: str | None = Field(default=None, max_length=120)
 
 
 def validate_relative_path(relative: str):
@@ -173,6 +253,38 @@ async def browse(request: ToolInput):
             await process.wait()
 
 
+async def invoke_window_button(request: ToolInput):
+    if sys.platform != "win32":
+        raise ToolDenied("Native button interaction requires Windows")
+    process = await asyncio.create_subprocess_exec(
+        "powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-STA", "-WindowStyle", "Hidden",
+        "-EncodedCommand", WINDOW_BUTTON_COMMAND, env=child_environment(),
+        stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    payload = json.dumps({"window_title": request.window_title, "control_name": request.control_name}).encode("utf-8")
+    try:
+        output, _ = await asyncio.wait_for(process.communicate(payload), timeout=8)
+        if process.returncode or len(output) > 4096:
+            raise ToolDenied("The approved native button could not be invoked")
+        try:
+            result = json.loads(output)
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise ToolDenied("The native interaction returned an invalid result") from error
+        if (not isinstance(result, dict) or result.get("invoked") is not True
+                or result.get("window_title") != request.window_title
+                or result.get("control_name") != request.control_name
+                or result.get("method") not in {"UI Automation Invoke", "Windows button message"}):
+            raise ToolDenied("The native interaction result did not match the approved target")
+        return result
+    except TimeoutError as error:
+        raise ToolDenied("Native button interaction timed out") from error
+    finally:
+        if process.returncode is None:
+            process.kill()
+            await process.wait()
+
+
 def open_workspace(path: Path):
     # A separately authorized manual operation, never a background agent tool.
     if sys.platform == "win32":
@@ -222,6 +334,10 @@ async def run_browser(request: ToolInput, _data: Path):
 
 async def run_desktop(_request: ToolInput, root: Path):
     return open_workspace(root)
+
+
+async def run_desktop_button(request: ToolInput, _data: Path):
+    return await invoke_window_button(request)
 
 
 async def capture_desktop(_request: ToolInput, _data: Path):
@@ -281,6 +397,7 @@ class Tool:
     content: bool = False
     browser: bool = False
     link: bool = False
+    window_control: bool = False
     suffixes: frozenset[str] = frozenset()
     owner_required: bool = False
     platform: str | None = None
@@ -297,6 +414,13 @@ class Tool:
             raise ToolDenied("Only file writes accept text content")
         if self.browser != bool(request.url) or self.link != bool(request.link):
             raise ToolDenied("Supply only the URL and link text required by this operation")
+        if self.window_control != bool(request.window_title) or self.window_control != bool(request.control_name):
+            raise ToolDenied("Supply only the exact window title and control name required by this operation")
+        if self.window_control and (request.window_title.isspace() or request.control_name.isspace()
+                                    or any(unicodedata.category(char) == "Cc"
+                                           for value in (request.window_title, request.control_name)
+                                           for char in value)):
+            raise ToolDenied("Native window and control names must be visible text without control characters")
 
         details = {"action": request.action, "description": self.description}
         if self.workspace:
@@ -305,6 +429,10 @@ class Tool:
             details["url"] = request.url
         if request.link:
             details["link"] = request.link
+        if request.window_title:
+            details["window_title"] = request.window_title
+        if request.control_name:
+            details["control_name"] = request.control_name
         if request.content is not None:
             try:
                 size = len(request.content.encode("utf-8"))
@@ -326,6 +454,9 @@ TOOLS = {
     "browser.follow": Tool(run_browser, "Follow one named link at the approved loopback origin.", browser=True, link=True),
     "browser.click": Tool(run_browser, "Click one exactly named button at the approved loopback origin; the page may change.", browser=True, link=True),
     "browser.screenshot": Tool(run_browser, "Capture the viewport of a page at the approved loopback origin.", browser=True),
+    "desktop.invoke_button": Tool(run_desktop_button,
+                                   "Invoke one exactly named button in an owner-approved window; the app may change.",
+                                   window_control=True, owner_required=True, platform="win32"),
     "desktop.open_workspace": Tool(run_desktop, "Open the project root in the native file manager.", workspace=True),
     "desktop.screenshot": Tool(capture_desktop,
                                 "Capture the full primary display as a bounded image for local review.",

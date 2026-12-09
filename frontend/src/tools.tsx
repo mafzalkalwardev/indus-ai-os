@@ -7,6 +7,7 @@ const labels: Record<string, string> = {
   'browser.inspect': 'Read local page', 'browser.follow': 'Follow a local link',
   'browser.click': 'Click a local button',
   'browser.screenshot': 'Capture local page', 'desktop.open_workspace': 'Open workspace in file manager',
+  'desktop.invoke_button': 'Invoke an approved window button',
   'desktop.screenshot': 'Capture primary display',
   'clipboard.copy_file': 'Copy workspace text to Windows clipboard',
   'desktop.reveal_file': 'Select workspace file in Windows Explorer',
@@ -17,7 +18,8 @@ type Status = {actions: string[]; stopped: boolean}
 type AuditEvent = {at: string; action: string; result: string}
 export type ToolProposal = {
   token: string; expires_in_seconds: number
-  preview: {action: string; description: string; path?: string; url?: string; link?: string; content_bytes?: number}
+  preview: {action: string; description: string; path?: string; url?: string; link?: string;
+    window_title?: string; control_name?: string; content_bytes?: number}
 }
 
 export function ToolPreview({proposal}: {proposal: ToolProposal}) {
@@ -27,6 +29,8 @@ export function ToolPreview({proposal}: {proposal: ToolProposal}) {
     {preview.path !== undefined && <p>Workspace path <code>{preview.path}</code></p>}
     {preview.url && <p>URL <code>{preview.url}</code></p>}
     {preview.link && <p>{preview.action === 'browser.click' ? 'Button name' : 'Link text'} <code>{preview.link}</code></p>}
+    {preview.window_title && <p>Approved window <code>{preview.window_title}</code></p>}
+    {preview.control_name && <p>Button name <code>{preview.control_name}</code></p>}
     {preview.content_bytes !== undefined && <p>{preview.content_bytes} bytes of UTF-8 text</p>}
     <p>Approval valid for up to {proposal.expires_in_seconds} seconds from when this preview loaded.</p>
   </div>
@@ -45,6 +49,8 @@ export function Tools({project}: {project: string}) {
   const [action, setAction] = useState('')
   const [target, setTarget] = useState('')
   const [link, setLink] = useState('')
+  const [windowTitle, setWindowTitle] = useState('')
+  const [controlName, setControlName] = useState('')
   const [content, setContent] = useState('')
   const [proposal, setProposal] = useState<ToolProposal>()
   const [result, setResult] = useState<Record<string, unknown>>()
@@ -53,7 +59,8 @@ export function Tools({project}: {project: string}) {
   const [history, setHistory] = useState<AuditEvent[]>()
   const [historyError, setHistoryError] = useState('')
   const browser = action.startsWith('browser.')
-  const needsTarget = !['desktop.open_workspace', 'desktop.screenshot', 'diagnostics.resources'].includes(action)
+  const needsWindow = action === 'desktop.invoke_button'
+  const needsTarget = !needsWindow && !['desktop.open_workspace', 'desktop.screenshot', 'diagnostics.resources'].includes(action)
 
   async function refresh() {
     const current = await api<Status>(endpoint)
@@ -108,17 +115,24 @@ export function Tools({project}: {project: string}) {
         setProposal(await api<ToolProposal>(endpoint + '/propose', 'POST', {
           action, ...(browser ? {url: target} : needsTarget ? {path: target} : {}),
           ...((action === 'browser.follow' || action === 'browser.click') && {link}),
+          ...(needsWindow && {window_title: windowTitle, control_name: controlName}),
           ...(action === 'files.write' && {content}),
         }))
       })
     }}>
       <select aria-label="Operation" value={action} disabled={busy || !!proposal}
-        onChange={event => { setAction(event.target.value); setTarget('') }}>
+        onChange={event => { setAction(event.target.value); setTarget(''); setWindowTitle(''); setControlName('') }}>
         {status.actions.map(name => <option key={name} value={name}>{labels[name] ?? name}</option>)}
       </select>
       {needsTarget && <input aria-label={browser ? 'Approved loopback URL' : 'Workspace path'}
         placeholder={browser ? 'http://127.0.0.1:8765/' : 'Relative workspace path'}
         required={action !== 'files.list'} disabled={busy || !!proposal} value={target} onChange={event => setTarget(event.target.value)} />}
+      {needsWindow && <>
+        <input aria-label="Approved window title" maxLength={200} required disabled={busy || !!proposal}
+          value={windowTitle} onChange={event => setWindowTitle(event.target.value)} />
+        <input aria-label="Button name" maxLength={120} required disabled={busy || !!proposal}
+          value={controlName} onChange={event => setControlName(event.target.value)} />
+      </>}
       {(action === 'browser.follow' || action === 'browser.click') && <input
         aria-label={action === 'browser.click' ? 'Button name' : 'Link text'} required disabled={busy || !!proposal}
         value={link} onChange={event => setLink(event.target.value)} />}
