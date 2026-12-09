@@ -43,4 +43,5 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | RC8 package | Two local archives matched. Windows staged startup, assets, tools, shutdown and SQLite backup restoration passed. |
 | Authenticated goal UI | Windows Edge completed create, approve, refresh, evidence review and explicit confirmation using the real local API. |
 | Project approvals inbox | Authenticated Edge opened a pending goal from the inbox, approved and completed it on the goal screen, and saw the inbox clear. API tests covered pending tasks and invoice drafts, scope, owner access and removal after resolution. No provider action was sent. |
+| Saved developer patch review | Authenticated Edge opened a patch from Approvals, reloaded and signed back in, reviewed the saved diff and applied it to a disposable snapshot. API tests verified exact diff reconstruction, cross-project denial and rejection of consumed or stale patches. |
 | Production | Remaining intelligence, isolation, boot and release gates are open. |

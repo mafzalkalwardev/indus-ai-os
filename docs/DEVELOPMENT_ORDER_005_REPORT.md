@@ -218,3 +218,9 @@
 - The project inbox lists pending goals, tasks and business proposals across paginated results. Review links fetch the selected item within the active project. Existing action endpoints still authorize and perform approvals. Developer patches and short-lived tool approvals remain on their existing review screens.
 - `npm run typecheck`, `npm run build` and authenticated `npm run smoke` passed. Edge navigated from the inbox to a saved goal revision and completed it. `.venv/Scripts/python.exe -m pytest -q tests/test_project_access.py` passed both access and inbox tests. The invoice fixture was approved locally without dispatching a provider request.
 - Next independent scope is durable review of current-revision developer proposals. Live Qwen, ISO boot and production acceptance remain open.
+
+## Saved developer patch review
+
+- The project inbox now includes unapplied developer patches based on the current workspace revision. The review endpoint reconstructs the same diff from the persisted edits and immutable base revision. Approval still checks the active revision and one-use state inside the write transaction.
+- Frontend type checking, build, and authenticated Edge smoke passed. Edge reopened a patch from the inbox after a full reload and sign-in, reviewed the saved diff, then applied and checked the disposable snapshot. The locally executed API test verified exact diff reconstruction and cross-project, stale and replay rejection.
+- Next independent scope is bringing pending tool previews into Approvals while preserving expiry, session binding and broker authorization. Live Qwen, ISO boot and production acceptance remain open.

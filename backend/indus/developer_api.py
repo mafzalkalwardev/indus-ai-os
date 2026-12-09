@@ -102,6 +102,10 @@ def install_developer(app, service, owner, inference_slot, manager_factory):
                 raise HTTPException(503, str(error)) from None
         return await run_in_threadpool(allowed, service.propose, project, identifier, current["revision"], patch)
 
+    @app.get(prefix + "/{identifier}/proposals/{proposal}")
+    def review(project: Project, identifier: Identifier, proposal: Identifier):
+        return allowed(service.review, project, identifier, proposal)
+
     @app.post(prefix + "/{identifier}/proposals/{proposal}/apply")
     def apply(project: Project, identifier: Identifier, proposal: Identifier):
         return allowed(service.apply, project, identifier, proposal)

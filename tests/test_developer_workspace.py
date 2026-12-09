@@ -40,10 +40,22 @@ def test_disposable_python_repair_and_rollback(tmp_path, monkeypatch):
     preview = client.post(path + "/plan", json={"objective": "Fix addition"}).json()
     assert "+    return a + b" in preview["diff"]
     assert client.get(path).json()["revision"] == 0
-    apply = path + "/proposals/" + preview["id"] + "/apply"
+    review = path + "/proposals/" + preview["id"]
+    stale = client.post(path + "/proposals", json={
+        "base": 0, "summary": "Alternative", "edits": {"calculator.py": "def add(a, b):\n    return sum((a, b))\n"},
+    }).json()
+    inbox = "/api/projects/fixture/approvals"
+    assert {item["id"] for item in client.get(inbox).json()["items"]} == {preview["id"], stale["id"]}
+    assert client.get("/api/projects/other/approvals").json()["items"] == []
+    assert client.get(review).json() == preview
+    assert client.get(review.replace("/fixture/", "/other/")).status_code == 404
+    apply = review + "/apply"
     applied = client.post(apply).json()
     assert applied["revision"] == 1
     assert client.post(apply).status_code == 409
+    assert client.get(review).status_code == 409
+    assert client.get(path + "/proposals/" + stale["id"]).status_code == 409
+    assert client.get(inbox).json()["items"] == []
     assert all(item["passed"] for item in client.get(path + "/check").json()["files"])
 
     def acceptance(files, expected):

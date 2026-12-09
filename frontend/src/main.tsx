@@ -231,8 +231,11 @@ function App() {
   const [hash, setHash] = useState(() => location.hash.slice(1))
   const [pageRoute, query] = hash.split('?', 2)
   const page = pages.find(item => route(item) === pageRoute) ?? 'Overview'
-  const requested = new URLSearchParams(query).get('review') ?? ''
+  const params = new URLSearchParams(query)
+  const requested = params.get('review') ?? ''
   const review = /^[a-f0-9]{32}$/.test(requested) ? requested : undefined
+  const workspace = params.get('workspace') ?? ''
+  const patchReview = review && /^[a-f0-9]{32}$/.test(workspace) ? {workspace, proposal: review} : undefined
   const [project, setProject] = useState(() => {
     const stored = localStorage.getItem('indus-project') ?? 'local'
     return /^[A-Za-z0-9_-]{1,80}$/.test(stored) ? stored : 'local'
@@ -272,7 +275,7 @@ function App() {
       {page === 'Agents' && <Tasks project={project} key={'agents-' + project + review} workflows={false} review={review} />}
       {page === 'Goals' && <Goals project={project} key={'goals-' + project + review} review={review} />}
       {page === 'Approvals' && <Approvals project={project} key={project} />}
-      {page === 'Developer' && <Developer project={project} key={'developer-' + project} />}
+      {page === 'Developer' && <Developer project={project} key={`developer-${project}-${workspace}-${review}`} review={patchReview} />}
       {page === 'Workflows' && <Tasks project={project} key={'workflows-' + project} workflows />}
       {page === 'Business' && <Business project={project} key={project + review} review={review} />}
       {page === 'Memory' && <Chat project={project} key={'memory-' + project} memoryOnly />}

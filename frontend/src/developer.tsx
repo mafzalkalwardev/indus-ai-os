@@ -3,9 +3,9 @@ import {api, projectUrl} from './api'
 
 type Workspace = {id: string; name: string; revision: number; editable: string[]; files: Record<string, string>}
 type Item = Pick<Workspace, 'id' | 'name' | 'revision'>
-type Proposal = {id: string; summary: string; diff: string}
+type Proposal = {id: string; base: number; summary: string; diff: string}
 
-export function Developer({project}: {project: string}) {
+export function Developer({project, review}: {project: string; review?: {workspace: string; proposal: string}}) {
   const url = projectUrl(project) + '/developer'
   const [items, setItems] = useState<Item[]>([])
   const [workspace, setWorkspace] = useState<Workspace>()
@@ -28,7 +28,19 @@ export function Developer({project}: {project: string}) {
     finally { setBusy(false) }
   }
   const refresh = async () => setItems(await api<Item[]>(url))
-  useEffect(() => { void run(refresh) }, [])
+  useEffect(() => {
+    void run(async () => {
+      await refresh()
+      if (!review) return
+      const reviewUrl = url + '/' + review.workspace
+      const [snapshot, patch] = await Promise.all([
+        api<Workspace>(reviewUrl), api<Proposal>(reviewUrl + '/proposals/' + review.proposal),
+      ])
+      show(snapshot)
+      if (snapshot.revision !== patch.base) throw new Error('Workspace changed while loading the patch')
+      setProposal(patch)
+    })
+  }, [])
   function show(value: Workspace) {
     setWorkspace(value)
     setProposal(undefined)

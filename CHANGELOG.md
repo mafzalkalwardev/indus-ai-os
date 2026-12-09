@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Added review of saved developer patches from the project approvals inbox.
 - Order 005: Added a project approvals inbox for pending goal plans, workflow tasks, and business proposals.
 - Order 005: Prepared RC13 and verified project restrictions and backup recovery in the staged runtime.
 - Order 005: Added optional project allowlisting for API access, discovery, and background task, schedule and goal execution.

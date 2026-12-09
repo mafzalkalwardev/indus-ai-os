@@ -1,9 +1,9 @@
 import {useEffect, useState} from 'react'
 import {api, projectUrl} from './api'
 
-const reviewRoutes = {goal: 'goals', task: 'agents', business: 'business'}
-const labels = {goal: 'Goal plan', task: 'Task', business: 'Business proposal'}
-type Approval = {id: string; title: string; kind: keyof typeof reviewRoutes}
+const reviewRoutes = {goal: 'goals', task: 'agents', business: 'business', patch: 'developer'}
+const labels = {goal: 'Goal plan', task: 'Task', business: 'Business proposal', patch: 'Developer patch'}
+type Approval = {id: string; title: string; kind: keyof typeof reviewRoutes; workspace?: string}
 type Inbox = {items: Approval[]; has_more: boolean}
 
 export function Approvals({project}: {project: string}) {
@@ -29,7 +29,9 @@ export function Approvals({project}: {project: string}) {
     {inbox && !inbox.items.length && <p>No pending approvals on this page.</p>}
     {inbox && !!inbox.items.length && <ul>
       {inbox.items.map(item => <li key={item.kind + item.id}>
-        <a href={'#' + reviewRoutes[item.kind] + '?review=' + encodeURIComponent(item.id)}>
+        <a href={'#' + reviewRoutes[item.kind] + '?' + new URLSearchParams({
+          review: item.id, ...(item.workspace && {workspace: item.workspace}),
+        })}>
           {labels[item.kind]} · {item.title}
         </a>
       </li>)}

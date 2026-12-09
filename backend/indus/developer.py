@@ -122,9 +122,7 @@ class DeveloperWorkspace:
             if not patch.edits.keys() <= set(json.loads(row["editable"])):
                 raise WorkspaceConflict("Patch refers to an unauthorized path")
             check_files(files | patch.edits)
-            diff = "".join(line for path, body in patch.edits.items()
-                           for line in unified_diff(files.get(path, "").splitlines(keepends=True),
-                                                    body.splitlines(keepends=True), "before/" + path, "after/" + path))
+            diff = self.diff(files, patch.edits)
             if not diff:
                 raise WorkspaceConflict("Patch made no changes")
             if db.execute("SELECT count(*) FROM developer_proposals WHERE workspace=?", (identifier,)).fetchone()[0] >= 64:
@@ -134,17 +132,35 @@ class DeveloperWorkspace:
                        (proposal, identifier, base, json.dumps(patch.edits), patch.summary))
             return {"id": proposal, "base": base, "summary": patch.summary, "diff": diff}
 
+    @staticmethod
+    def diff(files, edits):
+        return "".join(line for path, body in edits.items()
+                       for line in unified_diff(files.get(path, "").splitlines(keepends=True),
+                                                body.splitlines(keepends=True), "before/" + path, "after/" + path))
+
+    def pending_patch(self, db, project, identifier, proposal):
+        row = self.row(db, project, identifier)
+        patch = db.execute("SELECT * FROM developer_proposals WHERE workspace=? AND id=?",
+                           (identifier, proposal)).fetchone()
+        if patch is None:
+            raise KeyError(proposal)
+        if patch["applied"] or patch["base"] != row["revision"]:
+            raise WorkspaceConflict("Patch was consumed or its base revision changed")
+        return patch
+
+    def review(self, project, identifier, proposal):
+        with self.store.connect() as db:
+            patch = self.pending_patch(db, project, identifier, proposal)
+            files = self.files(db, identifier, patch["base"])
+            return {"id": proposal, "base": patch["base"], "summary": patch["summary"],
+                    "diff": self.diff(files, json.loads(patch["edits"]))}
+
     def apply(self, project, identifier, proposal):
         with self.store.connect(write=True) as db:
-            row = self.row(db, project, identifier)
-            patch = db.execute("SELECT * FROM developer_proposals WHERE workspace=? AND id=?",
-                               (identifier, proposal)).fetchone()
-            if patch is None:
-                raise KeyError(proposal)
-            if patch["applied"] or patch["base"] != row["revision"]:
-                raise WorkspaceConflict("Patch was consumed or its base revision changed")
-            self.write_revision(db, identifier, row["revision"] + 1,
-                                self.files(db, identifier, row["revision"]) | json.loads(patch["edits"]),
+            patch = self.pending_patch(db, project, identifier, proposal)
+            base = patch["base"]
+            self.write_revision(db, identifier, base + 1,
+                                self.files(db, identifier, base) | json.loads(patch["edits"]),
                                 f"approved patch {proposal}")
             db.execute("UPDATE developer_proposals SET applied=1 WHERE id=?", (proposal,))
         return self.inspect(project, identifier)
