@@ -63,6 +63,17 @@ def collect():
     return payload
 
 
+def archive_bytes(payload):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
+        for name, data in sorted(payload.items()):
+            info = zipfile.ZipInfo(name, (2020, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = (0o100755 if name.endswith(".sh") else 0o100644) << 16
+            archive.writestr(info, data, compress_type=zipfile.ZIP_STORED)
+    return buffer.getvalue()
+
+
 def package():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     version = project["project"]["version"]
@@ -78,14 +89,7 @@ def package():
     manifest = {"version": version, "channel": channel, "runtime_api": config["runtime_api"],
                 "files": {name: digest(data) for name, data in sorted(payload.items())}}
     payload["release-manifest.json"] = json.dumps(manifest, indent=2).encode("utf-8") + b"\n"
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-        for name, data in sorted(payload.items()):
-            info = zipfile.ZipInfo(name, (2020, 1, 1, 0, 0, 0))
-            info.create_system = 3
-            info.external_attr = (0o100755 if name.endswith(".sh") else 0o100644) << 16
-            archive.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
-    return f"indus-ai-os-{version}-{channel}.zip", buffer.getvalue()
+    return f"indus-ai-os-{version}-{channel}.zip", archive_bytes(payload)
 
 
 def write_once(path, data):

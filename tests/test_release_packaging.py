@@ -1,5 +1,7 @@
 import importlib.util
+import io
 from pathlib import Path
+import zipfile
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "package_release.py"
@@ -21,3 +23,13 @@ def test_web_text_assets_are_normalized_but_binary_assets_are_preserved(tmp_path
     assert package_release.read(bundle) == b"const app = 1;\nstart(app);\n"
     assert package_release.read(page) == b"<html>\n<body></body>\n</html>"
     assert package_release.read(font) == b"\x00\r\n\xff"
+
+
+def test_archive_bytes_are_stable_and_do_not_depend_on_compression():
+    payload = {"branding/logo.svg": b"<svg/>\n", "frontend/app.js": b"start();\n"}
+    first = package_release.archive_bytes(payload)
+    second = package_release.archive_bytes(payload)
+
+    assert first == second
+    with zipfile.ZipFile(io.BytesIO(first)) as built:
+        assert all(item.compress_type == zipfile.ZIP_STORED for item in built.infolist())
