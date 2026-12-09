@@ -332,7 +332,7 @@
 
 - Updated the version to `0.1.0rc19`. Two Windows package builds matched at 3,688,005 bytes and SHA-256 `3ad95d87804f5f1bd779fd05b316ba51f1b20062e36665681a510a9c9edd88e1`. The verified candidate is under `dist/order-005/rc19-displays/indus-ai-os-0.1.0rc19-beta.zip`; a byte-identical repeat is under `dist/order-005/rc19-displays-repeat/`.
 - `scripts/verify_release.py` passed on Windows: assets, graceful shutdown, backup restore, tool history, encrypted recovery, project access/discovery and approvals. Startup measured 5,339.46 ms; twenty health requests had a 3.85 ms median and 4.50 ms p95. The archive audit found 211 manifest files, selected-display capture and discovery in backend and dashboard, the approved logo, and no GGUF or binary model weights.
-- The local suite passed 125 tests with 8 skips and one existing Starlette deprecation warning with the browser, native UIA and display-capture fixtures enabled. Dashboard typecheck/build/smoke and `pip check` passed. Hosted CI is pending for the checkpoint commit. Cross-host digest equality was not compared; RC19 is unpublished.
+- The local suite passed 125 tests with 8 skips and one existing Starlette deprecation warning with the browser, native UIA and display-capture fixtures enabled. Dashboard typecheck/build/smoke and `pip check` passed. Hosted run 48399317218 passed Windows, Ubuntu, dashboard/package, staged verification and offline runtime installation for checkpoint `4095cb33e4431533bb2d6075d0044dd3020778b3`. Cross-host digest equality was not compared; RC19 is unpublished.
 
 ## RC18 development candidate
 
