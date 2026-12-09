@@ -34,7 +34,7 @@ class Replan(BaseModel):
     feedback: str = Field(min_length=1, max_length=400, pattern=r"\S")
 
 
-def install_goals(app, goals, owner, inference_slot, manager_factory):
+def install_goals(app, goals, owner, inference_slot, manager_factory, context_memory=None):
     def require_owner():
         if not owner.enabled:
             raise HTTPException(403, "Initialize owner authentication to use persistent goals")
@@ -110,6 +110,11 @@ def install_goals(app, goals, owner, inference_slot, manager_factory):
                 manager = await run_in_threadpool(manager_factory)
                 context = {**execution, "previous_steps": [step.model_dump() for step in spec.steps],
                            "feedback": data.feedback}
+                if context_memory is not None:
+                    query = " ".join([spec.objective, *spec.criteria, data.feedback])
+                    context["untrusted_goal_memory"] = await run_in_threadpool(
+                        context_memory.context, project, query, goal_id=identifier,
+                    )
                 revised = await while_connected(request, propose(manager, spec, revision_context=context))
                 return await run_in_threadpool(
                     goals.replace_steps, project, identifier, data.revision, revised.steps, model_replan=True,

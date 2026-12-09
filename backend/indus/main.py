@@ -116,7 +116,8 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         install_dashboard(app, home, config)
         install_tools(app, home, data_path, owner)
         install_tasks(app, queue, owner, inference_slot, lambda: model_factory(home, config))
-        install_goals(app, queue.goals, owner, inference_slot, lambda: model_factory(home, config))
+        install_goals(app, queue.goals, owner, inference_slot, lambda: model_factory(home, config),
+                      context_memory=context_memory)
         install_developer(app, DeveloperWorkspace(store), owner, inference_slot,
                           lambda: model_factory(home, config))
         install_knowledge(app, home, config, KnowledgeIndex(store, embedding_provider),

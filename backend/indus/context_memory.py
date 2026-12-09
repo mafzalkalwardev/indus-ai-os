@@ -123,12 +123,12 @@ class ContextMemory:
                 extracts.append({"role": item["role"], "excerpt": excerpt})
         return {"mode": "extractive", "conversation_id": conversation, "excerpts": extracts}
 
-    def context(self, project, query):
+    def context(self, project, query, *, goal_id=None):
         if not WORDS.search(query):
             return ""
         used = 0
         data = []
-        for note in self.search(project, query, limit=8):
+        for note in self.search(project, query, goal_id=goal_id, limit=8):
             if not safe_reference(note["body"]):
                 continue
             excerpt = note["body"].encode("utf-8")[:480].decode("utf-8", errors="ignore")
