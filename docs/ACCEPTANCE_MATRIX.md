@@ -4,7 +4,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 
 | Gate | Evidence |
 | --- | --- |
-| Repository | Private draft PRs #16, #17 and #19 remain open in the stack from `main` through portable foundation and Order 004 to Order 005. T09 checkpoint `dc479cb` passed run 48364646623. RC16 checkpoint `02e4289` passed all Windows, Ubuntu and dashboard/package jobs in run 48365861992. |
+| Repository | Private draft PRs #16, #17 and #19 remain open in the stack from `main` through portable foundation and Order 004 to Order 005. T09 checkpoint `dc479cb` passed run 48364646623. RC19 code checkpoint `4095cb33e4431533bb2d6075d0044dd3020778b3` passed run 48399317218; documentation checkpoint `4dfe4fa6a971941aa9f19feddfef092ffde52d54` passed run 48400151743. PR #19 remains draft and open. |
 | Managed CPU backend | Checksum rejection, authenticated startup handshake and post-launch memory rejection passed with fixtures. A real guardian process exited after its owning pipe closed. |
 | Managed downloads | Fixture tests passed authenticated approval, byte progress, cancellation and resumption after restart via validated HTTP range, exact checksum completion and unapproved redirect denial. No actual vendor model was downloaded for this checkpoint. |
 | Managed switching | Fixtures covered rejecting an unknown model before stopping, measuring memory after stopping, restoring the previous model after denied admission, and successful replacement. Live switching remains open. |

@@ -1,5 +1,11 @@
 # Development Order 005
 
+## Continuation verification, December 9, 2026
+
+- Rechecked the Windows host with `.venv/Scripts/indus.exe hardware`: 2,339,561,472 bytes available RAM, 192,077,824 bytes inference budget after the unchanged reserve, and 33,276,284,928 bytes free on D:. Qwen's measured requirement is 764,029,792 bytes, so no model download or startup was attempted.
+- Repeated the opt-in native text-entry experiment with a disposable WinForms target. The UI Automation tree did not expose a uniquely named editable control, and the end-to-end action failed. The prototype was discarded; the existing approved button capability is unchanged. `INDUS_TEST_DESKTOP_UIA=1 .venv/Scripts/python.exe -m pytest -q --tb=short tests/test_desktop_interaction.py` ended with 1 failed and 1 passed because text entry could not resolve its editable fixture. Without the opt-in UIA variable, `.venv/Scripts/python.exe -m pytest -q tests/test_desktop_interaction.py tests/test_tools.py` passed 7 tests with 2 skips.
+- Reconciled the current release rows to RC19 and hosted documentation-checkpoint run 48400151743. Remaining independent gates include isolated Debian ISO/boot acceptance on an authorized host, additional voice locales/devices, live business-account validation, general generated-code isolation, and production acceptance.
+
 ## Reconciliation and managed inference
 
 - Created `codex/order-005-intelligence` from synchronized `f0576b2`. Draft PR #16 targets main, and draft PR #17 targets PR #16's head branch. The owner's diagnostic file was preserved and ignored.
