@@ -4,7 +4,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 
 | Gate | Evidence |
 | --- | --- |
-| Repository | Private draft PRs #16, #17 and #19 remain open in the stack from `main` through portable foundation and Order 004 to Order 005. RC15 implementation checkpoint `0137857` matches the private remote and passed hosted Windows, Ubuntu and dashboard/package CI run 48209932695. |
+| Repository | Private draft PRs #16, #17 and #19 remain open in the stack from `main` through portable foundation and Order 004 to Order 005. RC15 security checkpoint `0c6c560` passed hosted Windows, Ubuntu and dashboard/package run 48352787941; documentation checkpoint `fe1972a` matches the private remote and passed all three jobs in run 48354405266. |
 | Managed CPU backend | Checksum rejection, authenticated startup handshake and post-launch memory rejection passed with fixtures. A real guardian process exited after its owning pipe closed. |
 | Managed downloads | Fixture tests passed authenticated approval, byte progress, cancellation and resumption after restart via validated HTTP range, exact checksum completion and unapproved redirect denial. No actual vendor model was downloaded for this checkpoint. |
 | Managed switching | Fixtures covered rejecting an unknown model before stopping, measuring memory after stopping, restoring the previous model after denied admission, and successful replacement. Live switching remains open. |
@@ -13,7 +13,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | Managed startup fallback | Fixture auto-selection tried the next approved model after failure. Explicit selection returned the failure without substituting a model. |
 | Model recommendations | Fixture verified the dashboard uses the capped context and recommends the fitting conversational entry even when a technical model appears first. |
 | GGUF metadata | CLI inspected the existing Stories260K file. Binary fixtures covered both v3 byte orders and truncation with a tokenizer array present. Tensor and backend compatibility remain separate. |
-| Conversational inference | Pending positive measured RAM for Qwen. The guarded Qwen workflow re-probed 2,630,758,400 bytes available and 483,274,752 bytes of inference budget, below the 764,029,792-byte requirement; a follow-up hardware probe reported 432,791,552 bytes. It stopped before downloads or backend startup. Order 004's Stories260K test was technical inference only. |
+| Conversational inference | Pending positive measured RAM for Qwen. The guarded Qwen workflow re-probed 2,630,758,400 bytes available and 483,274,752 bytes of inference budget, below the 764,029,792-byte requirement. Subsequent probes fell to 432,791,552 bytes and then 0 budget (757,723,136 bytes available). It stopped before downloads or backend startup. Order 004's Stories260K test was technical inference only. |
 | Frontend | Type checking and production build passed. Managed controls use the real API. |
 | Persistent goals | DAG validation, owner access, dependency order, approval, checkpoint recovery, stale result rejection and explicit evidence confirmation passed local tests. |
 | Model-generated graphs | Fixtures rejected an unauthorized capability and cyclic graph. Valid output remained pending owner approval. Live model acceptance remains open. |

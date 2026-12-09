@@ -280,7 +280,7 @@
 ## Memory-accounting decision
 
 - The existing admission check reserves 2 GiB and compares the full model estimate both before startup and after backend identity verification. Post-start available RAM already reflects some resident model pages, so the second full-estimate check is conservative and can count some memory twice.
-- Existing Stories260K measurements recorded a 49,152,000-byte host-available decline and a 19,742,720-byte working set; those values do not establish future peak allocation or KV growth. No phase-by-phase conversational-model allocation trace is available. The latest Qwen preflight measured 483,274,752 bytes and the immediate follow-up measured 432,791,552 bytes, both below the 764,029,792-byte requirement, so no current backend probe can resolve that gap. Keep the existing check and reserve; do not credit resident memory without a measured peak allocation profile.
+- Existing Stories260K measurements recorded a 49,152,000-byte host-available decline and a 19,742,720-byte working set; those values do not establish future peak allocation or KV growth. No phase-by-phase conversational-model allocation trace is available. The Qwen preflight measured 483,274,752 bytes; immediate follow-up probes measured 432,791,552 bytes and later 0 bytes of inference budget (757,723,136 bytes available). These are below the 764,029,792-byte requirement, so no current backend probe can resolve that gap. Keep the existing check and reserve; do not credit resident memory without a measured peak allocation profile.
 
 ## Owner session boundary audit
 
@@ -295,4 +295,4 @@
 
 ## Qwen memory-gated recheck
 
-- A standalone hardware probe briefly measured 897,413,120 bytes of inference budget. The authorized workflow immediately rechecked before downloads and measured 483,274,752 bytes against a 764,029,792-byte requirement. A follow-up probe measured 432,791,552 bytes. The workflow stopped before download or backend startup; no Qwen weights were fetched in this attempt.
+- A standalone hardware probe briefly measured 897,413,120 bytes of inference budget. The authorized workflow immediately rechecked before downloads and measured 483,274,752 bytes against a 764,029,792-byte requirement. Follow-up probes measured 432,791,552 bytes and later zero budget (757,723,136 available). The workflow stopped before download or backend startup; no Qwen weights were fetched in this attempt.

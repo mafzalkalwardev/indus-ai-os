@@ -10,7 +10,7 @@ Goal-planning fixtures now verify that instruction-like owner text cannot expand
 
 Project discovery includes IDs found in goal, schedule, business, developer and context records.
 
-RC15 security checkpoint `0c6c560` is synchronized and passed hosted run 48352787941. Latest Qwen workflow preflight measured 2,630,758,400 bytes available and 483,274,752 bytes of inference budget; the follow-up hardware probe measured 432,791,552 bytes. Both are below Qwen's 764,029,792-byte requirement. The workflow stopped before downloads or backend startup. Project storage has 33,333,948,416 bytes free. Fake-clock API tests verify owner idle/absolute session expiry and capped login backoff.
+RC15 security checkpoint `0c6c560` passed hosted run 48352787941; documentation checkpoint `fe1972a` matches the remote and passed run 48354405266. The guarded Qwen preflight measured 483,274,752 bytes of inference budget; follow-up probes measured 432,791,552 bytes and then zero (757,723,136 bytes available). Qwen requires 764,029,792 bytes. The workflow stopped before downloads or backend startup. Project storage has 33,330,847,744 bytes free. Fake-clock API tests verify owner idle/absolute session expiry and capped login backoff.
 
 ## Debian staging follow-up, December 8, 2026
 
