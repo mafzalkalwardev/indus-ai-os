@@ -1,6 +1,6 @@
 # Current state
 
-Order 005 remains active on `codex/order-005-intelligence`. This checkpoint hardens T08 speech output: the API validates provider WAV format, duration, and maximum size before returning it or recording transcript history. `tests/test_voice.py` passed 4 tests with 1 platform skip; the full Windows suite passed 109 tests with 8 skips and one existing Starlette deprecation warning. This verifies adapter output bounds, not additional-language recognition quality. Next independent work remains subject to T07's isolated Debian/VM access and T03's measured Qwen memory gate; broader T08 device, locale, and speaker checks remain open.
+Order 005 remains active on `codex/order-005-intelligence`. T09 now includes owner-approved Windows primary-display capture: the authenticated local API returned a size-bounded, CRC-checked PNG only after a one-use approval, with pixels excluded from audit. An opt-in smoke passed against the real Windows desktop. `tests/test_desktop_capture.py` passed 5 tests with 2 platform/opt-in skips; the full Windows suite passed 114 tests with 10 skips and one existing Starlette deprecation warning. Dashboard typecheck/build and `pip check` passed. General desktop input, multi-monitor capture, and non-Windows desktop behavior remain open. T08 speech output validation is also committed; additional-language and physical microphone quality checks remain pending. Live Qwen still needs 764,029,792 bytes of measured budget, and T07 ISO/boot checks need an authorized isolated Debian/VM host.
 
 Order 005 continues on `codex/order-005-intelligence`. Managed conversational inference has fixture evidence and live Qwen remains RAM-gated. RC3 and Order 004 measurements below are historical. See [Order 005](DEVELOPMENT_ORDER_005_REPORT.md) and [current acceptance](ACCEPTANCE_MATRIX.md).
 
@@ -67,7 +67,7 @@ T01, T02, T04, T05, T06, T10, T11 and T14 are complete on branch `codex/portable
 ## T09 scoped local tools
 
 - T08 checkpoint `32aa4d9` synchronized. Hosted Windows, Ubuntu and dashboard checks passed on run 47975116838.
-- Owner policy, one-use proposals, execution audit and emergency stop protect bounded file, fixed-command and approved loopback browser actions. A manual desktop action opens the workspace. General desktop input and full-display screenshots remain pending.
+- Owner policy, one-use proposals, execution audit and emergency stop protect bounded file, fixed-command and approved loopback browser actions. Windows now also has an owner-approved primary-display screenshot; general desktop input and multi-monitor screenshots remain pending.
 - `INDUS_TEST_TOOL_BROWSER=1` with `.venv/Scripts/python -m pytest -q tests/test_tools.py` passed all 3 tests. Windows Edge used a temporary loopback site for inspection, link following, screenshot and escaping-redirect rejection. File scope, policy revocation, timeout and cancellation were verified separately.
 
 ## T08 voice

@@ -224,6 +224,14 @@ async def run_desktop(_request: ToolInput, root: Path):
     return open_workspace(root)
 
 
+async def capture_desktop(_request: ToolInput, _data: Path):
+    if sys.platform != "win32":
+        raise ToolDenied("Primary display capture requires Windows")
+    from indus.windows_capture import capture_primary_display
+
+    return await capture_primary_display()
+
+
 async def reveal_workspace_file(request: ToolInput, root: Path):
     path = checked_path(root, request.path)
     info = path.lstat()
@@ -318,6 +326,9 @@ TOOLS = {
     "browser.follow": Tool(run_browser, "Follow one named link at the approved loopback origin.", browser=True, link=True),
     "browser.screenshot": Tool(run_browser, "Capture the viewport of a page at the approved loopback origin.", browser=True),
     "desktop.open_workspace": Tool(run_desktop, "Open the project root in the native file manager.", workspace=True),
+    "desktop.screenshot": Tool(capture_desktop,
+                                "Capture the full primary display as a bounded image for local review.",
+                                owner_required=True, platform="win32"),
     "desktop.reveal_file": Tool(reveal_workspace_file, "Select this workspace file in Windows Explorer.",
                                 workspace=True, path="required", owner_required=True, platform="win32"),
     "clipboard.copy_file": Tool(copy_workspace_text, "Replace the Windows clipboard with this workspace file's text.",

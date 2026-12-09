@@ -6,6 +6,7 @@ const labels: Record<string, string> = {
   'terminal.sha256': 'Calculate SHA-256', 'terminal.lines': 'Count lines',
   'browser.inspect': 'Read local page', 'browser.follow': 'Follow a local link',
   'browser.screenshot': 'Capture local page', 'desktop.open_workspace': 'Open workspace in file manager',
+  'desktop.screenshot': 'Capture primary display',
   'clipboard.copy_file': 'Copy workspace text to Windows clipboard',
   'desktop.reveal_file': 'Select workspace file in Windows Explorer',
   'document.extract': 'Extract document text', 'diagnostics.resources': 'Read hardware resources',
@@ -32,7 +33,8 @@ export function ToolPreview({proposal}: {proposal: ToolProposal}) {
 
 export function ToolResult({result}: {result: Record<string, unknown>}) {
   return typeof result.png === 'string'
-    ? <img className="tool-capture" src={'data:image/png;base64,' + result.png} alt="Captured local page" />
+    ? <img className="tool-capture" src={'data:image/png;base64,' + result.png}
+        alt={result.scope === 'primary-display' ? 'Captured primary display' : 'Captured local page'} />
     : <pre className="tool-output">{String(result.stdout ?? result.text ?? JSON.stringify(result, null, 2))}</pre>
 }
 
@@ -50,7 +52,7 @@ export function Tools({project}: {project: string}) {
   const [history, setHistory] = useState<AuditEvent[]>()
   const [historyError, setHistoryError] = useState('')
   const browser = action.startsWith('browser.')
-  const needsTarget = !['desktop.open_workspace', 'diagnostics.resources'].includes(action)
+  const needsTarget = !['desktop.open_workspace', 'desktop.screenshot', 'diagnostics.resources'].includes(action)
 
   async function refresh() {
     const current = await api<Status>(endpoint)

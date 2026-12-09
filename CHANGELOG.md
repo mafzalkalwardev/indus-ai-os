@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Added owner-approved Windows primary-display capture with a size-bounded, CRC-checked PNG response and no pixel content in tool audit.
 - Order 005: Validate synthesized speech WAV format, duration and size before returning audio or saving history.
 - Order 005: Added fake-clock coverage for owner idle/absolute session expiry and the capped login backoff.
 - Order 005: Prepared an RC15 development candidate containing the latest verified project discovery and approvals work.

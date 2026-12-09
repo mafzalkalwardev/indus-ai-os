@@ -302,3 +302,9 @@
 - T08 now validates provider-generated audio as mono PCM16 WAV at 16 kHz, with a non-empty duration no longer than 30 seconds and a maximum response size matching the existing upload limit. Invalid output returns 503 before the audio response or history entry is written.
 - `.venv\\Scripts\\python.exe -m pytest -q --tb=short tests/test_voice.py`: 4 passed, 1 platform skip. The full Windows suite passed 109 tests with 8 skips and one existing Starlette deprecation warning. No additional language or physical microphone quality test was performed.
 - Next: continue T08 only when additional local providers/devices are available; T07 ISO and VM verification require a permitted isolated Debian host; live Qwen still requires measured budget at or above 764,029,792 bytes.
+
+## Owner-approved Windows primary-display capture
+
+- Added `desktop.screenshot`, available only on Windows after owner sign-in and an explicit per-project grant. The preview states the primary-display capture; each action requires the broker's one-use approval. A fixed PowerShell helper has a six-second deadline, checks dimensions up to 4096×2160, validates PNG chunk structure and CRCs, and rejects responses above 4 MiB. Pixels are returned to the local dashboard and excluded from tool audit.
+- An opt-in test executed capture through the authenticated API and approval broker; it validated PNG signature, dimensions and response-size bound without emitting image contents. Timeout cleanup, invalid signatures and a corrupt chunk checksum passed `tests/test_desktop_capture.py` (5 passed, 2 platform/opt-in skips). The full Windows suite passed 114 tests with 10 skips and one existing Starlette deprecation warning. `npm run typecheck`, `npm run build`, and `pip check` passed.
+- General desktop input, multi-monitor capture and non-Windows desktop operation remain open. This is not a general sandbox for generated code. Live Qwen and Debian VM/boot gates are unchanged.
