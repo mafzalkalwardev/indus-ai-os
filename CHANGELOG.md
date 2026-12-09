@@ -2,6 +2,7 @@
 ## Unreleased
 - Order 005: Verified RC20 with Windows/Linux byte-identical packages (14,903,281 bytes; SHA-256 `9f269d076564b27073a536f92c3f9ececcdf2471ec47a7ffe56a5151911e09ae`) and added automated CI comparison with per-file mismatch reporting.
 - Order 005: Reconciled the README's inference status and release guide to the verified technical Stories260K result and current unpublished RC20 candidate.
+- Order 005: Confirmed an opt-in WinForms text-entry probe cannot uniquely address its editable control through UI Automation; removed the unverified implementation and left T09 open.
 - Order 005: Normalize web source line endings and use stored ZIP entries to remove cross-platform package differences.
 - Order 005: Reconciled release status to RC19 and hosted run 48400151743; recorded the current RAM gate and an unsuccessful opt-in native text-entry probe without retaining unverified code.
 - Order 005: Added project-granted display discovery and owner-approved capture of one explicitly selected connected Windows display.
