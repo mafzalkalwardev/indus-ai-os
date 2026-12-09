@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 import uvicorn
 
+from indus.approvals_api import install_approvals
 from indus.chat import build_manager, install_chat
 from indus.config import RuntimeConfig, load_config, load_model_policy, resolve_home
 from indus.context_api import install_context
@@ -121,6 +122,7 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         install_knowledge(app, home, config, KnowledgeIndex(store, embedding_provider),
                           project_filter=project_filter)
         install_integrations(app, home, config, store, integration_transport, vault if vault.configured else None)
+        install_approvals(app, store, owner)
         install_media(app, media_studio or MediaStudio())
         install_maintenance(app, data_path)
         owner.install(app)

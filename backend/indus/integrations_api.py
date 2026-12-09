@@ -52,6 +52,10 @@ def install_integrations(app: FastAPI, home, config, store, transport=None, cred
     def listing(project: Project):
         return ledger.list(project)
 
+    @router.get("/{identifier}")
+    def inspect(project: Project, identifier: Identifier):
+        return record(project, identifier)
+
     @router.post("", status_code=201)
     def propose(project: Project, data: Proposal):
         if isinstance(data.operation, Invoice) == bool(data.account):

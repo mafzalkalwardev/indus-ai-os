@@ -212,3 +212,9 @@
 - Live Qwen, authorized ISO build and boot, and production acceptance remain open.
 
 - The initial two local builds predated the packaged changelog update. Two fresh Windows builds at `ba673a8` matched the hosted Ubuntu artifact from successful CI run 48203000176 at 3,677,997 bytes and SHA-256 `803ffed7b9ed8a1bf7b252f6bd2e1b1c7b4feeeba68b94195257ec2c9d12b42b`. The final local archive is `dist/order-005/rc13-final/indus-ai-os-0.1.0rc13-beta.zip`. Staged project access and both restore checks passed again on Windows, and passed on hosted Ubuntu with the offline dependency installation check.
+
+## Project approval review
+
+- The project inbox lists pending goals, tasks and business proposals across paginated results. Review links fetch the selected item within the active project. Existing action endpoints still authorize and perform approvals. Developer patches and short-lived tool approvals remain on their existing review screens.
+- `npm run typecheck`, `npm run build` and authenticated `npm run smoke` passed. Edge navigated from the inbox to a saved goal revision and completed it. `.venv/Scripts/python.exe -m pytest -q tests/test_project_access.py` passed both access and inbox tests. The invoice fixture was approved locally without dispatching a provider request.
+- Next independent scope is durable review of current-revision developer proposals. Live Qwen, ISO boot and production acceptance remain open.

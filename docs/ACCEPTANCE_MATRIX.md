@@ -42,4 +42,5 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | RC7 package | Two local archives matched. Windows staged dashboard, tools, shutdown and SQLite backup restoration passed. The Windows wheelhouse passed offline installation from an extracted candidate. |
 | RC8 package | Two local archives matched. Windows staged startup, assets, tools, shutdown and SQLite backup restoration passed. |
 | Authenticated goal UI | Windows Edge completed create, approve, refresh, evidence review and explicit confirmation using the real local API. |
+| Project approvals inbox | Authenticated Edge opened a pending goal from the inbox, approved and completed it on the goal screen, and saw the inbox clear. API tests covered pending tasks and invoice drafts, scope, owner access and removal after resolution. No provider action was sent. |
 | Production | Remaining intelligence, isolation, boot and release gates are open. |

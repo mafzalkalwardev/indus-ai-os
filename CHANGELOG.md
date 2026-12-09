@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Added a project approvals inbox for pending goal plans, workflow tasks, and business proposals.
 - Order 005: Prepared RC13 and verified project restrictions and backup recovery in the staged runtime.
 - Order 005: Added optional project allowlisting for API access, discovery, and background task, schedule and goal execution.
 - Order 005: Packaged the approved loopback browser worker and its pinned Playwright runtime in RC12.

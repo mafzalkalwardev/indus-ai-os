@@ -5,6 +5,7 @@ import '@fontsource/inter/latin-400.css'
 import '@fontsource/inter/latin-700.css'
 import '@fontsource/jetbrains-mono/latin-400.css'
 import {api, hasOwnerToken, setOwnerToken, type Model} from './api'
+import {Approvals} from './approvals'
 import {Chat} from './chat'
 import {Voice} from './voice'
 import {Tools} from './tools'
@@ -19,7 +20,7 @@ import {Maintenance} from './maintenance'
 import './style.css'
 
 const groups = [
-  ['Overview', 'AI Chat', 'Voice', 'Agents', 'Goals', 'Projects', 'Developer', 'Workflows', 'Business', 'Terminal'],
+  ['Overview', 'AI Chat', 'Voice', 'Agents', 'Goals', 'Approvals', 'Projects', 'Developer', 'Workflows', 'Business', 'Terminal'],
   ['Memory', 'Context', 'Knowledge', 'Research', 'Creative Studio', 'Models', 'Plugins', 'Hardware'],
   ['Security', 'Settings', 'Updates and recovery'],
 ]
@@ -227,7 +228,11 @@ function Overview() {
 }
 
 function App() {
-  const [page, setPage] = useState(() => currentPage())
+  const [hash, setHash] = useState(() => location.hash.slice(1))
+  const [pageRoute, query] = hash.split('?', 2)
+  const page = pages.find(item => route(item) === pageRoute) ?? 'Overview'
+  const requested = new URLSearchParams(query).get('review') ?? ''
+  const review = /^[a-f0-9]{32}$/.test(requested) ? requested : undefined
   const [project, setProject] = useState(() => {
     const stored = localStorage.getItem('indus-project') ?? 'local'
     return /^[A-Za-z0-9_-]{1,80}$/.test(stored) ? stored : 'local'
@@ -237,13 +242,10 @@ function App() {
     localStorage.setItem('indus-project', id)
   }
   useEffect(() => {
-    const onHash = () => setPage(currentPage())
+    const onHash = () => setHash(location.hash.slice(1))
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
-  function currentPage() {
-    return pages.find(item => route(item) === location.hash.slice(1)) ?? 'Overview'
-  }
   return <div className="layout">
     <a href="#main-content" className="skip-link" onClick={event => {
       event.preventDefault()
@@ -260,18 +262,19 @@ function App() {
     </aside>
     <main id="main-content" tabIndex={-1}>
       <header className="page-header"><h1>{page}</h1>
-        {['AI Chat', 'Agents', 'Goals', 'Developer', 'Workflows', 'Business', 'Terminal', 'Memory', 'Context', 'Knowledge', 'Research'].includes(page) &&
+        {['AI Chat', 'Agents', 'Goals', 'Approvals', 'Developer', 'Workflows', 'Business', 'Terminal', 'Memory', 'Context', 'Knowledge', 'Research'].includes(page) &&
           <a href="#projects" className="muted">Workspace · {project}</a>}</header>
       {page === 'Overview' && <Overview />}
       {page === 'AI Chat' && <Chat project={project} key={'chat-' + project} />}
       {page === 'Projects' && <Projects active={project} select={selectProject} />}
       {page === 'Voice' && <Voice />}
       {page === 'Terminal' && <Tools project={project} key={project} />}
-      {page === 'Agents' && <Tasks project={project} key={'agents-' + project} workflows={false} />}
-      {page === 'Goals' && <Goals project={project} key={'goals-' + project} />}
+      {page === 'Agents' && <Tasks project={project} key={'agents-' + project + review} workflows={false} review={review} />}
+      {page === 'Goals' && <Goals project={project} key={'goals-' + project + review} review={review} />}
+      {page === 'Approvals' && <Approvals project={project} key={project} />}
       {page === 'Developer' && <Developer project={project} key={'developer-' + project} />}
       {page === 'Workflows' && <Tasks project={project} key={'workflows-' + project} workflows />}
-      {page === 'Business' && <Business project={project} key={project} />}
+      {page === 'Business' && <Business project={project} key={project + review} review={review} />}
       {page === 'Memory' && <Chat project={project} key={'memory-' + project} memoryOnly />}
       {page === 'Context' && <ContextNotes project={project} key={'context-' + project} />}
       {page === 'Knowledge' && <Knowledge project={project} key={'knowledge-' + project} />}

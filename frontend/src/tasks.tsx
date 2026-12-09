@@ -9,7 +9,7 @@ type Job = {id: string; recipe: string; status: string; results: Record<string, 
 type Schedule = {id: string; recipe: string; next_at: number; enabled: number}
 const label = (id: string) => id.replace('-', ' ')
 
-export function Tasks({project, workflows}: {project: string; workflows: boolean}) {
+export function Tasks({project, workflows, review}: {project: string; workflows: boolean; review?: string}) {
   const local = projectUrl(project)
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [jobs, setJobs] = useState<Job[]>([])
@@ -42,7 +42,13 @@ export function Tasks({project, workflows}: {project: string; workflows: boolean
         setCanPlan(value.authenticated)
         if (value.authenticated) setRoles(await api<Role[]>('/api/agent-roles'))
       }).catch(report)
-    refresh().catch(report)
+    refresh().then(async () => {
+      if (!workflows && review) {
+        const requested = await api<Job>(local + '/tasks/' + review)
+        setSelection(requested)
+        setJobs(current => current.some(job => job.id === review) ? current : [requested, ...current])
+      }
+    }).catch(report)
   }, [])
 
   async function operate(action: () => Promise<unknown>) {

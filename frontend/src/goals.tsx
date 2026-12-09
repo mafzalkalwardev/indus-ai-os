@@ -13,7 +13,7 @@ const reportCapabilities = [
   ['review', 'Review evidence structure'],
 ] as const
 
-export function Goals({project}: {project: string}) {
+export function Goals({project, review}: {project: string; review?: string}) {
   const path = projectUrl(project) + '/goals'
   const [items, setItems] = useState<Goal[]>([])
   const [selected, select] = useState<Goal>()
@@ -36,7 +36,10 @@ export function Goals({project}: {project: string}) {
   useEffect(() => {
     api<{authenticated: boolean}>('/api/auth/status').then(async status => {
       setAuthorized(status.authenticated)
-      if (status.authenticated) await refresh()
+      if (status.authenticated) {
+        await refresh()
+        if (review) select(await api<Goal>(path + '/' + review))
+      }
     }).catch(report)
   }, [])
   const selectedId = selected?.id

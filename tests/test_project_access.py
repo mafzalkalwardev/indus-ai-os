@@ -39,6 +39,7 @@ def test_project_access_controls_routes_discovery_and_restarted_workers(tmp_path
     configure_owner(data)
     with TestClient(create_app(tmp_path), **options) as restricted:
         assert restricted.get("/api/projects").status_code == 401
+        assert restricted.get("/api/projects/shared/approvals").status_code == 401
         login = restricted.post("/api/auth/login", json={"password": password})
         assert login.status_code == 200
         restricted.headers["Authorization"] = "Bearer " + login.json()["token"]
@@ -48,6 +49,7 @@ def test_project_access_controls_routes_discovery_and_restarted_workers(tmp_path
                        "knowledge", "schedules", "tasks"):
             assert restricted.get(f"/api/projects/private/{suffix}").status_code == 403
         assert restricted.get("/api/tools/private").status_code == 403
+        assert restricted.get("/api/projects/private/approvals").status_code == 403
         assert restricted.post("/api/projects/private/conversations", json={"title": "Denied"}).status_code == 403
         assert restricted.get("/api/projects/shared/conversations").status_code == 200
         assert restricted.put("/api/projects/new", json={"name": "New project"}).status_code == 200
@@ -68,3 +70,33 @@ def test_project_access_controls_routes_discovery_and_restarted_workers(tmp_path
     assert len(queue.list("private")) == 1
     assert queue.schedules("private")[0]["next_at"] == private_schedule
     assert goals.inspect("private", private_goal)["state"] == "PENDING"
+
+
+def test_approval_inbox_lists_only_pending_requests_in_the_selected_project(tmp_path, monkeypatch):
+    password = "disposable approvals test passphrase"
+    monkeypatch.setattr("getpass.getpass", lambda _: password)
+    configure_owner(tmp_path / "runtime-data")
+    client = TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765")
+    token = client.post("/api/auth/login", json={"password": password}).json()["token"]
+    client.headers["Authorization"] = "Bearer " + token
+    project = "/api/projects/local"
+    task = client.post(project + "/tasks", json={"recipe": "memory-report", "key": "review"}).json()
+    client.post("/api/projects/other/tasks", json={"recipe": "host-report", "key": "review"})
+    invoice = client.post(project + "/business", json={
+        "key": "invoice", "operation": {"kind": "invoice.draft", "customer": "Fixture",
+                                       "currency": "USD", "items": [
+                                           {"description": "Service", "quantity": 1, "unit_minor": 100},
+                                       ]},
+    })
+    assert invoice.status_code == 201
+    invoice_id = invoice.json()["id"]
+    assert client.get(project + "/approvals").json() == {
+        "items": [{"kind": "business", "id": invoice_id, "title": "invoice.draft"},
+                  {"kind": "task", "id": task["id"], "title": "memory-report"}],
+        "has_more": False,
+    }
+    assert client.get(project + "/business/" + invoice_id).status_code == 200
+    assert client.get("/api/projects/other/business/" + invoice_id).status_code == 404
+    assert client.post(project + "/business/" + invoice_id + "/approve").status_code == 200
+    assert client.post(project + "/tasks/" + task["id"] + "/cancel").status_code == 200
+    assert client.get(project + "/approvals").json()["items"] == []
