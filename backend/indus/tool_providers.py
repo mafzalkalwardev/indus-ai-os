@@ -146,7 +146,10 @@ def browser_origin(url: str) -> str:
 
 
 async def browse(request: ToolInput):
-    script = Path(__file__).resolve().parents[2] / "frontend" / "tool-browser.mjs"
+    root = Path(__file__).resolve().parents[2]
+    script = root / "launchers" / "browser" / "tool-browser.mjs"
+    if not script.is_file():
+        script = root / "frontend" / "tool-browser.mjs"
     if not script.is_file():
         raise ToolDenied("Optional browser worker is unavailable")
     data = {

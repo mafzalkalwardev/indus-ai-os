@@ -31,7 +31,8 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | First-run owner setup | API tests verified setup lockout, incorrect and expired codes, origin checks, one-time use and persisted login. Edge verified the dashboard setup and sign-in with a disposable code. |
 | Encrypted SQLite recovery | Offline tests covered authenticated round trip, wrong passphrase, tampering, truncation, SQLite sidecars and preservation of an existing backup. |
 | RC11 package | Two local builds matched. Packaged Windows commands restored the encrypted fixture conversation, and staged assets, tools, shutdown and plaintext restore passed. |
-| Clipboard | Local broker fixture verified owner sign-in, project scope, preview, one-use approval and redacted history. The native round trip runs only in a disposable GitHub-hosted Windows session. |
+| Clipboard and desktop | Local fixtures covered owner sign-in, file scope, preview and one-use approval. Hosted Windows passed Unicode clipboard write/readback with the exclusion format and the native Explorer selection call for a disposable file. |
+| Portable browser | Extracted RC12 ran the packaged worker in Edge against a disposable loopback site. Inspection, link following, screenshot and blocked redirect passed. |
 | Tool history | API tests passed newest-first order, limit, scope, interrupted-line handling and omission of paths, contents and tokens. Authenticated Edge used the real preview, approval and history controls. |
 | RC6 package | Two local archives matched. Windows staged dashboard, tool approval, diagnostics, audit history, graceful shutdown, restart and SQLite backup restoration passed. |
 | Portable Debian | Snapshot plan and cross-platform staged input hashes verified. Build evidence passed positive and missing-UEFI fixture tests. Actual ISO build, firmware boot and removable storage acceptance remain open. |

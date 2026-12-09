@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Packaged the approved loopback browser worker and its pinned Playwright runtime in RC12.
 - Order 005: Added owner-approved selection of scoped workspace files in Windows Explorer.
 - Order 005: Added owner-approved copying of bounded workspace text to the Windows clipboard.
 - Order 005: Prepared RC11 with dashboard recovery guidance and staged encrypted backup verification.

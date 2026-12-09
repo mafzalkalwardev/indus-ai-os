@@ -32,7 +32,7 @@ def read(path):
     if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(ROOT):
         raise ValueError(f"Expected a portable regular file: {path.relative_to(ROOT)}")
     contents = path.read_bytes()
-    if path.suffix in {".py", ".md", ".sh", ".ps1", ".txt", ".json", ".toml", ".svg", ".desktop", ""}:
+    if path.suffix in {".py", ".mjs", ".md", ".sh", ".ps1", ".txt", ".json", ".toml", ".svg", ".desktop", ""}:
         return contents.replace(b"\r\n", b"\n")
     return contents
 
@@ -48,6 +48,17 @@ def collect():
     payload = {path.relative_to(ROOT).as_posix(): read(path) for path in files}
     for name, source in LICENSES.items():
         payload[f"docs/third-party/{name}-LICENSE.txt"] = read(ROOT / "frontend" / "node_modules" / source)
+    browser_worker = ROOT / "frontend" / "tool-browser.mjs"
+    payload["launchers/browser/tool-browser.mjs"] = read(browser_worker)
+    playwright = ROOT / "frontend" / "node_modules" / "playwright-core"
+    pinned = json.loads(read(ROOT / "frontend" / "package-lock.json"))["packages"]["node_modules/playwright-core"]
+    installed = json.loads(read(playwright / "package.json"))
+    if installed["name"] != "playwright-core" or installed["version"] != pinned["version"]:
+        raise ValueError("Install the locked Playwright dependency before packaging")
+    for path in playwright.rglob("*"):
+        if path.is_file():
+            target = path.relative_to(playwright).as_posix()
+            payload[f"launchers/browser/node_modules/playwright-core/{target}"] = read(path)
     return payload
 
 

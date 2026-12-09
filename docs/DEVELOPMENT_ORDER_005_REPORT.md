@@ -191,3 +191,10 @@
 ## Scoped Windows Explorer selection
 
 - The broker validates the approved workspace path and regular-file status before passing it to a fixed Windows Explorer selection adapter. The Windows Shell receives a file identifier rather than a shell command. Local broker tests passed file scope, preview, owner gate and approval checks. The native test is restricted to a disposable hosted Windows runner.
+
+## Portable browser and RC12
+
+- Hosted Windows run 48201012317 executed and passed both native tests. Clipboard Unicode text and the history-exclusion format were read back on the disposable runner. The Windows Shell accepted the disposable Explorer selection request. The test did not inspect the selected item's rendered state.
+- The RC12 archive carries the loopback browser worker and the exact Playwright package already selected by the frontend lock, including its upstream notices. A packaged runtime uses the bundled worker. An extracted RC12 backend passed the live Windows Edge fixture, with no source worker available in the extraction. It inspected and followed an approved local page, captured its viewport and rejected a redirect that left the origin.
+- Two builds of `dist/order-005/verified/indus-ai-os-0.1.0rc12-beta.zip` matched SHA-256 `d4fff853c6e0fc50f8ad1a8e9bd539403e8ba0f5af40d7375aab28e00327dcd4` (3,677,014 bytes). Windows staged startup, assets, tool history, shutdown and both restore checks passed. The archive remains local.
+- The full local Windows suite passed 100 tests with 8 skips.
