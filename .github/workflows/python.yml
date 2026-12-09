@@ -25,6 +25,8 @@ jobs:
             echo "FFmpeg executable unavailable in this runner."
           fi
   dashboard:
+    outputs:
+      package_sha256: ${{ steps.package.outputs.sha256 }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -43,7 +45,14 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt -e .
-      - run: python scripts/package_release.py
+      - name: Build Linux package
+        id: package
+        shell: bash
+        run: |
+          output="$(python scripts/package_release.py)"
+          printf '%s\n' "$output"
+          digest="$(python -c 'import json,sys; print(json.loads(sys.argv[1])["sha256"])' "$output")"
+          printf 'sha256=%s\n' "$digest" >> "$GITHUB_OUTPUT"
       - run: python scripts/verify_release.py dist/indus-ai-os-*.zip
       - name: Install the packaged runtime from verified local wheels
         shell: bash
@@ -57,3 +66,44 @@ jobs:
           read -r digest _ < <(sha256sum "$wheelhouse/wheelhouse.json")
           python "$release/launchers/offline_runtime.py" install "$wheelhouse" --manifest-sha256 "$digest" --venv "$release/.venv"
           sh "$release/launchers/linux/start.sh" prepare
+  package-windows:
+    outputs:
+      package_sha256: ${{ steps.package.outputs.sha256 }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run typecheck
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt -e .
+      - name: Build Windows package
+        id: package
+        shell: pwsh
+        run: |
+          $record = python scripts/package_release.py | ConvertFrom-Json
+          "sha256=$($record.sha256)" >> $env:GITHUB_OUTPUT
+      - run: python scripts/verify_release.py dist/indus-ai-os-*.zip
+  compare-package-digests:
+    needs: [dashboard, package-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require matching Windows and Linux packages
+        env:
+          WINDOWS_SHA256: ${{ needs.package-windows.outputs.package_sha256 }}
+          LINUX_SHA256: ${{ needs.dashboard.outputs.package_sha256 }}
+        shell: bash
+        run: |
+          printf 'Windows SHA-256: %s\nLinux SHA-256: %s\n' "$WINDOWS_SHA256" "$LINUX_SHA256"
+          test -n "$WINDOWS_SHA256"
+          test "$WINDOWS_SHA256" = "$LINUX_SHA256"

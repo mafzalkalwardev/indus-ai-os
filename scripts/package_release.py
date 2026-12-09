@@ -32,7 +32,8 @@ def read(path):
     if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(ROOT):
         raise ValueError(f"Expected a portable regular file: {path.relative_to(ROOT)}")
     contents = path.read_bytes()
-    if path.suffix in {".py", ".mjs", ".md", ".sh", ".ps1", ".txt", ".json", ".toml", ".svg", ".desktop", ""}:
+    if path.suffix in {".py", ".mjs", ".js", ".cjs", ".jsx", ".ts", ".tsx", ".css", ".html", ".map",
+                       ".md", ".sh", ".ps1", ".txt", ".json", ".toml", ".svg", ".desktop", ""}:
         return contents.replace(b"\r\n", b"\n")
     return contents
 
