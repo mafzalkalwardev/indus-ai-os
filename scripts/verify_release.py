@@ -183,9 +183,38 @@ def verify(archive: Path, expected: str):
         database = home / "runtime-data" / "memory.sqlite3"
         database.rename(database.with_suffix(".before.sqlite3"))
         shutil.copyfile(backup, database)
-        config.write_text(json.dumps({"port": port, "allowed_projects": ["local"]}), encoding="utf-8")
+        discovery_projects = [
+            "local", "discovery-knowledge", "discovery-task", "discovery-schedule",
+            "discovery-goal", "discovery-business", "discovery-workspace", "discovery-context",
+        ]
+        with closing(sqlite3.connect(database)) as snapshot:
+            snapshot.execute("INSERT INTO knowledge (id,project,title,uri,filename,body,sha256,provenance) "
+                             "VALUES ('knowledge','discovery-knowledge','Fixture',NULL,NULL,'Fixture',?,'release')",
+                             ("0" * 64,))
+            snapshot.execute("INSERT INTO jobs (id,project,recipe,request_key,status,available_at) "
+                             "VALUES ('job','discovery-task','host-report','fixture','approval',1)")
+            snapshot.execute("INSERT INTO schedules VALUES ('schedule','discovery-schedule','host-report',60,1,0)")
+            snapshot.execute("INSERT INTO goals (id,project,specification,state,priority) "
+                             "VALUES ('goal','discovery-goal','{}','WAITING_FOR_APPROVAL',0)")
+            snapshot.execute("INSERT INTO integrations "
+                             "(id,project,request_key,account,kind,payload,status) "
+                             "VALUES ('business','discovery-business','fixture','','invoice.draft','{}','proposal')")
+            snapshot.execute("INSERT INTO developer_workspaces (id,project,name,editable) "
+                             "VALUES ('workspace','discovery-workspace','Fixture','[]')")
+            snapshot.execute("INSERT INTO context_notes "
+                             "(id,project,kind,body,fingerprint,created_at) "
+                             "VALUES ('note','discovery-context','project','Fixture','fingerprint',1)")
+            snapshot.commit()
         password = "Disposable package owner passphrase"
         run_staged_cli(home, expected, home, password, "initialize-owner")
+        config.write_text(json.dumps({"port": port}), encoding="utf-8")
+        with launched(home, port):
+            token = json.loads(request(port, "/api/auth/login", "POST", {"password": password}))['token']
+            projects = json.loads(request(port, "/api/projects", token=token))
+            expected_discovery = set(discovery_projects) | {"excluded"}
+            if {project["id"] for project in projects} != expected_discovery:
+                raise RuntimeError("Packaged project discovery missed a scoped-store-only project")
+        config.write_text(json.dumps({"port": port, "allowed_projects": ["local"]}), encoding="utf-8")
         with launched(home, port):
             token = json.loads(request(port, "/api/auth/login", "POST", {"password": password}))["token"]
             restored = json.loads(request(port, base + "/" + item["id"], token=token))
@@ -207,7 +236,8 @@ def verify(archive: Path, expected: str):
             "startup_ms": round(startup_ms, 2), "health_median_ms": round(statistics.median(samples), 2),
             "health_p95_ms": round(sorted(samples)[18], 2), "requests": len(samples),
             "assets": "passed", "shutdown": "passed", "backup_restore": "passed", "tool_history": "passed",
-            "encrypted_recovery": "passed", "project_access": "passed", "approvals": "passed",
+            "encrypted_recovery": "passed", "project_access": "passed", "project_discovery": "passed",
+            "approvals": "passed",
         }
 
 

@@ -269,3 +269,9 @@
 - Windows staged and reverified Debian live inputs at `dist/order-005/debian-stage-3e2a726`. All nine declared inputs matched their checkout SHA-256 values, and the GPT/FAT32/ext4/NTFS layout validated.
 - The staging command is file-only. Hosted run 48208272001 passed Windows, Ubuntu and dashboard/package jobs; the subsequent documentation checkpoint `20ab1e2` also passed all three jobs in run 48208508733. These checks did not build an ISO. `wsl -d Ubuntu --exec /bin/true` failed because the registered ext4 virtual disk path is missing, and Hyper-V VM enumeration was denied to this account. No ISO build or boot was attempted.
 - `.venv/Scripts/indus.exe hardware` measured 2,378,330,112 bytes available RAM, leaving 230,846,464 bytes for inference after the unchanged host reserve; the Qwen verifier requires 764,029,792 bytes. Qwen preflight correctly remains gated. Project storage free was 33,341,599,744 bytes, above the 10 GiB minimum.
+
+## RC15 development candidate
+
+- `npm run typecheck` and `npm run build` passed. The full Windows suite passed 105 tests with 8 skips and one existing Starlette deprecation warning.
+- Two local `scripts/package_release.py` builds matched at 3,680,649 bytes with SHA-256 `a41c2d50a7856cf9231960a5a92d883658dd7ca5db003c187aa5c68052729967`. The candidate is local at `dist/order-005/rc15-final/indus-ai-os-0.1.0rc15-beta.zip`.
+- `scripts/verify_release.py` passed on Windows AMD64: owner setup, scoped-store-only project discovery, runtime project allowlisting, approvals, tool history, dashboard assets, shutdown, and both backup recovery paths. Startup was 1,555.65 ms; twenty health requests measured 16.14 ms median and 16.97 ms p95. Hosted CI is pending.
