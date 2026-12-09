@@ -4,7 +4,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 
 | Gate | Evidence |
 | --- | --- |
-| Repository | Private draft PRs #16, #17 and #19 remain open in the stack from `main` through portable foundation and Order 004 to Order 005. RC15 security checkpoint `0c6c560` passed hosted Windows, Ubuntu and dashboard/package run 48352787941; documentation checkpoint `fe1972a` matches the private remote and passed all three jobs in run 48354405266. |
+| Repository | Private draft PRs #16, #17 and #19 remain open in the stack from `main` through portable foundation and Order 004 to Order 005. RC15 security checkpoint `0c6c560` passed hosted Windows, Ubuntu and dashboard/package run 48352787941; documentation checkpoint `c2f1151` matches the private remote and passed all three jobs in run 48355197288. |
 | Managed CPU backend | Checksum rejection, authenticated startup handshake and post-launch memory rejection passed with fixtures. A real guardian process exited after its owning pipe closed. |
 | Managed downloads | Fixture tests passed authenticated approval, byte progress, cancellation and resumption after restart via validated HTTP range, exact checksum completion and unapproved redirect denial. No actual vendor model was downloaded for this checkpoint. |
 | Managed switching | Fixtures covered rejecting an unknown model before stopping, measuring memory after stopping, restoring the previous model after denied admission, and successful replacement. Live switching remains open. |
