@@ -17,11 +17,15 @@ def test_web_text_assets_are_normalized_but_binary_assets_are_preserved(tmp_path
     bundle.write_bytes(b"const app = 1;\r\nstart(app);\r\n")
     page = tmp_path / "frontend" / "dist" / "index.html"
     page.write_bytes(b"<html>\r\n<body></body>\r\n</html>")
+    packages = tmp_path / "os" / "debian" / "packages.list.chroot"
+    packages.parent.mkdir(parents=True)
+    packages.write_bytes(b"base-files\r\npython3\r\n")
     font = tmp_path / "frontend" / "dist" / "assets" / "font.woff2"
     font.write_bytes(b"\x00\r\n\xff")
 
     assert package_release.read(bundle) == b"const app = 1;\nstart(app);\n"
     assert package_release.read(page) == b"<html>\n<body></body>\n</html>"
+    assert package_release.read(packages) == b"base-files\npython3\n"
     assert package_release.read(font) == b"\x00\r\n\xff"
 
 

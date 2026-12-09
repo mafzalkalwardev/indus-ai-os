@@ -33,7 +33,7 @@ def read(path):
         raise ValueError(f"Expected a portable regular file: {path.relative_to(ROOT)}")
     contents = path.read_bytes()
     if path.suffix in {".py", ".mjs", ".js", ".cjs", ".jsx", ".ts", ".tsx", ".css", ".html", ".map",
-                       ".md", ".sh", ".ps1", ".txt", ".json", ".toml", ".svg", ".desktop", ""}:
+                       ".md", ".sh", ".ps1", ".txt", ".json", ".toml", ".svg", ".desktop", ".chroot", ""}:
         return contents.replace(b"\r\n", b"\n")
     return contents
 
