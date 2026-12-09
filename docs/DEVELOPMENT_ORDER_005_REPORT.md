@@ -249,3 +249,9 @@
 - The note pipeline checks stored text for common credential patterns and model control markers before including it in a prompt. The same predicate is used for note creation and extractive conversation summaries. Unicode line separators are escaped within the JSON records, with the prompt byte cap applied to the encoded records.
 - The API fixture inserted a stored credential-pattern record, a note in another project and an instruction-like note with a Unicode separator. It verified that only the eligible note reached the prompt and remained one JSON record. With a file-write grant configured, a fixture model emitted an action-shaped answer. It stayed in chat history and produced no job, tool audit entry or file write. The focused context, chat and planner suite passed 8 tests.
 - Live model response behavior remains unverified. Next independent scope is auditing planning inputs and model-generated identifiers against their authorization checks.
+
+## Planner instruction boundary
+
+- Added an API fixture whose owner objective asks the model to ignore its granted capability list and inspect files. The model's unauthorized hardware plan was rejected and no goal was persisted. A second bounded memory-only plan was accepted for owner approval with the original capability list intact.
+- The focused goals and workflow planner suite passed 9 tests. The current model adapter and live Qwen remain unavailable under the host memory budget, so this is deterministic authorization evidence rather than live prompt-resistance evidence.
+- Next scope is exercising the owner-authenticated disposable coding workflow and its patch checks.

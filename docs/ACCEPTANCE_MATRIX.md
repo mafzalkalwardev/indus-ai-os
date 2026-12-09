@@ -17,6 +17,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | Frontend | Type checking and production build passed. Managed controls use the real API. |
 | Persistent goals | DAG validation, owner access, dependency order, approval, checkpoint recovery, stale result rejection and explicit evidence confirmation passed local tests. |
 | Model-generated graphs | Fixtures rejected an unauthorized capability and cyclic graph. Valid output remained pending owner approval. Live model acceptance remains open. |
+| Planner instruction boundary | A fixture objective requested file inspection while granting only conversation-memory capability. Unauthorized model output was rejected without a goal; a valid response remained constrained to the granted capability and awaited owner approval. Live model behavior remains open. |
 | Pending plan edits | API tests rejected cross-project, unauthorized, cyclic, stale and already-approved edits. Authenticated Edge edited and approved a plan, then reached evidence review. |
 | Model plan revision | Fixture rejected capability expansion, accepted a valid replacement pending owner approval, rejected stale input and enforced two attempts. Live model revision remains open. |
 | Live goal timeline | Authenticated Edge edited and approved a goal, then showed worker progress and evidence review via automatic refresh. |
