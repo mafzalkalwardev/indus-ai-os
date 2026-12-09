@@ -93,7 +93,12 @@ jobs:
         run: |
           $record = python scripts/package_release.py | ConvertFrom-Json
           "sha256=$($record.sha256)" >> $env:GITHUB_OUTPUT
-      - run: python scripts/verify_release.py dist/indus-ai-os-*.zip
+      - name: Verify Windows package
+        shell: pwsh
+        run: |
+          $archives = @(Get-ChildItem dist -Filter 'indus-ai-os-*.zip')
+          if ($archives.Count -ne 1) { throw "Expected exactly one release archive, found $($archives.Count)" }
+          python scripts/verify_release.py $archives[0].FullName
   compare-package-digests:
     needs: [dashboard, package-windows]
     runs-on: ubuntu-latest
