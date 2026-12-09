@@ -2,6 +2,10 @@
 
 The beta archive contains application source, Windows and Linux launchers, production dashboard assets and upstream notices. It requires a prepared Python 3.12 environment. The candidate is for development verification and owner review.
 
+## Current development candidate
+
+RC20 is the current verified, unpublished development candidate. The archive is `dist/order-005/rc20-lf-a/indus-ai-os-0.1.0rc20-beta.zip` (14,903,281 bytes; SHA-256 `9f269d076564b27073a536f92c3f9ececcdf2471ec47a7ffe56a5151911e09ae`). Hosted Windows and Linux builds matched, and run 48410865073 passed the staged package checks and digest comparison. Do not treat this development candidate as a production release. See the [acceptance matrix](ACCEPTANCE_MATRIX.md) for remaining gates.
+
 ## Install and start
 
 1. Compare the ZIP SHA-256 with the digest supplied through a trusted channel. Extract it into a new directory.
