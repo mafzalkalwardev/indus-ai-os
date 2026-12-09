@@ -4,7 +4,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 
 | Gate | Evidence |
 | --- | --- |
-| Repository | Private draft PRs #16, #17 and #19 form the stack from main through portable foundation, Order 004 and Order 005. The RC14 checkpoint `750b6ad` matched the remote and passed hosted CI run 48205707099. |
+| Repository | Private draft PRs #16, #17 and #19 remain open in the stack from `main` through portable foundation and Order 004 to Order 005. Current Order 005 head `20ab1e2` matches the private remote and passed hosted Windows, Ubuntu and dashboard/package CI run 48208508733. RC14 package evidence is recorded separately below. |
 | Managed CPU backend | Checksum rejection, authenticated startup handshake and post-launch memory rejection passed with fixtures. A real guardian process exited after its owning pipe closed. |
 | Managed downloads | Fixture tests passed authenticated approval, byte progress, cancellation and resumption after restart via validated HTTP range, exact checksum completion and unapproved redirect denial. No actual vendor model was downloaded for this checkpoint. |
 | Managed switching | Fixtures covered rejecting an unknown model before stopping, measuring memory after stopping, restoring the previous model after denied admission, and successful replacement. Live switching remains open. |
@@ -13,7 +13,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | Managed startup fallback | Fixture auto-selection tried the next approved model after failure. Explicit selection returned the failure without substituting a model. |
 | Model recommendations | Fixture verified the dashboard uses the capped context and recommends the fitting conversational entry even when a technical model appears first. |
 | GGUF metadata | CLI inspected the existing Stories260K file. Binary fixtures covered both v3 byte orders and truncation with a tokenizer array present. Tensor and backend compatibility remain separate. |
-| Conversational inference | Pending positive measured RAM for Qwen. Order 004's Stories260K test was technical inference only. |
+| Conversational inference | Pending positive measured RAM for Qwen. The latest Windows hardware probe measured 2,378,330,112 bytes available and 230,846,464 bytes of inference budget after the reserve; the Qwen workflow requires 764,029,792 bytes. Order 004's Stories260K test was technical inference only. |
 | Frontend | Type checking and production build passed. Managed controls use the real API. |
 | Persistent goals | DAG validation, owner access, dependency order, approval, checkpoint recovery, stale result rejection and explicit evidence confirmation passed local tests. |
 | Model-generated graphs | Fixtures rejected an unauthorized capability and cyclic graph. Valid output remained pending owner approval. Live model acceptance remains open. |
@@ -41,7 +41,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | RC13 package | Matching local builds and staged Windows verification passed. After restoring the fixture database, the packaged runtime limited discovery to the allowed project, denied reads and writes for the excluded project, and preserved its stored conversation. |
 | Tool history | API tests passed newest-first order, limit, scope, interrupted-line handling and omission of paths, contents and tokens. Authenticated Edge used the real preview, approval and history controls. |
 | RC6 package | Two local archives matched. Windows staged dashboard, tool approval, diagnostics, audit history, graceful shutdown, restart and SQLite backup restoration passed. |
-| Portable Debian | Snapshot plan and cross-platform staged input hashes verified. Build evidence passed positive and missing-UEFI fixture tests. Actual ISO build, firmware boot and removable storage acceptance remain open. |
+| Portable Debian | Windows staging verified all nine declared input SHA-256 values and the GPT/FAT32/ext4/NTFS layout. Hosted CI passed on current head. WSL's registered Ubuntu VHDX is missing and Hyper-V VM enumeration is denied to this account. No ISO was built. Actual ISO reproducibility, VM/firmware boot and removable storage acceptance remain open. |
 | Offline runtime | Windows downloaded the real pinned wheels, installed into a fresh CPython 3.12 environment with package indexes disabled, passed dependency and import checks, and initialized SQLite storage. Tampered manifest and package fixtures were denied before environment creation. |
 | RC7 package | Two local archives matched. Windows staged dashboard, tools, shutdown and SQLite backup restoration passed. The Windows wheelhouse passed offline installation from an extracted candidate. |
 | RC8 package | Two local archives matched. Windows staged startup, assets, tools, shutdown and SQLite backup restoration passed. |

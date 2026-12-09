@@ -267,4 +267,5 @@
 ## Debian live input staging
 
 - Windows staged and reverified Debian live inputs at `dist/order-005/debian-stage-3e2a726`. All nine declared inputs matched their checkout SHA-256 values, and the GPT/FAT32/ext4/NTFS layout validated.
-- Shell syntax was not checked by the Windows stage command. `wsl -d Ubuntu --exec /bin/true` failed because the registered ext4 virtual disk path is missing. No ISO build or boot was attempted.
+- The staging command is file-only. Hosted run 48208272001 passed Windows, Ubuntu and dashboard/package jobs; the subsequent documentation checkpoint `20ab1e2` also passed all three jobs in run 48208508733. These checks did not build an ISO. `wsl -d Ubuntu --exec /bin/true` failed because the registered ext4 virtual disk path is missing, and Hyper-V VM enumeration was denied to this account. No ISO build or boot was attempted.
+- `.venv/Scripts/indus.exe hardware` measured 2,378,330,112 bytes available RAM, leaving 230,846,464 bytes for inference after the unchanged host reserve; the Qwen verifier requires 764,029,792 bytes. Qwen preflight correctly remains gated. Project storage free was 33,341,599,744 bytes, above the 10 GiB minimum.

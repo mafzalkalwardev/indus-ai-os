@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Verified staging of all nine pinned Debian live inputs and recorded current Qwen memory and ISO build blockers.
 - Order 005: Include goals, schedules, business records, developer workspaces and notes in project discovery.
 - Order 005: Added a planner fixture for instruction-like goals requesting capabilities the owner did not grant.
 - Order 005: Recheck stored notes before retrieval and escape Unicode line separators in model context.

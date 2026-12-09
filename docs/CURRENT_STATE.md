@@ -10,6 +10,8 @@ Goal-planning fixtures now verify that instruction-like owner text cannot expand
 
 Project discovery includes IDs found in goal, schedule, business, developer and context records.
 
+The current branch head is `20ab1e2`; hosted run 48208508733 passed Windows, Ubuntu and dashboard/package checks. The latest hardware probe leaves 230,846,464 bytes of inference budget after the unchanged reserve, below Qwen's 764,029,792-byte requirement. The project drive has 33,341,599,744 bytes free.
+
 ## Debian staging follow-up, December 8, 2026
 
 - At `bc0381b`, Windows staged the nine pinned Debian inputs under `dist/order-005/debian-stage-3e2a726`; all input digests and the GPT/FAT32/ext4/NTFS layout verified. GitHub run 48208272001 passed dashboard/package, Ubuntu and Windows checks. It did not build an ISO.
