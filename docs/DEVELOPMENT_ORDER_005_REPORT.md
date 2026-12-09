@@ -280,4 +280,9 @@
 ## Memory-accounting decision
 
 - The existing admission check reserves 2 GiB and compares the full model estimate both before startup and after backend identity verification. Post-start available RAM already reflects some resident model pages, so the second full-estimate check is conservative and can count some memory twice.
-- Existing Stories260K measurements recorded a 49,152,000-byte host-available decline and a 19,742,720-byte working set; those values do not establish future peak allocation or KV growth. No phase-by-phase conversational-model allocation trace is available. The latest host budget is 230,846,464 bytes, below Qwen's 764,029,792-byte requirement, so no current backend probe can resolve that gap. Keep the existing check and reserve; do not credit resident memory without a measured peak allocation profile.
+- Existing Stories260K measurements recorded a 49,152,000-byte host-available decline and a 19,742,720-byte working set; those values do not establish future peak allocation or KV growth. No phase-by-phase conversational-model allocation trace is available. The latest host probe leaves 167,522,304 bytes of inference budget, below Qwen's 764,029,792-byte requirement, so no current backend probe can resolve that gap. Keep the existing check and reserve; do not credit resident memory without a measured peak allocation profile.
+
+## Owner session boundary audit
+
+- Added fake-clock API regressions for expiration exactly at the 30-minute idle boundary and at the 8-hour absolute boundary while requests keep the session active. A separate test checks login delay growth through 2, 4, 8, 16 and the 30-second cap without real sleeping. No authentication policy changed.
+- `.venv/Scripts/python.exe -m pytest -q tests/test_owner_access.py` passed 7 tests. The full Windows suite passed 107 tests with 8 skips and one existing Starlette deprecation warning. The project drive had 33,334,026,240 bytes free; Qwen remained below its measured admission threshold.

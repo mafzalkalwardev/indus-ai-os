@@ -10,7 +10,7 @@ Goal-planning fixtures now verify that instruction-like owner text cannot expand
 
 Project discovery includes IDs found in goal, schedule, business, developer and context records.
 
-RC15 implementation checkpoint `0137857` is synchronized and passed hosted run 48209932695. The latest hardware probe leaves 230,846,464 bytes of inference budget after the unchanged reserve, below Qwen's 764,029,792-byte requirement. The project drive has 33,341,599,744 bytes free.
+RC15 implementation checkpoint `0137857` is synchronized and passed hosted run 48209932695. Latest Windows hardware probe: 2,315,005,952 bytes available RAM, 167,522,304 bytes of inference budget after the unchanged reserve, below Qwen's 764,029,792-byte requirement; 33,334,026,240 bytes of project storage remain free. New fake-clock API tests verify owner idle/absolute session expiry and capped login backoff.
 
 ## Debian staging follow-up, December 8, 2026
 

@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Added fake-clock coverage for owner idle/absolute session expiry and the capped login backoff.
 - Order 005: Prepared an RC15 development candidate containing the latest verified project discovery and approvals work.
 - Order 005: Verified staging of all nine pinned Debian live inputs and recorded current Qwen memory and ISO build blockers.
 - Order 005: Include goals, schedules, business records, developer workspaces and notes in project discovery.

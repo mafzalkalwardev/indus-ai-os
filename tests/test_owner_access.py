@@ -1,10 +1,12 @@
 import hashlib
 import json
+from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 import pytest
 
 from indus.main import create_app
+from indus import owner_access
 from indus.owner_access import configure_owner
 from indus.vault import open_vault, save_vault
 
@@ -76,6 +78,51 @@ def test_owner_authentication_protects_api_and_revokes_session(tmp_path, monkeyp
         second = client.post("/api/auth/login", json={"password": password}).json()["token"]
     with TestClient(create_app(tmp_path), base_url=base) as client:
         assert client.get("/api/projects", headers={"Authorization": "Bearer " + second}).status_code == 401
+
+
+def test_owner_session_idle_and_absolute_expiry_boundaries(tmp_path, monkeypatch):
+    clock = SimpleNamespace(now=1000.0)
+    monkeypatch.setattr(owner_access, "time", SimpleNamespace(monotonic=lambda: clock.now))
+    password = "Disposable session boundary passphrase"
+    monkeypatch.setattr("indus.owner_access.getpass.getpass", lambda _: password)
+    configure_owner(tmp_path / "runtime-data")
+    base = "http://127.0.0.1:8765"
+    with TestClient(create_app(tmp_path), base_url=base) as client:
+        token = client.post("/api/auth/login", json={"password": password}).json()["token"]
+        headers = {"Authorization": "Bearer " + token}
+
+        clock.now += 1799
+        assert client.get("/api/projects", headers=headers).status_code == 200
+        clock.now += 1800
+        assert client.get("/api/projects", headers=headers).status_code == 401
+
+        started = clock.now
+        token = client.post("/api/auth/login", json={"password": password}).json()["token"]
+        headers = {"Authorization": "Bearer " + token}
+        for offset in range(1700, 28800, 1700):
+            clock.now = started + offset
+            assert client.get("/api/projects", headers=headers).status_code == 200
+        clock.now = started + 28799
+        assert client.get("/api/projects", headers=headers).status_code == 200
+        clock.now = started + 28800
+        assert client.get("/api/projects", headers=headers).status_code == 401
+
+
+def test_owner_login_backoff_doubles_and_caps_without_sleep(tmp_path, monkeypatch):
+    clock = SimpleNamespace(now=5000.0)
+    monkeypatch.setattr(owner_access, "time", SimpleNamespace(monotonic=lambda: clock.now))
+    password = "Disposable login throttle passphrase"
+    monkeypatch.setattr("indus.owner_access.getpass.getpass", lambda _: password)
+    configure_owner(tmp_path / "runtime-data")
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765") as client:
+        for delay in (2, 4, 8, 16, 30, 30):
+            rejected = client.post("/api/auth/login", json={"password": "incorrect fixture password"})
+            assert rejected.status_code == 401
+            assert client.post("/api/auth/login", json={"password": password}).status_code == 429
+            clock.now += delay - 0.1
+            assert client.post("/api/auth/login", json={"password": password}).status_code == 429
+            clock.now += 0.1
+        assert client.post("/api/auth/login", json={"password": password}).status_code == 200
 
 
 def test_vault_requires_passphrase_and_rejects_tampering(tmp_path):
