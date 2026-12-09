@@ -324,6 +324,7 @@ TOOLS = {
     "terminal.lines": Tool(run_terminal, "Count lines in a workspace file.", workspace=True, path="required"),
     "browser.inspect": Tool(run_browser, "Read a page at the approved loopback origin.", browser=True),
     "browser.follow": Tool(run_browser, "Follow one named link at the approved loopback origin.", browser=True, link=True),
+    "browser.click": Tool(run_browser, "Click one exactly named button at the approved loopback origin; the page may change.", browser=True, link=True),
     "browser.screenshot": Tool(run_browser, "Capture the viewport of a page at the approved loopback origin.", browser=True),
     "desktop.open_workspace": Tool(run_desktop, "Open the project root in the native file manager.", workspace=True),
     "desktop.screenshot": Tool(capture_desktop,

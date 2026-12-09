@@ -1,4 +1,4 @@
-// Non-persistent, JavaScript-disabled browser worker for one approved loopback origin.
+// Non-persistent browser worker for one approved loopback origin.
 import {chromium} from 'playwright-core'
 
 const data = []
@@ -24,7 +24,8 @@ const browser = await chromium.launch({
 })
 try {
   const context = await browser.newContext({
-    javaScriptEnabled: false, serviceWorkers: 'block', acceptDownloads: false,
+    // Script execution is enabled only for a separately approved button click.
+    javaScriptEnabled: request.action === 'browser.click', serviceWorkers: 'block', acceptDownloads: false,
     viewport: {width: 900, height: 620}, deviceScaleFactor: 1,
   })
   // Navigation redirects may retain the first route, so disable automatic
@@ -46,6 +47,11 @@ try {
     const target = new URL(href, page.url()).href
     if (!allowed(target)) throw new Error('The link leaves the approved origin')
     await page.goto(target, {waitUntil: 'domcontentloaded'})
+  }
+  if (request.action === 'browser.click') {
+    const button = page.getByRole('button', {name: request.link, exact: true})
+    if (await button.count() !== 1) throw new Error('Expected exactly one button with that accessible name')
+    await button.click()
   }
   if (request.action === 'browser.screenshot') {
     process.stdout.write(JSON.stringify({png: (await page.screenshot()).toString('base64')}))

@@ -11,7 +11,7 @@ The [original roadmap](ROADMAP.md) remains the platform milestone record.
 | 4 Roles | Shared task and memory infrastructure, delegation and review under explicit capabilities. |
 | 5 Developer workspace | Authorized disposable project patches, allowlisted checks and rollback. |
 | 6 Memory | Scoped working memory, provenance, expiry and bounded retrieval. |
-| 7 Computer operation | Approved Windows clipboard write, Explorer selection and portable loopback browser have test evidence. General desktop and broader platform acceptance remain open. |
+| 7 Computer operation | Approved Windows clipboard write, Explorer selection and portable loopback browser navigation and exact-name button interaction have test evidence. General desktop and broader platform acceptance remain open. |
 | 8 Security | Session-bound approvals, origin checks, owner setup, vault locking, offline encrypted database recovery and runtime-wide project allowlisting verified. Broader platform isolation remains open. |
 | 9 Dashboard | Terminal history, vault controls, goal authoring, live progress, first-run setup, recovery guidance and an approvals inbox with developer patch and session-bound tool review are available. |
 | 10 Portable Debian | Snapshot build workflow, offline runtime setup, storage mount checks and diagnostics implemented. Windows and hosted Linux staged-input and shell-syntax checks passed. Authorized ISO build, reproducibility comparison and boot remain open. |

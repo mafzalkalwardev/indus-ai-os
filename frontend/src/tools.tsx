@@ -5,6 +5,7 @@ const labels: Record<string, string> = {
   'files.list': 'List workspace files', 'files.read': 'Read workspace text', 'files.write': 'Write workspace text',
   'terminal.sha256': 'Calculate SHA-256', 'terminal.lines': 'Count lines',
   'browser.inspect': 'Read local page', 'browser.follow': 'Follow a local link',
+  'browser.click': 'Click a local button',
   'browser.screenshot': 'Capture local page', 'desktop.open_workspace': 'Open workspace in file manager',
   'desktop.screenshot': 'Capture primary display',
   'clipboard.copy_file': 'Copy workspace text to Windows clipboard',
@@ -16,7 +17,7 @@ type Status = {actions: string[]; stopped: boolean}
 type AuditEvent = {at: string; action: string; result: string}
 export type ToolProposal = {
   token: string; expires_in_seconds: number
-  preview: {description: string; path?: string; url?: string; link?: string; content_bytes?: number}
+  preview: {action: string; description: string; path?: string; url?: string; link?: string; content_bytes?: number}
 }
 
 export function ToolPreview({proposal}: {proposal: ToolProposal}) {
@@ -25,7 +26,7 @@ export function ToolPreview({proposal}: {proposal: ToolProposal}) {
     <p>{preview.description}</p>
     {preview.path !== undefined && <p>Workspace path <code>{preview.path}</code></p>}
     {preview.url && <p>URL <code>{preview.url}</code></p>}
-    {preview.link && <p>Link text <code>{preview.link}</code></p>}
+    {preview.link && <p>{preview.action === 'browser.click' ? 'Button name' : 'Link text'} <code>{preview.link}</code></p>}
     {preview.content_bytes !== undefined && <p>{preview.content_bytes} bytes of UTF-8 text</p>}
     <p>Approval valid for up to {proposal.expires_in_seconds} seconds from when this preview loaded.</p>
   </div>
@@ -106,7 +107,8 @@ export function Tools({project}: {project: string}) {
         setResult(undefined)
         setProposal(await api<ToolProposal>(endpoint + '/propose', 'POST', {
           action, ...(browser ? {url: target} : needsTarget ? {path: target} : {}),
-          ...(action === 'browser.follow' && {link}), ...(action === 'files.write' && {content}),
+          ...((action === 'browser.follow' || action === 'browser.click') && {link}),
+          ...(action === 'files.write' && {content}),
         }))
       })
     }}>
@@ -117,7 +119,8 @@ export function Tools({project}: {project: string}) {
       {needsTarget && <input aria-label={browser ? 'Approved loopback URL' : 'Workspace path'}
         placeholder={browser ? 'http://127.0.0.1:8765/' : 'Relative workspace path'}
         required={action !== 'files.list'} disabled={busy || !!proposal} value={target} onChange={event => setTarget(event.target.value)} />}
-      {action === 'browser.follow' && <input aria-label="Link text" required disabled={busy || !!proposal}
+      {(action === 'browser.follow' || action === 'browser.click') && <input
+        aria-label={action === 'browser.click' ? 'Button name' : 'Link text'} required disabled={busy || !!proposal}
         value={link} onChange={event => setLink(event.target.value)} />}
       {action === 'files.write' && <textarea aria-label="File content" rows={6} disabled={busy || !!proposal}
         maxLength={262144} value={content} onChange={event => setContent(event.target.value)} />}

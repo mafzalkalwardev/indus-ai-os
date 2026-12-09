@@ -253,6 +253,8 @@ def test_desktop_tools_require_owner_approval_and_scoped_files(tmp_path, monkeyp
 
 @contextmanager
 def local_site():
+    writes = []
+
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.path == "/redirect":
@@ -263,8 +265,19 @@ def local_site():
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
             self.end_headers()
+            if self.path == "/ambiguous":
+                buttons = b'<button>Duplicate</button><button>Duplicate</button>'
+            else:
+                buttons = (b'<button onclick="document.querySelector(\'#status\').textContent=\'Applied\';'
+                           b'fetch(\'/mutate\',{method:\'POST\'}).catch(()=>{})">Apply setting</button>'
+                           b'<p id="status">Waiting</p>')
             self.wfile.write(b'<title>Scoped fixture</title><a href="/next">Next page</a>'
-                             b'<a href="/redirect">Blocked redirect</a>')
+                             b'<a href="/redirect">Blocked redirect</a>' + buttons)
+
+        def do_POST(self):
+            writes.append(self.path)
+            self.send_response(204)
+            self.end_headers()
 
         def log_message(self, *_args):
             pass
@@ -273,7 +286,7 @@ def local_site():
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         worker.start()
         try:
-            yield f"http://127.0.0.1:{server.server_port}"
+            yield f"http://127.0.0.1:{server.server_port}", writes
         finally:
             server.shutdown()
             worker.join(timeout=2)
@@ -281,7 +294,7 @@ def local_site():
 
 @pytest.mark.skipif(not os.getenv("INDUS_TEST_TOOL_BROWSER"), reason="Requires opt-in and installed Chromium")
 def test_live_browser_actions_against_local_fixture(tmp_path):
-    with local_site() as origin:
+    with local_site() as (origin, writes):
         owner_policy(tmp_path, browser_origins={"local": [origin]})
         client = TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765")
 
@@ -301,3 +314,20 @@ def test_live_browser_actions_against_local_fixture(tmp_path):
         assert run("browser.follow", link="Next page").json()["url"] == origin + "/next"
         assert run("browser.screenshot").json()["png"].startswith("iVBORw0K")
         assert run("browser.follow", link="Blocked redirect").status_code == 403
+        click = client.post(BASE + "/propose", json={
+            "action": "browser.click", "url": origin, "link": "Apply setting",
+        })
+        assert click.status_code == 200 and click.json()["preview"]["link"] == "Apply setting"
+        result = client.post(BASE + "/execute", json={"token": click.json()["token"]})
+        assert result.status_code == 200, result.text
+        assert "Applied" in result.json()["text"] and writes == []
+        assert client.post(BASE + "/execute", json={"token": click.json()["token"]}).status_code == 403
+        assert run("browser.click", link="Missing button").status_code == 403
+        ambiguous = client.post(BASE + "/propose", json={
+            "action": "browser.click", "url": origin + "/ambiguous", "link": "Duplicate",
+        })
+        assert ambiguous.status_code == 200
+        assert client.post(BASE + "/execute", json={"token": ambiguous.json()["token"]}).status_code == 403
+        assert client.post(BASE + "/propose", json={
+            "action": "browser.click", "url": "http://127.0.0.1:1/", "link": "Apply setting",
+        }).status_code == 403

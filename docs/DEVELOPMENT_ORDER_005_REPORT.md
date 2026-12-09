@@ -309,6 +309,12 @@
 - An opt-in test executed capture through the authenticated API and approval broker; it validated PNG signature, dimensions and response-size bound without emitting image contents. Timeout cleanup, invalid signatures and a corrupt chunk checksum passed `tests/test_desktop_capture.py` (5 passed, 2 platform/opt-in skips). The full Windows suite passed 114 tests with 10 skips and one existing Starlette deprecation warning. `npm run typecheck`, `npm run build`, and `pip check` passed.
 - General desktop input, multi-monitor capture and non-Windows desktop operation remain open. This is not a general sandbox for generated code. Live Qwen and Debian VM/boot gates are unchanged.
 
+## Scoped loopback browser button interaction
+
+- Added `browser.click` as a separate project-granted action. The owner reviews the approved loopback URL and exact accessible button name in a one-use preview. A fresh sandboxed browser context enables JavaScript only for this action; read-only inspection, link following and screenshots continue to disable it. Subresources and redirects remain restricted to the exact origin, and only GET requests are allowed.
+- A live local fixture clicked a button and returned the changed DOM. It verified missing and ambiguous button names are denied, the approval cannot be replayed, an unapproved origin is denied, and a click-triggered POST is stopped before reaching the fixture server. `.venv\\Scripts\\python.exe -m pytest -q --tb=short tests\\test_tools.py` with `INDUS_TEST_TOOL_BROWSER=1` passed 7 tests. The full suite passed 115 tests with 9 skips and one existing Starlette deprecation warning. `npm run typecheck` and `npm run build` passed.
+- Same-origin GETs may have effects on the owner-approved local service; each button click therefore remains a separately approved action. General native desktop input, multi-monitor capture, generated-code isolation and broader platform acceptance remain open.
+
 ## RC16 development candidate
 
 - Two local `scripts/package_release.py` builds matched at 3,683,099 bytes and SHA-256 `fd419f4530d12e80568a882d77193bcdc0c5a7f0fe87ea9387ea8c159c7fa4c8`. The archive is local at `dist/order-005/rc16-final/indus-ai-os-0.1.0rc16-beta.zip`; a second copy is under `dist/order-005/rc16-repeat/`.

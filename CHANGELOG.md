@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Added a one-use-approved loopback browser button click with exact accessible-name matching and blocked non-GET requests.
 - Order 005: Prepared unpublished RC16 with bounded speech output and owner-approved Windows primary-display capture.
 - Order 005: Added owner-approved Windows primary-display capture with a size-bounded, CRC-checked PNG response and no pixel content in tool audit.
 - Order 005: Validate synthesized speech WAV format, duration and size before returning audio or saving history.
