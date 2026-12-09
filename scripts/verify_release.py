@@ -25,13 +25,13 @@ def invoke(home, *args):
         raise RuntimeError(result.stderr.strip() or "Maintenance command failed")
 
 
-def request(port, path, method="GET", body=None):
+def request(port, path, method="GET", body=None, *, expected_status=None):
     connection = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
     try:
         connection.request(method, path, body=json.dumps(body) if body else None,
                            headers={"Content-Type": "application/json"} if body else {})
         response = connection.getresponse()
-        if response.status >= 400:
+        if (response.status >= 400 if expected_status is None else response.status != expected_status):
             raise RuntimeError(f"{method} {path} returned HTTP {response.status}")
         return response.read()
     finally:
@@ -142,6 +142,8 @@ def verify(archive: Path, expected: str):
                 raise RuntimeError("Packaged tool results were not recorded")
             base = "/api/projects/local/conversations"
             item = json.loads(request(port, base, "POST", {"title": "Release restore fixture"}))
+            excluded = "/api/projects/excluded/conversations"
+            hidden = json.loads(request(port, excluded, "POST", {"title": "Excluded release fixture"}))
         backup = home / "backup.sqlite3"
         verify_encrypted_recovery(home, expected, item["id"])
         subprocess.run([sys.executable, "-m", "indus", "--home", str(home), "backup", "--backup-to", str(backup)],
@@ -151,16 +153,27 @@ def verify(archive: Path, expected: str):
         database = home / "runtime-data" / "memory.sqlite3"
         database.rename(database.with_suffix(".before.sqlite3"))
         shutil.copyfile(backup, database)
+        config.write_text(json.dumps({"port": port, "allowed_projects": ["local"]}), encoding="utf-8")
         with launched(home, port):
             restored = json.loads(request(port, base + "/" + item["id"]))
             if restored["title"] != "Release restore fixture":
                 raise RuntimeError("Restored conversation was not found")
+            projects = json.loads(request(port, "/api/projects"))
+            if [project["id"] for project in projects] != ["local"]:
+                raise RuntimeError("Packaged project discovery did not apply the runtime allowlist")
+            request(port, f"{excluded}/{hidden['id']}", expected_status=403)
+            request(port, excluded, "POST", {"title": "Denied release write"}, expected_status=403)
+            request(port, "/api/tools/excluded", expected_status=403)
+        with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as snapshot:
+            row = snapshot.execute("SELECT title FROM conversations WHERE id=?", (hidden["id"],)).fetchone()
+            if row != ("Excluded release fixture",):
+                raise RuntimeError("Project restriction removed the previously stored conversation")
         return {
             "sha256": expected, "platform": hardware["os"], "architecture": hardware["arch"],
             "startup_ms": round(startup_ms, 2), "health_median_ms": round(statistics.median(samples), 2),
             "health_p95_ms": round(sorted(samples)[18], 2), "requests": len(samples),
             "assets": "passed", "shutdown": "passed", "backup_restore": "passed", "tool_history": "passed",
-            "encrypted_recovery": "passed",
+            "encrypted_recovery": "passed", "project_access": "passed",
         }
 
 

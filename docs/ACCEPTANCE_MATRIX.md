@@ -34,6 +34,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | RC11 package | Two local builds matched. Packaged Windows commands restored the encrypted fixture conversation, and staged assets, tools, shutdown and plaintext restore passed. |
 | Clipboard and desktop | Local fixtures covered owner sign-in, file scope, preview and one-use approval. Hosted Windows passed Unicode clipboard write/readback with the exclusion format and the native Explorer selection call for a disposable file. |
 | Portable browser | Extracted RC12 ran the packaged worker in Edge against a disposable loopback site. Inspection, link following, screenshot and blocked redirect passed. |
+| RC13 package | Matching local builds and staged Windows verification passed. After restoring the fixture database, the packaged runtime limited discovery to the allowed project, denied reads and writes for the excluded project, and preserved its stored conversation. |
 | Tool history | API tests passed newest-first order, limit, scope, interrupted-line handling and omission of paths, contents and tokens. Authenticated Edge used the real preview, approval and history controls. |
 | RC6 package | Two local archives matched. Windows staged dashboard, tool approval, diagnostics, audit history, graceful shutdown, restart and SQLite backup restoration passed. |
 | Portable Debian | Snapshot plan and cross-platform staged input hashes verified. Build evidence passed positive and missing-UEFI fixture tests. Actual ISO build, firmware boot and removable storage acceptance remain open. |

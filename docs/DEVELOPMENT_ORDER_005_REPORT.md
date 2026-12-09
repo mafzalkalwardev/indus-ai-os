@@ -204,3 +204,9 @@
 - `allowed_projects` in the portable runtime configuration restricts project discovery, project routes and background execution. The default keeps existing projects eligible. Excluded rows stay in SQLite and can become eligible again after an authorized configuration change and restart.
 - The authenticated regression test verified project discovery, denied reads and writes, and dormant tasks, schedules and goals for an excluded project after restart. The real local worker completed a permitted job and advanced a permitted goal to verification. `.venv/Scripts/python.exe -m pytest -q` passed 101 tests with 8 skips.
 - Windows reported 1,853,960,192 bytes of available RAM and 33,364,611,072 bytes of project storage free at the checkpoint. Broader system isolation and production acceptance remain open. The next local release gate is a staged package verification with the project policy enabled.
+
+## RC13 staged verification
+
+- `npm run typecheck` and `npm run build` passed. Two `scripts/package_release.py` builds matched at 3,677,983 bytes and SHA-256 `3dd3a5bf1d4b9c18078e791106fdca9dcd6b9fa54fc075bdeb9770971a8e3c22`. The candidate remains local at `dist/order-005/verified/indus-ai-os-0.1.0rc13-beta.zip`.
+- `scripts/verify_release.py` passed on Windows AMD64. It restored the fixture database, then verified allowlisted discovery, HTTP 403 for an excluded conversation read and write and tool listing, and preservation of the excluded conversation on disk. Dashboard assets, tool history, shutdown and encrypted restore passed. Startup took 2,637.07 ms. Twenty health requests measured 1.76 ms median and 14.40 ms p95.
+- Live Qwen, authorized ISO build and boot, and production acceptance remain open.

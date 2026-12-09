@@ -15,4 +15,4 @@ The [original roadmap](ROADMAP.md) remains the platform milestone record.
 | 8 Security | Session-bound approvals, origin checks, owner setup, vault locking, offline encrypted database recovery and runtime-wide project allowlisting verified. Broader platform isolation remains open. |
 | 9 Dashboard | Terminal history, vault controls, goal authoring, live progress, first-run setup and recovery guidance are available. |
 | 10 Portable Debian | Snapshot build workflow, offline runtime setup, storage mount checks and diagnostics implemented. Authorized ISO build, reproducibility comparison and boot remain open. |
-| 11 Release | RC12 reproduced locally and passed staged Windows tool, dashboard and encrypted restore checks. Production and boot acceptance remain open. |
+| 11 Release | RC13 reproduced locally and passed staged Windows dashboard, tool, project policy and backup recovery checks. Production and boot acceptance remain open. |
