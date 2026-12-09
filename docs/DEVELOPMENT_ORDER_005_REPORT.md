@@ -230,3 +230,9 @@
 - Approvals now lists the original previews for pending tools created by the active owner session in the selected project. It uses the existing execute and discard endpoints. The broker retains the 60-second expiry, one-use token, live policy check and emergency stop. Tokens stay in the authenticated API response and page state.
 - Frontend type checking, production build and authenticated Edge smoke passed. Edge moved a disposable Terminal write into Approvals, executed it, confirmed the pending list cleared and checked the Terminal audit. The local suite passed 102 tests with 8 skips. The targeted owner and tool suite passed 10 tests with 1 skip after retaining the original preview in memory.
 - Next independent scope is staging an updated candidate with the verified approvals center. Live Qwen, ISO boot and production acceptance remain open.
+
+## RC14 staged owner approvals
+
+- `npm run typecheck` and `npm run build` passed. Two local `scripts/package_release.py` outputs matched at 3,680,159 bytes and SHA-256 `8cebe31ea38ff009b7db782e20e903857b08f55a70b9b76870d2c6c6d1253b5c`. The archive is local at `dist/order-005/rc14-final/indus-ai-os-0.1.0rc14-beta.zip`.
+- `scripts/verify_release.py` initialized a disposable owner using the staged CLI, then signed in against the staged application. It verified unauthenticated rejection, pending workflow and tool discovery, original preview equality, resolved requests disappearing and one-use replay rejection. Project restrictions, dashboard assets, tool history, shutdown and both recovery paths passed. Windows AMD64 started in 2,148.24 ms. Twenty health requests measured 14.46 ms median and 16.12 ms p95.
+- Free project storage was 33,349,386,240 bytes at preflight. Next independent scope is reviewing remaining Order 005 acceptance gaps against the current implementation. Live Qwen, authorized ISO build and boot, and production acceptance remain open.

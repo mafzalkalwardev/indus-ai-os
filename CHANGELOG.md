@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Prepared RC14 with the project approvals inbox and staged owner approval checks.
 - Order 005: Added session-bound tool previews, execution and discard to the project approvals page.
 - Order 005: Added review of saved developer patches from the project approvals inbox.
 - Order 005: Added a project approvals inbox for pending goal plans, workflow tasks, and business proposals.
