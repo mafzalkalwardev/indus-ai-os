@@ -263,3 +263,8 @@
 
 - Project discovery now unions every project-scoped table, including scheduled jobs, goals, business integrations, developer workspaces and context notes. Existing named projects, conversations, knowledge records and jobs remain included. Runtime allowlisting still filters the combined result.
 - The regression test inserted project records into each scoped store without adding rows to the project catalog. The API returned all those project IDs. The full local suite passed with 105 tests and 8 skips. The next release should repeat staged project-allowlist verification after packaging.
+
+## Debian live input staging
+
+- Windows staged and reverified Debian live inputs at `dist/order-005/debian-stage-3e2a726`. All nine declared inputs matched their checkout SHA-256 values, and the GPT/FAT32/ext4/NTFS layout validated.
+- Shell syntax was not checked by the Windows stage command. `wsl -d Ubuntu --exec /bin/true` failed because the registered ext4 virtual disk path is missing. No ISO build or boot was attempted.
