@@ -35,6 +35,10 @@ class Replan(BaseModel):
     use_context: bool = False
 
 
+class GoalPlanInput(GoalIntent):
+    use_context: bool = False
+
+
 def install_goals(app, goals, owner, inference_slot, manager_factory, context_memory=None):
     def require_owner():
         if not owner.enabled:
@@ -56,14 +60,23 @@ def install_goals(app, goals, owner, inference_slot, manager_factory, context_me
         return goals.submit(project, spec)
 
     @app.post("/api/projects/{project}/goals/plan", status_code=201)
-    async def plan(project: Project, request: Request, intent: GoalIntent):
+    async def plan(project: Project, request: Request, data: GoalPlanInput):
         require_owner()
+        intent = GoalIntent.model_validate(data.model_dump(exclude={"use_context"}))
         if inference_slot.locked():
             raise HTTPException(409, "An inference request is already running")
         async with inference_slot:
             try:
                 manager = await run_in_threadpool(manager_factory)
-                spec = await while_connected(request, propose(manager, intent))
+                project_context = None
+                if data.use_context:
+                    if context_memory is None:
+                        raise HTTPException(403, "Curated project context is unavailable")
+                    query = " ".join([intent.objective, *intent.criteria])
+                    project_context = await run_in_threadpool(context_memory.context, project, query)
+                spec = await while_connected(
+                    request, propose(manager, intent, project_context=project_context),
+                )
             except InvalidPlan as error:
                 raise HTTPException(422, str(error)) from None
             except InferenceError as error:

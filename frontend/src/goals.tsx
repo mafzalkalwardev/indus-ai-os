@@ -27,7 +27,8 @@ export function Goals({project, review}: {project: string; review?: string}) {
   const [busy, setBusy] = useState(false)
   const [edit, setEdit] = useState<{id: string; revision: number; steps: string}>()
   const [feedback, setFeedback] = useState('')
-  const [useContext, setUseContext] = useState(false)
+  const [useProjectContext, setUseProjectContext] = useState(false)
+  const [useGoalContext, setUseGoalContext] = useState(false)
   const [error, setError] = useState('')
   const report = (failure: unknown) => setError(failure instanceof Error ? failure.message : 'Goal request failed')
   async function refresh() {
@@ -92,6 +93,7 @@ export function Goals({project, review}: {project: string; review?: string}) {
           if (!reports.length) throw new Error('Select at least one inventory capability')
           const created = await api<Goal>(path + (modelPlan ? '/plan' : ''), 'POST', {
             objective, criteria: checks, capabilities, priority, max_seconds: maxSeconds,
+            ...(modelPlan && {use_context: useProjectContext}),
             ...(!modelPlan && {steps: capabilities.map(capability => ({
               id: capability, capability, depends_on: reports.some(report => report === capability) ? [] : reports,
             }))}),
@@ -100,6 +102,7 @@ export function Goals({project, review}: {project: string; review?: string}) {
           select(await api<Goal>(path + '/' + created.id))
           setObjective('')
           setCriteria('')
+          setUseProjectContext(false)
         })
       }}>
         <label>Objective <input required maxLength={1000} value={objective} onChange={e => setObjective(e.target.value)} /></label>
@@ -118,6 +121,9 @@ export function Goals({project, review}: {project: string; review?: string}) {
           onChange={event => setMaxSeconds(event.target.valueAsNumber)} /></label>
         <label><input type="checkbox" checked={modelPlan} onChange={e => setModelPlan(e.target.checked)} />
           Ask the local model to propose the steps</label>
+        {modelPlan && <label><input type="checkbox" checked={useProjectContext}
+          onChange={event => setUseProjectContext(event.target.checked)} />
+          Include saved project notes in the initial plan</label>}
         <div className="actions">
           <button disabled={busy}>Create goal</button>
           <button type="button" disabled={busy} onClick={() => act(refresh)}>Refresh goals</button>
@@ -130,7 +136,7 @@ export function Goals({project, review}: {project: string; review?: string}) {
       <ul>{items.map(item => <li key={item.id}><button disabled={busy} onClick={() => act(async () => {
         setEdit(undefined)
         setFeedback('')
-        setUseContext(false)
+        setUseGoalContext(false)
         select(await api<Goal>(path + '/' + item.id))
       })}>{item.specification.objective} · {item.state}</button></li>)}</ul>
       {selected && <section>
@@ -165,16 +171,17 @@ export function Goals({project, review}: {project: string; review?: string}) {
             event.preventDefault()
             void act(async () => {
               await api(path + '/' + selected.id + '/replan', 'POST', {
-                revision: selected.revision, feedback, use_context: useContext,
+                revision: selected.revision, feedback, use_context: useGoalContext,
               })
               setFeedback('')
-              setUseContext(false)
+              setUseGoalContext(false)
               await refresh()
             })
           }}>
             <label>Feedback for the local model <input required maxLength={400} value={feedback}
               onChange={event => setFeedback(event.target.value)} /></label>
-            <label><input type="checkbox" checked={useContext} onChange={event => setUseContext(event.target.checked)} />
+            <label><input type="checkbox" checked={useGoalContext}
+              onChange={event => setUseGoalContext(event.target.checked)} />
               Include saved project and goal notes for this replan</label>
             <button disabled={busy || !feedback.trim()}>
               {selected.state === 'FAILED' ? 'Request recovery plan' : 'Request revised plan'}
