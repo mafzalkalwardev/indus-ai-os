@@ -187,3 +187,7 @@
 - RC11 hosted run 48150206856 passed and reproduced the checksum and encrypted restore. The host recorded 1,416,433,664 bytes available RAM and zero inference budget.
 - `clipboard.copy_file` replaces Windows clipboard text with the approved workspace file through a fixed child process. It requires an owner session, a project grant and a one-use approval. The clipboard exclusion format is set before data is published. The broker does not expose a clipboard read API.
 - The local broker fixture passed. Windows denied creation of a private window station before touching its clipboard, including with reduced requested rights. Native write and readback are restricted to disposable GitHub-hosted Windows runners. The owner's clipboard was not accessed.
+
+## Scoped Windows Explorer selection
+
+- The broker validates the approved workspace path and regular-file status before passing it to a fixed Windows Explorer selection adapter. The Windows Shell receives a file identifier rather than a shell command. Local broker tests passed file scope, preview, owner gate and approval checks. The native test is restricted to a disposable hosted Windows runner.

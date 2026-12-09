@@ -46,3 +46,19 @@ finally:
     user.CloseClipboard()
 """], capture_output=True, text=True, timeout=15)
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.skipif(
+    sys.platform != "win32" or os.environ.get("GITHUB_ACTIONS") != "true"
+    or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted",
+    reason="Native Explorer launch requires a disposable GitHub-hosted Windows runner",
+)
+def test_native_explorer_accepts_disposable_workspace_item(tmp_path):
+    script = Path(__file__).resolve().parents[1] / "backend/indus/windows_desktop.py"
+    workspace = tmp_path / "workspace with spaces"
+    workspace.mkdir()
+    item = workspace / "fixture.txt"
+    item.write_text("Disposable Explorer fixture", encoding="utf-8")
+    result = subprocess.run([sys.executable, "-I", "-B", str(script)], input=str(item).encode("utf-8"),
+                            capture_output=True, timeout=15)
+    assert result.returncode == 0, result.stderr.decode("utf-8", errors="replace")

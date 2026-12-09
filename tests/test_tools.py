@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+from pathlib import Path
 import threading
 import sys
 from zipfile import ZipFile
@@ -174,15 +175,17 @@ def test_tool_history_is_bounded_and_project_scoped(tmp_path):
     assert [event["result"] for event in client.get("/api/tools/other/history").json()["events"]] == ["denied"]
 
 
-def test_clipboard_requires_owner_approval_and_copies_scoped_text(tmp_path, monkeypatch):
+def test_desktop_tools_require_owner_approval_and_scoped_files(tmp_path, monkeypatch):
     from indus.owner_access import configure_owner
 
     owner_policy(tmp_path)
     base = "http://127.0.0.1:8765"
     tool = {"action": "clipboard.copy_file", "path": "fixture.txt"}
+    reveal = {"action": "desktop.reveal_file", "path": "fixture.txt"}
     with TestClient(create_app(tmp_path), base_url=base) as client:
         assert tool["action"] not in client.get(BASE).json()["actions"]
         assert client.post(BASE + "/propose", json=tool).status_code == 403
+        assert client.post(BASE + "/propose", json=reveal).status_code == 403
     password = "Disposable Clipboard fixture"
     monkeypatch.setattr("getpass.getpass", lambda _: password)
     data = tmp_path / "runtime-data"
@@ -193,10 +196,9 @@ def test_clipboard_requires_owner_approval_and_copies_scoped_text(tmp_path, monk
     (workspace / "fixture.txt").write_bytes(payload)
     calls = []
 
-    async def run(options, contents, root, _description):
-        assert options[0].endswith("windows_clipboard.py")
+    async def run(options, contents, root, _description, **_kwargs):
         assert root == workspace
-        calls.append(contents)
+        calls.append((Path(options[0]).name, contents))
 
     monkeypatch.setattr("indus.tool_providers.run_python", run)
     with TestClient(create_app(tmp_path), base_url=base) as client:
@@ -211,9 +213,15 @@ def test_clipboard_requires_owner_approval_and_copies_scoped_text(tmp_path, monk
         assert client.post(BASE + "/execute", json={"token": approval["token"]}).json() == {
             "copied_bytes": len(payload),
         }
-        assert calls == [payload]
+        assert calls == [("windows_clipboard.py", payload)]
         assert client.post(BASE + "/execute", json={"token": approval["token"]}).status_code == 403
         assert "Private fixture" not in (data / "tool-audit.jsonl").read_text()
+        denied = client.post(BASE + "/propose", json=reveal | {"path": "../outside.txt"})
+        assert denied.status_code == 403
+        selection = client.post(BASE + "/propose", json=reveal).json()
+        assert len(calls) == 1 and selection["preview"]["path"] == "fixture.txt"
+        assert client.post(BASE + "/execute", json={"token": selection["token"]}).json() == {"selected": True}
+        assert calls[-1] == ("windows_desktop.py", str(workspace / "fixture.txt").encode("utf-8"))
 
 
 @contextmanager

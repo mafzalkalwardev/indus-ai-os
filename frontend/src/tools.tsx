@@ -7,6 +7,7 @@ const labels: Record<string, string> = {
   'browser.inspect': 'Read local page', 'browser.follow': 'Follow a local link',
   'browser.screenshot': 'Capture local page', 'desktop.open_workspace': 'Open workspace in file manager',
   'clipboard.copy_file': 'Copy workspace text to Windows clipboard',
+  'desktop.reveal_file': 'Select workspace file in Windows Explorer',
   'document.extract': 'Extract document text', 'diagnostics.resources': 'Read hardware resources',
 }
 

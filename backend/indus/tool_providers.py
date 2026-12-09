@@ -105,14 +105,14 @@ def write_file(path: Path, content: str):
     return {"bytes": len(payload)}
 
 
-async def run_python(options: tuple[str, ...], payload: bytes, root: Path, description: str):
+async def run_python(options: tuple[str, ...], payload: bytes, root: Path, description: str, *, timeout=3):
     process = await asyncio.create_subprocess_exec(
         sys.executable, "-I", "-B", *options,
         cwd=root, env=child_environment(), stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.DEVNULL,
     )
     try:
-        output, _ = await asyncio.wait_for(process.communicate(payload), timeout=3)
+        output, _ = await asyncio.wait_for(process.communicate(payload), timeout=timeout)
         if process.returncode:
             raise ToolDenied(f"{description} failed")
         return output
@@ -221,6 +221,16 @@ async def run_desktop(_request: ToolInput, root: Path):
     return open_workspace(root)
 
 
+async def reveal_workspace_file(request: ToolInput, root: Path):
+    path = checked_path(root, request.path)
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ToolDenied("Choose a regular workspace file")
+    script = Path(__file__).with_name("windows_desktop.py")
+    await run_python((str(script),), str(path).encode("utf-8"), root, "Explorer selection", timeout=8)
+    return {"selected": True}
+
+
 async def copy_workspace_text(request: ToolInput, root: Path):
     if sys.platform != "win32":
         raise ToolDenied("Native clipboard writing requires Windows")
@@ -305,6 +315,8 @@ TOOLS = {
     "browser.follow": Tool(run_browser, "Follow one named link at the approved loopback origin.", browser=True, link=True),
     "browser.screenshot": Tool(run_browser, "Capture the viewport of a page at the approved loopback origin.", browser=True),
     "desktop.open_workspace": Tool(run_desktop, "Open the project root in the native file manager.", workspace=True),
+    "desktop.reveal_file": Tool(reveal_workspace_file, "Select this workspace file in Windows Explorer.",
+                                workspace=True, path="required", owner_required=True, platform="win32"),
     "clipboard.copy_file": Tool(copy_workspace_text, "Replace the Windows clipboard with this workspace file's text.",
                                 workspace=True, path="required", owner_required=True, platform="win32"),
     "document.extract": Tool(extract_document, "Extract text from a workspace document.", workspace=True, path="required",
