@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import secrets
 import stat
+import sys
 import time
 from typing import Literal
 
@@ -101,15 +102,17 @@ class ToolBroker:
                     break
         return events
 
-    def permitted(self, project: str):
+    def permitted(self, project: str, session: bytes | None = None):
         policy = read_policy(self.home)
         if self.stopped or not policy.enabled or not re.fullmatch(PROJECT, project):
             return []
-        return sorted(set(policy.projects.get(project, [])) & ACTIONS)
+        return sorted(name for name in set(policy.projects.get(project, [])) & ACTIONS
+                      if TOOLS[name].platform in {None, sys.platform}
+                      and (not TOOLS[name].owner_required or session is not None))
 
     def prepare(self, project: str, request: ToolInput, session: bytes | None = None):
         try:
-            if request.action not in self.permitted(project):
+            if request.action not in self.permitted(project, session):
                 raise ToolDenied("Tool is not permitted for this project")
             preview = TOOLS[request.action].preview(request)
             self.check_browser(project, request)
@@ -154,7 +157,7 @@ class ToolBroker:
         if self.running is not None:
             raise ToolDenied("A tool is already running")
         request = self.take(project, token, session)
-        if request.action not in self.permitted(project):
+        if request.action not in self.permitted(project, session):
             self.log(project, request.action, "denied")
             raise ToolDenied("Tool is no longer permitted")
         self.log(project, request.action, "started")

@@ -28,9 +28,9 @@ def install_tools(app: FastAPI, home: Path, data: Path, owner: OwnerAccess):
         return session
 
     @app.get("/api/tools/{project}")
-    async def tools(project: Project):
+    async def tools(project: Project, request: Request):
         try:
-            return {"actions": broker.permitted(project), "stopped": broker.stopped}
+            return {"actions": broker.permitted(project, approval_session(request)), "stopped": broker.stopped}
         except ToolDenied as error:
             raise HTTPException(403, str(error)) from None
 

@@ -181,3 +181,9 @@
 - Updates and recovery shows the offline backup and restore commands. Edge verified the setup wizard, authenticated dashboard and visible recovery guidance. The staged verifier ran the encrypted CLI commands against the staged runtime and recovered the recorded fixture conversation into a separate temporary home.
 - Two builds of `dist/order-005/verified/indus-ai-os-0.1.0rc11-beta.zip` matched SHA-256 `fba5c207afa2a3fe138a93f859cc098833c77aeaff7901c975fc347515c19c17` (384,949 bytes). Windows staged startup, bundled assets, tool history, shutdown and both restore checks passed. The archive remains local.
 - The full local Windows suite passed 99 tests with 6 skips.
+
+## Owner-approved Windows clipboard
+
+- RC11 hosted run 48150206856 passed and reproduced the checksum and encrypted restore. The host recorded 1,416,433,664 bytes available RAM and zero inference budget.
+- `clipboard.copy_file` replaces Windows clipboard text with the approved workspace file through a fixed child process. It requires an owner session, a project grant and a one-use approval. The clipboard exclusion format is set before data is published. The broker does not expose a clipboard read API.
+- The local broker fixture passed. Windows denied creation of a private window station before touching its clipboard, including with reduced requested rights. Native write and readback are restricted to disposable GitHub-hosted Windows runners. The owner's clipboard was not accessed.

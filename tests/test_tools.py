@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 import threading
+import sys
 from zipfile import ZipFile
 
 from fastapi.testclient import TestClient
@@ -171,6 +172,48 @@ def test_tool_history_is_bounded_and_project_scoped(tmp_path):
         "succeeded", "started", "proposed",
     ]
     assert [event["result"] for event in client.get("/api/tools/other/history").json()["events"]] == ["denied"]
+
+
+def test_clipboard_requires_owner_approval_and_copies_scoped_text(tmp_path, monkeypatch):
+    from indus.owner_access import configure_owner
+
+    owner_policy(tmp_path)
+    base = "http://127.0.0.1:8765"
+    tool = {"action": "clipboard.copy_file", "path": "fixture.txt"}
+    with TestClient(create_app(tmp_path), base_url=base) as client:
+        assert tool["action"] not in client.get(BASE).json()["actions"]
+        assert client.post(BASE + "/propose", json=tool).status_code == 403
+    password = "Disposable Clipboard fixture"
+    monkeypatch.setattr("getpass.getpass", lambda _: password)
+    data = tmp_path / "runtime-data"
+    configure_owner(data)
+    workspace = data / "workspaces" / "local"
+    workspace.mkdir(parents=True)
+    payload = "Private fixture ☀".encode("utf-8")
+    (workspace / "fixture.txt").write_bytes(payload)
+    calls = []
+
+    async def run(options, contents, root, _description):
+        assert options[0].endswith("windows_clipboard.py")
+        assert root == workspace
+        calls.append(contents)
+
+    monkeypatch.setattr("indus.tool_providers.run_python", run)
+    with TestClient(create_app(tmp_path), base_url=base) as client:
+        token = client.post("/api/auth/login", json={"password": password}).json()["token"]
+        client.headers["Authorization"] = "Bearer " + token
+        proposed = client.post(BASE + "/propose", json=tool)
+        if sys.platform != "win32":
+            assert proposed.status_code == 403
+            return
+        approval = proposed.json()
+        assert approval["preview"]["path"] == "fixture.txt" and not calls
+        assert client.post(BASE + "/execute", json={"token": approval["token"]}).json() == {
+            "copied_bytes": len(payload),
+        }
+        assert calls == [payload]
+        assert client.post(BASE + "/execute", json={"token": approval["token"]}).status_code == 403
+        assert "Private fixture" not in (data / "tool-audit.jsonl").read_text()
 
 
 @contextmanager

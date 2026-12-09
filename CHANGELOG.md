@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Added owner-approved copying of bounded workspace text to the Windows clipboard.
 - Order 005: Prepared RC11 with dashboard recovery guidance and staged encrypted backup verification.
 - Order 005: Added passphrase-encrypted SQLite backups and authenticated restore into a new runtime home.
 - Order 005: Added first-run browser owner setup authorized by a one-time code displayed in the local terminal.

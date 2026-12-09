@@ -221,6 +221,22 @@ async def run_desktop(_request: ToolInput, root: Path):
     return open_workspace(root)
 
 
+async def copy_workspace_text(request: ToolInput, root: Path):
+    if sys.platform != "win32":
+        raise ToolDenied("Native clipboard writing requires Windows")
+    path = checked_path(root, request.path)
+    payload = read_file(path)
+    if not payload or len(payload) > 32 * 1024 or b"\x00" in payload:
+        raise ToolDenied("Choose a nonempty UTF-8 text file of at most 32 KiB")
+    try:
+        payload.decode("utf-8")
+    except UnicodeError:
+        raise ToolDenied("Choose a UTF-8 text file") from None
+    script = Path(__file__).with_name("windows_clipboard.py")
+    await run_python((str(script),), payload, root, "The local clipboard write")
+    return {"copied_bytes": len(payload)}
+
+
 DOCUMENT_TYPES = {".txt": TEXT, ".md": "text/markdown", ".docx": DOCX}
 
 
@@ -245,6 +261,8 @@ class Tool:
     browser: bool = False
     link: bool = False
     suffixes: frozenset[str] = frozenset()
+    owner_required: bool = False
+    platform: str | None = None
 
     def preview(self, request: ToolInput):
         if self.path == "required" and not request.path:
@@ -287,6 +305,8 @@ TOOLS = {
     "browser.follow": Tool(run_browser, "Follow one named link at the approved loopback origin.", browser=True, link=True),
     "browser.screenshot": Tool(run_browser, "Capture the viewport of a page at the approved loopback origin.", browser=True),
     "desktop.open_workspace": Tool(run_desktop, "Open the project root in the native file manager.", workspace=True),
+    "clipboard.copy_file": Tool(copy_workspace_text, "Replace the Windows clipboard with this workspace file's text.",
+                                workspace=True, path="required", owner_required=True, platform="win32"),
     "document.extract": Tool(extract_document, "Extract text from a workspace document.", workspace=True, path="required",
                              suffixes=frozenset(DOCUMENT_TYPES)),
     "diagnostics.resources": Tool(system_resources, "Read host hardware and available resources."),
