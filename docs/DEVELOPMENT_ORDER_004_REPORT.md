@@ -32,3 +32,8 @@ Run `./scripts/verify_live_inference.ps1` from a regular PowerShell with Codex a
 - A fixture returned an invalid action first, then a valid memory report. API and runtime tests verified scope, explicit approval and persistent execution output. The live model planner remains unverified. The scheduler now uses the claim timestamp for newly due jobs, fixing a regression exposed when the clock ticked between scheduling and claiming.
 - General model process lifecycle controls, continuous monitoring, live Qwen conversation and live planning remain pending. The workspace has no configured owner credentials.
 - Final local `python -m pytest -q`: 64 passed, 5 optional/platform skips. `pip check`, dashboard type check/build and authenticated Edge smoke passed. The final hardware-only recheck measured 217,427,968 bytes of inference budget and 33,508,409,344 bytes free on the project drive.
+
+## Recheck on the Order 005 continuation
+
+- RC12 checkpoint `3e48d4a` matched the private remote and passed hosted CI run 48201340901. The managed lifecycle and later security and orchestration work are covered in the [Order 005 report](DEVELOPMENT_ORDER_005_REPORT.md).
+- `./scripts/verify_live_inference.ps1 -Qwen` exited at preflight with 2,211,778,560 bytes available RAM and 64,294,912 bytes of inference budget against 764,029,792 required. Free project storage was 33,364,639,744 bytes. The 2 GiB reserve held and the verifier stopped before download or startup. Live conversation and planning remain open in issue #18.
