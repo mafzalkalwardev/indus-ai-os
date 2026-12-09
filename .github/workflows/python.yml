@@ -27,6 +27,7 @@ jobs:
   dashboard:
     outputs:
       package_sha256: ${{ steps.package.outputs.sha256 }}
+      package_manifest: ${{ steps.package.outputs.manifest }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -53,6 +54,8 @@ jobs:
           printf '%s\n' "$output"
           digest="$(python -c 'import json,sys; print(json.loads(sys.argv[1])["sha256"])' "$output")"
           printf 'sha256=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+          manifest="$(python -c 'import json,zipfile; from pathlib import Path; p=next(Path("dist").glob("indus-ai-os-*.zip")); z=zipfile.ZipFile(p); print(json.dumps(json.loads(z.read("release-manifest.json"))["files"],separators=(",",":")))')"
+          printf 'manifest=%s\n' "$manifest" >> "$GITHUB_OUTPUT"
       - run: python scripts/verify_release.py dist/indus-ai-os-*.zip
       - name: Install the packaged runtime from verified local wheels
         shell: bash
@@ -69,6 +72,7 @@ jobs:
   package-windows:
     outputs:
       package_sha256: ${{ steps.package.outputs.sha256 }}
+      package_manifest: ${{ steps.package.outputs.manifest }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -93,6 +97,9 @@ jobs:
         run: |
           $record = python scripts/package_release.py | ConvertFrom-Json
           "sha256=$($record.sha256)" >> $env:GITHUB_OUTPUT
+          $archive = Get-ChildItem dist -Filter 'indus-ai-os-*.zip' | Select-Object -First 1
+          $manifest = python -c "import json,zipfile,sys; print(json.dumps(json.loads(zipfile.ZipFile(sys.argv[1]).read('release-manifest.json'))['files'],separators=(',',':')))" $archive.FullName
+          "manifest=$manifest" >> $env:GITHUB_OUTPUT
       - name: Verify Windows package
         shell: pwsh
         run: |
@@ -107,8 +114,25 @@ jobs:
         env:
           WINDOWS_SHA256: ${{ needs.package-windows.outputs.package_sha256 }}
           LINUX_SHA256: ${{ needs.dashboard.outputs.package_sha256 }}
+          WINDOWS_MANIFEST: ${{ needs.package-windows.outputs.package_manifest }}
+          LINUX_MANIFEST: ${{ needs.dashboard.outputs.package_manifest }}
         shell: bash
         run: |
-          printf 'Windows SHA-256: %s\nLinux SHA-256: %s\n' "$WINDOWS_SHA256" "$LINUX_SHA256"
-          test -n "$WINDOWS_SHA256"
-          test "$WINDOWS_SHA256" = "$LINUX_SHA256"
+          python - <<'PY'
+          import json
+          import os
+          import sys
+
+          windows = os.environ["WINDOWS_SHA256"]
+          linux = os.environ["LINUX_SHA256"]
+          print(f"Windows SHA-256: {windows}")
+          print(f"Linux SHA-256: {linux}")
+          windows_files = json.loads(os.environ["WINDOWS_MANIFEST"])
+          linux_files = json.loads(os.environ["LINUX_MANIFEST"])
+          different = sorted(path for path in windows_files.keys() | linux_files.keys()
+                             if windows_files.get(path) != linux_files.get(path))
+          for path in different:
+              print(f"File differs: {path}")
+          if not windows or windows != linux or different:
+              sys.exit(1)
+          PY
