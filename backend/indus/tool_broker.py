@@ -197,4 +197,6 @@ class ToolBroker:
         if tool.workspace:
             root = checked_path(self.workspaces, project)
             root.mkdir(parents=True, exist_ok=True)
+            if not any(child.name == project for child in self.workspaces.iterdir()):
+                raise ToolDenied("Workspace directory name does not match the project ID")
         return await tool.execute(request, root or self.workspaces.parent)

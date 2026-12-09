@@ -65,6 +65,33 @@ def test_scoped_files_terminal_approval_and_audit(tmp_path):
     assert '"result": "succeeded"' in audit and '"result": "denied"' in audit
 
 
+def test_workspace_directory_spelling_respects_project_id(tmp_path):
+    owner_policy(tmp_path, projects={"local": ["files.read"], "LOCAL": ["files.read"]})
+    client = TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765")
+    storage = tmp_path / "runtime-data" / "workspaces"
+    root = storage / "local"
+    root.mkdir(parents=True)
+    name = "fixture.txt"
+    (root / name).write_text("Scoped fixture", encoding="utf-8")
+
+    def read(project):
+        endpoint = f"/api/tools/{project}"
+        proposal = client.post(endpoint + "/propose", json={"action": "files.read", "path": name})
+        assert proposal.status_code == 200
+        return client.post(endpoint + "/execute", json={"token": proposal.json()["token"]})
+
+    assert read("local").json()["text"] == "Scoped fixture"
+    aliases_existing = (storage / "LOCAL").exists()
+    wrong_project = read("LOCAL")
+    if aliases_existing:
+        assert wrong_project.status_code == 403
+        assert wrong_project.json()["detail"] == "Workspace directory name does not match the project ID"
+    else:
+        assert wrong_project.status_code == 422
+        (storage / "LOCAL" / name).write_text("Separate fixture", encoding="utf-8")
+        assert read("LOCAL").json()["text"] == "Separate fixture"
+
+
 def test_revalidate_policy_and_cancel_running_command(tmp_path, monkeypatch):
     owner_policy(tmp_path)
     data = tmp_path / "data"

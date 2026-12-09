@@ -4,7 +4,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 
 | Gate | Evidence |
 | --- | --- |
-| Repository | Verified `f0576b2`; PR #16 targets main, PR #17 targets its development branch. Both are drafts. |
+| Repository | Private draft PRs #16, #17 and #19 form the stack from main through portable foundation, Order 004 and Order 005. The RC14 checkpoint `750b6ad` matched the remote and passed hosted CI run 48205707099. |
 | Managed CPU backend | Checksum rejection, authenticated startup handshake and post-launch memory rejection passed with fixtures. A real guardian process exited after its owning pipe closed. |
 | Managed downloads | Fixture tests passed authenticated approval, byte progress, cancellation and resumption after restart via validated HTTP range, exact checksum completion and unapproved redirect denial. No actual vendor model was downloaded for this checkpoint. |
 | Managed switching | Fixtures covered rejecting an unknown model before stopping, measuring memory after stopping, restoring the previous model after denied admission, and successful replacement. Live switching remains open. |
@@ -29,6 +29,7 @@ The historical RC3 evidence is in [the release test matrix](TEST_MATRIX.md).
 | Computer tools | Provider tests covered previews, scope, grant changes, replay, timeout, stop, scoped DOCX extraction and a real hardware probe. Windows Edge passed local-site navigation, viewport capture and redirect denial. Native desktop launch was fixture-tested. |
 | Session and vault | API tests passed tool token isolation across replacement sessions, discard, cross-origin metadata denial, authenticated vault locking and the lock/dispatch race with a mock transport. A locked configured vault denied credential use despite an environment value for the same account. |
 | Project access | Authenticated API tests covered permitted project discovery, denied project routes and excluded jobs, schedules and goals after restart. Allowed work completed through the real local worker. |
+| Workspace identity | A local Windows filesystem fixture verified that the broker denies an alias with different case and still resolves the correctly spelled project. Case-sensitive filesystems support separate directories for distinct IDs. |
 | First-run owner setup | API tests verified setup lockout, incorrect and expired codes, origin checks, one-time use and persisted login. Edge verified the dashboard setup and sign-in with a disposable code. |
 | Encrypted SQLite recovery | Offline tests covered authenticated round trip, wrong passphrase, tampering, truncation, SQLite sidecars and preservation of an existing backup. |
 | RC11 package | Two local builds matched. Packaged Windows commands restored the encrypted fixture conversation, and staged assets, tools, shutdown and plaintext restore passed. |

@@ -18,7 +18,7 @@ The API restricts Host to the configured loopback IP, rejects foreign browser Or
 
 To restrict a portable runtime to specific projects, add `"allowed_projects": ["local"]` to its `config/runtime-defaults.json` and restart. IDs match exactly. An empty list disables project access, and an omitted or null setting keeps all project IDs available. The Projects screen lists the permitted IDs, including those that have no data yet. The runtime rejects access to excluded project routes and leaves their queued jobs, schedules and goals dormant. Existing records become eligible again when the project is allowed, subject to normal deadlines and recovery rules.
 
-This setting applies across the entire runtime under the single-owner model. Keep owner authentication enabled and protect the configuration and data directories with OS permissions. Global services, emergency stop and offline whole-database backup retain their existing scope. Use distinct workspace directory names on the host filesystem.
+This setting applies across the entire runtime under the single-owner model. Keep owner authentication enabled and protect the configuration and data directories with OS permissions. Global services, emergency stop and offline whole-database backup retain their existing scope. Workspace-backed tools require the actual directory entry to match the project ID exactly, including case.
 
 ## Release candidate review
 
