@@ -10,6 +10,11 @@ Goal-planning fixtures now verify that instruction-like owner text cannot expand
 
 Project discovery includes IDs found in goal, schedule, business, developer and context records.
 
+## Debian staging follow-up, December 8, 2026
+
+- At `bc0381b`, Windows staged the nine pinned Debian inputs under `dist/order-005/debian-stage-3e2a726`; all input digests and the GPT/FAT32/ext4/NTFS layout verified. GitHub run 48208272001 passed dashboard/package, Ubuntu and Windows checks. It did not build an ISO.
+- WSL Ubuntu remains unavailable because its registered ext4 VHDX path is missing. The host has no authorized Linux build environment, so there is no ISO or VM boot evidence. Physical USB testing remains separately authorized. See [the Order 005 report](DEVELOPMENT_ORDER_005_REPORT.md).
+
 Order 004 completed T03 live technical verification with Stories260K and the pinned llama.cpp CPU backend. The successful post-start budget was 271,753,216 bytes with the unchanged 2 GiB reserve. Real dashboard API conversation persistence passed. Next is Qwen conversational verification on a host that meets its separate RAM estimate. See [Order 004](DEVELOPMENT_ORDER_004_REPORT.md).
 
 Owner authentication and the encrypted integration vault are available as offline opt-in configuration. The current owner home was left uninitialized so the owner can enter their own passphrases.
