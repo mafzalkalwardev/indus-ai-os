@@ -63,6 +63,20 @@ def test_voice_validation_and_silence(tmp_path):
     assert client.get("/api/voice/history").json() == []
 
 
+@pytest.mark.parametrize("audio_case", ["malformed", "oversized"])
+def test_invalid_synthesized_audio_is_rejected_without_history(tmp_path, audio_case):
+    class InvalidOutput(SpeechFixture):
+        async def synthesize(self, text, language):
+            return b"not a wave" if audio_case == "malformed" else b"0" * (MAX_WAV + 1)
+
+    client = TestClient(create_app(tmp_path, voice_factory=InvalidOutput), base_url="http://127.0.0.1:8765")
+
+    response = client.post("/api/voice/synthesize", json={"text": "Hello", "language": "en-US"})
+
+    assert response.status_code == 503
+    assert client.get("/api/voice/history").json() == []
+
+
 @pytest.mark.skipif(sys.platform != "win32" or not os.getenv("INDUS_TEST_NATIVE_SPEECH"),
                     reason="Requires opt-in and installed Windows en-US voices/recognizer")
 def test_installed_windows_english_provider():

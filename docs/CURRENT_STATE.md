@@ -1,5 +1,7 @@
 # Current state
 
+Order 005 remains active on `codex/order-005-intelligence`. This checkpoint hardens T08 speech output: the API validates provider WAV format, duration, and maximum size before returning it or recording transcript history. `tests/test_voice.py` passed 4 tests with 1 platform skip; the full Windows suite passed 109 tests with 8 skips and one existing Starlette deprecation warning. This verifies adapter output bounds, not additional-language recognition quality. Next independent work remains subject to T07's isolated Debian/VM access and T03's measured Qwen memory gate; broader T08 device, locale, and speaker checks remain open.
+
 Order 005 continues on `codex/order-005-intelligence`. Managed conversational inference has fixture evidence and live Qwen remains RAM-gated. RC3 and Order 004 measurements below are historical. See [Order 005](DEVELOPMENT_ORDER_005_REPORT.md) and [current acceptance](ACCEPTANCE_MATRIX.md).
 
 RC15 is the current local packaged development candidate. Two Windows builds and the hosted Ubuntu build match at 3,680,794 bytes and SHA-256 `6a91f712600b1a3bb9260c341d349bac10d79578560c9953c93575d4c1226d86`. Hosted run 48352787941 passed all Windows, Ubuntu and dashboard/package jobs. The Windows staged verifier checks project discovery from scoped-store-only records, owner sign-in, approvals, project restrictions, assets, shutdown and both backup restore paths. The release documentation now states session expiration and per-process login-backoff behavior. Live model behavior and broad process isolation remain open.

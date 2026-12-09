@@ -296,3 +296,9 @@
 ## Qwen memory-gated recheck
 
 - A standalone hardware probe briefly measured 897,413,120 bytes of inference budget. The authorized workflow immediately rechecked before downloads and measured 483,274,752 bytes against a 764,029,792-byte requirement. Follow-up probes measured 432,791,552 bytes and later zero budget (757,723,136 available). The workflow stopped before download or backend startup; no Qwen weights were fetched in this attempt.
+
+## Bounded speech provider output
+
+- T08 now validates provider-generated audio as mono PCM16 WAV at 16 kHz, with a non-empty duration no longer than 30 seconds and a maximum response size matching the existing upload limit. Invalid output returns 503 before the audio response or history entry is written.
+- `.venv\\Scripts\\python.exe -m pytest -q --tb=short tests/test_voice.py`: 4 passed, 1 platform skip. The full Windows suite passed 109 tests with 8 skips and one existing Starlette deprecation warning. No additional language or physical microphone quality test was performed.
+- Next: continue T08 only when additional local providers/devices are available; T07 ISO and VM verification require a permitted isolated Debian host; live Qwen still requires measured budget at or above 764,029,792 bytes.
