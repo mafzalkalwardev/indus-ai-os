@@ -1,7 +1,7 @@
 # Changelog
 ## Unreleased
 - Order 005: verify voice request cancellation on client disconnect; the regression confirms the provider task is cancelled before the API can save a result.
-- Order 005: Verify unpublished RC21 from the latest Order 005 source; local staged Windows checks passed, and run 48444137906 passed Windows/Linux tests, package verification, offline installation and digest comparison.
+- Order 005: Prepare RC21 as an unpublished historical beta snapshot; local staged Windows checks and run 48444137906 passed Windows/Linux tests, package verification, offline installation and digest comparison.
 - Order 005: Build the dashboard once and reuse its verified artifact for both platform packages while retaining Windows type checking; run 48443050162 passed the cross-platform digest comparison after this mitigation.
 - Order 005: Record an intermittent Windows/Linux frontend package digest mismatch in run 48441200337; later comparisons passed, but root cause remains unconfirmed.
 - Order 005: Verify installed Windows en-US speech synthesis/transcription quality and explicit unsupported-locale responses for both STT and TTS.
