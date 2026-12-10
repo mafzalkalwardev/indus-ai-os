@@ -116,6 +116,26 @@ def test_native_text_worker_rejects_mismatched_result_and_non_windows(monkeypatc
         asyncio.run(set_window_text(request))
 
 
+def test_native_text_provider_rejects_control_and_bidi_input_before_launch(monkeypatch):
+    launched = []
+
+    async def launch(*_args, **_kwargs):
+        launched.append(True)
+        raise AssertionError("Invalid text must not launch the desktop worker")
+
+    monkeypatch.setattr("indus.tool_providers.sys.platform", "win32")
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", launch)
+    invalid_requests = (
+        ToolInput(action="desktop.set_text", window_title="Fixture", control_name="Query", content="bad\x01text"),
+        ToolInput(action="desktop.set_text", window_title="Fixture", control_name="Query", content="bad\u202etext"),
+        ToolInput(action="desktop.set_text", window_title="Fixture", control_name="Query\u202e", content="text"),
+    )
+    for request in invalid_requests:
+        with pytest.raises(ToolDenied, match="nonempty visible text"):
+            asyncio.run(set_window_text(request))
+    assert launched == []
+
+
 def test_native_text_timeout_kills_worker(monkeypatch):
     class Process:
         returncode = None

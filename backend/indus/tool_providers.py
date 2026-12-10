@@ -26,6 +26,7 @@ FILE_COMPONENT = re.compile(r"[A-Za-z0-9._-]{1,80}")
 WINDOWS_DEVICES = {"CON", "PRN", "AUX", "NUL"} | {
     prefix + str(index) for prefix in ("COM", "LPT") for index in range(1, 10)
 }
+BIDI_FORMAT_CONTROLS = frozenset({"LRE", "RLE", "LRO", "RLO", "PDF", "LRI", "RLI", "FSI", "PDI"})
 COMMANDS = {
     "terminal.sha256": "import hashlib,sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())",
     "terminal.lines": "import sys; print(sum(1 for _ in sys.stdin.buffer))",
@@ -359,6 +360,10 @@ async def set_window_text(request: ToolInput):
     if sys.platform != "win32":
         raise ToolDenied("Native text entry requires Windows")
     if (not request.window_title or not request.control_name or not request.content
+            or any(unicodedata.category(char) == "Cc" for value in (request.window_title, request.control_name)
+                   for char in value)
+            or any(unicodedata.bidirectional(char) in BIDI_FORMAT_CONTROLS
+                   for value in (request.window_title, request.control_name, request.content) for char in value)
             or len(request.content.encode("utf-8")) > 16 * 1024 or "\0" in request.content
             or any(unicodedata.category(char) == "Cc" and char not in "\r\n\t"
                    for char in request.content)):
@@ -541,6 +546,9 @@ class Tool:
         if self.window_control and (request.window_title.isspace() or request.control_name.isspace()
                                     or any(unicodedata.category(char) == "Cc"
                                            for value in (request.window_title, request.control_name)
+                                           for char in value)
+                                    or any(unicodedata.bidirectional(char) in BIDI_FORMAT_CONTROLS
+                                           for value in (request.window_title, request.control_name)
                                            for char in value)):
             raise ToolDenied("Native window and control names must be visible text without control characters")
         if self.display_selection != bool(request.display_id):
@@ -570,8 +578,7 @@ class Tool:
                 if (not request.content or size > 16 * 1024 or "\0" in request.content
                         or any(unicodedata.category(char) == "Cc" and char not in "\r\n\t"
                                for char in request.content)
-                        or any(unicodedata.bidirectional(char) in {"LRE", "RLE", "LRO", "RLO", "PDF",
-                                                                   "LRI", "RLI", "FSI", "PDI"}
+                        or any(unicodedata.bidirectional(char) in BIDI_FORMAT_CONTROLS
                                for char in request.content)):
                     raise ToolDenied("Native text must be nonempty visible text of at most 16 KiB")
                 details["text"] = request.content
