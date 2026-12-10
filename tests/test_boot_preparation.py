@@ -42,9 +42,10 @@ def test_reproducible_live_build_plan(tmp_path):
     assert plan["source_date_epoch"] == 1764547200
     options = dict(zip(plan["configure_args"][::2], plan["configure_args"][1::2], strict=True))
     assert options["--mirror-bootstrap"] == options["--mirror-chroot"]
+    assert options["--mirror-binary"] == options["--mirror-chroot"]
     assert options["--mirror-chroot-security"].endswith("/debian-security/20251201T000000Z/")
+    assert options["--mirror-binary-security"] == options["--mirror-chroot-security"]
     assert options["--apt-secure"] == "true"
-    assert options["--mirror-binary-security"] == "https://deb.debian.org/debian-security/"
     assert run([*command[:-1], "20250230T000000Z"]).returncode != 0
     if sys.platform == "win32":
         denied = run([*command, "--build", "image"])

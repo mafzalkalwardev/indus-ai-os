@@ -36,8 +36,7 @@ def build_plan(snapshot: str):
         "source_date_epoch": int(captured.timestamp()),
         "configure_args": [
             "--mirror-bootstrap", mirror, "--mirror-chroot", mirror, "--mirror-chroot-security", security,
-            "--mirror-binary", "https://deb.debian.org/debian/",
-            "--mirror-binary-security", "https://deb.debian.org/debian-security/",
+            "--mirror-binary", mirror, "--mirror-binary-security", security,
             "--security", "true", "--updates", "false", "--backports", "false",
             "--apt-secure", "true", "--apt-indices", "false",
             "--apt-options", "--yes -o Acquire::Check-Valid-Until=false",

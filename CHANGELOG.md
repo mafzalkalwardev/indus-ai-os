@@ -1,5 +1,7 @@
 # Changelog
 ## Unreleased
+- Order 005: pin Debian live-build binary package mirrors to the selected Debian and Debian Security snapshots, matching bootstrap and chroot resolution; ISO reproducibility remains unverified.
+- Order 005: add a regression that all package-resolution mirrors use the same snapshot timestamp.
 - Order 005: prepare RC26 as an unpublished development candidate containing the verified model-import interruption cleanup and hardening work.
 - Order 005: hosted run 48459785981 passed Windows/Ubuntu tests, dashboard checks, Windows/Linux package verification, offline install, and package digest equality for interrupted model-import cleanup.
 - Order 005: remove partial GGUF uploads when the request task is cancelled or the client disconnects; regressions confirm no artifact or manifest remains.
