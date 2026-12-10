@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Verify installed Windows en-US speech synthesis/transcription quality and explicit unsupported-locale responses for both STT and TTS.
 - Order 005: Reject control and bidirectional formatting characters at the native text provider boundary before worker launch; verify the guard in fixtures and hosted Windows/Linux CI.
 - Order 005: Verified RC20 with Windows/Linux byte-identical packages (14,903,281 bytes; SHA-256 `9f269d076564b27073a536f92c3f9ececcdf2471ec47a7ffe56a5151911e09ae`) and added automated CI comparison with per-file mismatch reporting.
 - Order 005: Reconciled the README's inference status and release guide to the verified technical Stories260K result and current unpublished RC20 candidate.

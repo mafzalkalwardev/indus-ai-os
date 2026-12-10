@@ -36,7 +36,9 @@ def test_voice_adapter_history_and_wake_word(tmp_path):
     audio = {"content": wav(), "headers": {"Content-Type": "audio/wav"}}
     base = "/api/voice"
     assert client.get(base + "/capabilities").json()["transcribe"] == ["en-US"]
-    assert client.post(base + "/transcribe?language=ur-PK", **audio).status_code == 422
+    unsupported = client.post(base + "/transcribe?language=ur-PK", **audio)
+    assert unsupported.status_code == 422
+    assert unsupported.json()["detail"] == "The selected language is unavailable for this operation"
     assert client.post(base + "/transcribe?language=en-US&wake_word=Atlas", **audio).json() == {
         "text": "", "speech_detected": True, "wake_word_matched": False,
     }
@@ -45,6 +47,9 @@ def test_voice_adapter_history_and_wake_word(tmp_path):
     result = client.post(base + "/synthesize", json={"text": "Hello", "language": "en-US"})
     assert result.content == wav()
     assert result.headers["content-type"] == "audio/wav"
+    unsupported_speech = client.post(base + "/synthesize", json={"text": "Hello", "language": "ur-PK"})
+    assert unsupported_speech.status_code == 422
+    assert unsupported_speech.json()["detail"] == "The selected language is unavailable for this operation"
     reopened = TestClient(create_app(tmp_path, voice_factory=lambda: None), **options)
     assert reopened.get(base + "/capabilities").json()["transcribe"] == []
     assert [row["content"] for row in reopened.get(base + "/history").json()] == ["Hello", transcript["text"]]
