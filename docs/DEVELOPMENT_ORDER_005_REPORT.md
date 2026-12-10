@@ -2,8 +2,8 @@
 
 ## Linux FFmpeg and Tesseract CI coverage
 
-- The hosted test matrix now pins Linux to the `ubuntu-26.04` runner observed in run 48596470411. Its Linux test job installs exact Ubuntu package versions for FFmpeg (`7:8.0.1-3ubuntu2`) and Tesseract (`5.5.0-1build1`), then requires the opt-in live FFmpeg transforms and Linux Tesseract API check instead of silently skipping them when FFmpeg is absent.
-- Added a generated PNG with legible `INDUS` bitmap text and an API regression that checks Linux OCR capability and the recognized output. Windows verification with `INDUS_TEST_FFMPEG=1` passed 2 tests. The full Windows suite passed 149 tests with 13 platform/opt-in skips; the Linux-only Tesseract test was skipped as expected. Python compilation and `git diff --check` passed. Hosted CI has not yet verified the package install or OCR output.
+- The hosted test matrix now pins Linux to the `ubuntu-26.04` runner observed in run 48596470411. Its Linux test job installs exact Ubuntu package versions for FFmpeg (`7:8.0.1-3ubuntu2`), DejaVu fonts (`2.37-8build1`) and Tesseract (`5.5.0-1build1`), then requires the opt-in live FFmpeg transforms and Linux Tesseract API check instead of silently skipping them when FFmpeg is absent.
+- The API OCR regression checks Linux capability and recognized output using a PNG rendered by FFmpeg with the pinned DejaVu Sans font. The first hand-drawn bitmap produced `LHOUS` under Tesseract; the fixture was replaced and a hosted rerun is pending. Windows verification with `INDUS_TEST_FFMPEG=1` passed 2 tests. The full Windows suite passed 149 tests with 13 platform/opt-in skips; the Linux-only Tesseract test was skipped as expected. Python compilation and `git diff --check` passed.
 - This is hosted Ubuntu toolchain evidence, not Linux FFmpeg/Tesseract acceptance on the portable Debian image. Vision and generation providers remain unverified.
 
 ## Phase 0: draft branch reconciliation

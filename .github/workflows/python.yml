@@ -22,6 +22,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
             ffmpeg=7:8.0.1-3ubuntu2 \
+            fonts-dejavu-core=2.37-8build1 \
             tesseract-ocr=5.5.0-1build1
           ffmpeg -version
           tesseract --version
