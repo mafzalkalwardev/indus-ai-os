@@ -2,6 +2,7 @@
 ## Unreleased
 - Order 005 Phase 1: recheck managed RAM accounting. Post-start admission and active manager creation reapply the full model estimate against OS-available RAM after the backend may already occupy memory; retained the existing reserve and rejection behavior because no approved live conversational model measurements justify a safe adjustment.
 - Order 005: managed RAM review and status documentation passed hosted run 48595118625; no accounting or reserve changes were made.
+- Order 005: the hosted-verification record for the managed RAM review passed run 48595684458 on Windows and Ubuntu with dashboard/package and digest checks.
 - Order 005 Phase 0: verify PR #16 → `main`, PR #17 → PR #16's branch, and PR #19 → PR #17's branch; all remain open drafts and their branch SHAs line up.
 - Order 005: add a repeatable Windows AppContainer verification harness and pass the fixed disposable calculator acceptance project using a private copied Python runtime, one-process/160 MiB/3-second CPU job limits, and profile/workspace cleanup; hosted run 48504484294 passed. This does not enable model-generated code execution; storage quotas and allowlisted project commands remain open.
 - Order 005: record the AppContainer known-project result in project status and acceptance documents; evidence commit `cdcf36a03465d30944b58d6cca7cda534c3fd979` passed hosted run 48505018840, including Windows/Ubuntu tests, dashboard checks, package verification, offline installation and digest comparison.

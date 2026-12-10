@@ -12,6 +12,7 @@
 - Existing `tests/test_managed_inference.py` passed 10 tests. Its post-start rejection fixture verifies that the guardian closes a backend when admission fails. It does not establish how much of the model estimate is safely creditable after startup.
 - No accounting change was made. The last live Stories260K measurement showed a 49,152,000-byte reduction in available RAM against a 19,742,720-byte process working set. Those values differ, and neither measures mapped pages, KV growth, or the peak needed during generation. The current host has no inference budget and no Qwen GGUF, so a live conversational-model measurement is unavailable. The 2 GiB reserve and conservative post-start rejection remain intact pending phase-by-phase measurements on a host that fits the target model.
 - Documentation checkpoint `7504a9934c654773ffbb18fb50515c4365cfc979` passed hosted run [48595118625](https://github.com/mafzalkalwardev/indus-ai-os/actions/runs/48595118625), including Windows/Ubuntu tests, dashboard checks, package verification, offline installation and package digest comparison.
+- Its evidence-record commit `3fac8bb80996f99a6a599858c365ac0b6935854c` passed hosted run [48595684458](https://github.com/mafzalkalwardev/indus-ai-os/actions/runs/48595684458) with the same cross-platform test, dashboard, package, offline-install and digest checks.
 
 ## Windows AppContainer known-project verification
 
