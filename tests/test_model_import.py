@@ -2,7 +2,9 @@ import asyncio
 import hashlib
 import json
 import struct
+from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from indus.main import create_app
@@ -133,6 +135,47 @@ def test_dashboard_model_import_cleans_temporary_file_if_stream_would_use_reserv
 
     assert response.status_code == 507
     assert "stopped to preserve 10 GiB free" in response.json()["detail"]
+    models = tmp_path / "models"
+    assert not models.exists() or list(models.iterdir()) == []
+    assert not (tmp_path / "config" / "models.json").exists()
+
+
+@pytest.mark.parametrize(("relative_path", "link_check"), [
+    ("models", "is_symlink"),
+    ("models", "is_junction"),
+    ("config", "is_symlink"),
+    ("config", "is_junction"),
+    ("config/models.json", "is_symlink"),
+    ("config/models.json", "is_junction"),
+])
+def test_dashboard_model_import_rejects_linked_storage_paths(tmp_path, monkeypatch, relative_path, link_check):
+    password = "Fixture model import owner password"
+    monkeypatch.setattr("indus.owner_access.getpass.getpass", lambda _: password)
+    configure_owner(tmp_path / "runtime-data")
+    linked_path = tmp_path / relative_path
+    original_check = getattr(Path, link_check)
+
+    def classify_link(path):
+        return path == linked_path or original_check(path)
+
+    monkeypatch.setattr(Path, link_check, classify_link)
+    headers = {
+        "X-Indus-Model-Id": "linked-path-model",
+        "X-Indus-Model-License": "Fixture license",
+        "X-Indus-Model-Provenance": "Local owner supplied test fixture",
+    }
+
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765") as client:
+        token = client.post("/api/auth/login", json={"password": password}).json()["token"]
+        response = client.post("/api/models/import", content=b"GGUF", headers={
+            **headers, "Authorization": "Bearer " + token,
+        })
+
+    assert response.status_code == 409
+    expected_detail = ("Model manifest must not be a symlink or junction"
+                       if relative_path == "config/models.json"
+                       else "Model storage directories must remain inside the portable home")
+    assert response.json()["detail"] == expected_detail
     models = tmp_path / "models"
     assert not models.exists() or list(models.iterdir()) == []
     assert not (tmp_path / "config" / "models.json").exists()
