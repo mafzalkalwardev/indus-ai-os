@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: serialize dashboard model imports and return HTTP 409 when another model registration is in progress, preventing concurrent uploads from racing manifest updates.
 - Order 005: add owner-authenticated dashboard import for locally supplied GGUF models, with streamed size and disk-reserve limits, GGUF inspection, server-computed SHA-256, license/provenance records, duplicate rejection, and portable-home path checks.
 - Order 005: prepare unpublished RC24 with reproducible local Windows packages, staged archive verification, and cross-platform hosted checks.
 - Order 005: constrain managed inference to load GGUF artifacts only from approved portable model or runtime storage, with a regression against manifests pointing elsewhere.

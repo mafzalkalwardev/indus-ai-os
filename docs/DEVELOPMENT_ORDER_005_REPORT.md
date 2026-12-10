@@ -1,5 +1,12 @@
 # Development Order 005
 
+## Import concurrency checkpoint
+
+- Added a per-runtime lock around local GGUF registration. If an import is in progress, another request receives HTTP 409 before creating a temporary artifact. This prevents concurrent requests from racing on model IDs, artifact replacement, and manifest publication.
+- Verification: `.venv/Scripts/python.exe -m pytest tests/test_model_import.py -q --tb=short` passed 3 tests, including the busy-slot rejection and no-write check. Full `.venv/Scripts/python.exe -m pytest -q --tb=short` passed 134 tests with 12 skips and one existing Starlette deprecation warning. `git diff --check` passed.
+- RC25: two local Windows packages matched at 14,925,763 bytes, SHA-256 `2026de3b4fc2faaa4017ec2e2ba486154d30be636b877d050793295e00159028`. Exact staged verification passed on Windows AMD64 (startup 1,551.94 ms; health median 15.99 ms, p95 16.73 ms across 20 requests; assets, shutdown, backup restore, tool history, encrypted recovery, project access/discovery and approvals). Candidate: `dist/order-005/rc25-model-import-serialization/indus-ai-os-0.1.0rc25-beta.zip`.
+- Hosted CI and live model compatibility remain pending. RC25 is unpublished; production acceptance is not claimed.
+
 ## Dashboard model-import checkpoint
 
 - Added a Models-page local GGUF import flow backed by owner-authenticated `POST /api/models/import`. The browser streams the selected file; the backend enforces a 16 GiB ceiling and retains at least 10 GiB free, rejects symlink/junction storage roots and duplicate IDs, validates GGUF structure, computes SHA-256, checks model resource metadata, and records the supplied license and provenance before adding it to the manifest. The artifact is stored under the portable `models/` directory. No weights were downloaded or imported during verification.

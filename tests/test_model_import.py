@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import json
 import struct
@@ -57,5 +58,28 @@ def test_dashboard_model_import_rejects_non_gguf_without_leaving_artifact(tmp_pa
         headers["Authorization"] = "Bearer " + token
         response = client.post("/api/models/import", content=b"NOPEbad", headers=headers)
     assert response.status_code == 422
+    models = tmp_path / "models"
+    assert not models.exists() or list(models.iterdir()) == []
+
+
+def test_dashboard_rejects_overlapping_model_imports_before_writing(tmp_path, monkeypatch):
+    password = "Fixture model import owner password"
+    monkeypatch.setattr("indus.owner_access.getpass.getpass", lambda _: password)
+    configure_owner(tmp_path / "runtime-data")
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765") as client:
+        token = client.post("/api/auth/login", json={"password": password}).json()["token"]
+        lock = client.app.state.model_import_slot
+        asyncio.run(lock.acquire())
+        try:
+            response = client.post("/api/models/import", content=b"GGUF", headers={
+                "Authorization": "Bearer " + token,
+                "X-Indus-Model-Id": "concurrent-model",
+                "X-Indus-Model-License": "Fixture",
+                "X-Indus-Model-Provenance": "Fixture",
+            })
+        finally:
+            lock.release()
+    assert response.status_code == 409
+    assert "already in progress" in response.json()["detail"]
     models = tmp_path / "models"
     assert not models.exists() or list(models.iterdir()) == []

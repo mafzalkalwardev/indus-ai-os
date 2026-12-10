@@ -107,6 +107,8 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
 
     if home is not None:
         inference_slot = asyncio.Lock()
+        model_import_slot = asyncio.Lock()
+        app.state.model_import_slot = model_import_slot
         default_factory = chat_options.get("manager_factory", build_manager)
 
         def model_factory(model_home, model_config):
@@ -144,6 +146,12 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
 
         @app.post("/api/models/import", status_code=201)
         async def model_import(request: Request):
+            if model_import_slot.locked():
+                raise HTTPException(409, "Another model import is already in progress")
+            async with model_import_slot:
+                return await register_local_model(request)
+
+        async def register_local_model(request: Request):
             if not owner.enabled:
                 raise HTTPException(403, "Model import requires owner authentication")
             model_id = request.headers.get("x-indus-model-id", "")
