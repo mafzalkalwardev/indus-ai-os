@@ -1,7 +1,7 @@
 # Changelog
 ## Unreleased
 - Order 005: add owner-authenticated dashboard import for locally supplied GGUF models, with streamed size and disk-reserve limits, GGUF inspection, server-computed SHA-256, license/provenance records, duplicate rejection, and portable-home path checks.
-- Order 005: prepare unpublished RC24 with reproducible local Windows packages and staged archive verification; hosted CI remains pending.
+- Order 005: prepare unpublished RC24 with reproducible local Windows packages, staged archive verification, and cross-platform hosted checks.
 - Order 005: constrain managed inference to load GGUF artifacts only from approved portable model or runtime storage, with a regression against manifests pointing elsewhere.
 - Order 005: verify voice request cancellation on client disconnect; the regression confirms the provider task is cancelled before the API can save a result.
 - Order 005: Prepare RC21 as an unpublished historical beta snapshot; local staged Windows checks and run 48444137906 passed Windows/Linux tests, package verification, offline installation and digest comparison.

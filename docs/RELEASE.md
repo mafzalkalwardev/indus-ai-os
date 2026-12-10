@@ -4,7 +4,7 @@ The beta archive contains application source, Windows and Linux launchers, produ
 
 ## Current development candidate
 
-RC24 is the current unpublished development candidate, prepared from the latest verified Order 005 source. It adds owner-authenticated dashboard import for local GGUF files. Its local archive is `dist/order-005/rc24-dashboard-model-import-final-final/indus-ai-os-0.1.0rc24-beta.zip`; use the adjacent SHA-256 sidecar to verify the archive. The exact archive passed local Windows staged verification; hosted Windows/Linux CI is pending. Do not treat this development candidate as a production release. See the repository acceptance records for remaining gates.
+RC24 is the current unpublished development candidate, prepared from the latest verified Order 005 source. It adds owner-authenticated dashboard import for local GGUF files. Its local archive is `dist/order-005/rc24-dashboard-model-import-release/indus-ai-os-0.1.0rc24-beta.zip`; use the adjacent SHA-256 sidecar to verify the archive. Local staged and hosted Windows/Linux checks are recorded in the Order 005 report and GitHub issue. Do not treat this development candidate as a production release. See the repository acceptance records for remaining gates.
 
 ## Install and start
 
