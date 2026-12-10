@@ -1,5 +1,11 @@
 # Development Order 005
 
+## Phase 0: draft branch reconciliation
+
+- GitHub reports all three development pull requests open and draft: PR #16 targets `main` from `codex/portable-foundation` at `710f4d3626f1201fd34ea308b777ab47c09b3f0d`; PR #17 targets that branch from `codex/order-004-inference` at `f0576b264b67d6814ebbd406c712e4776c1e5054`; PR #19 targets the Order 004 branch from `codex/order-005-intelligence`.
+- The base/head object IDs match across each stack boundary: PR #17's base equals PR #16's head, and PR #19's base equals PR #17's head. The Order 005 branch remains a continuation from the synchronized Order 004 checkpoint; earlier branches and `main` were left unchanged. At this reconciliation, PR #19's remote head was `ef8a1cc1acd22ffd06e8946949118362c07bbbbe` and matched the local branch.
+- These PRs remain drafts. No merge or release was performed.
+
 ## Windows AppContainer known-project verification
 
 - Added `scripts/verify_appcontainer_workspace.py`, a repeatable Windows-only harness that creates a uniquely named disposable AppContainer profile, copies a minimal Python 3.12 runtime into that profile's private storage, and executes a fixed calculator project with a known acceptance assertion.
