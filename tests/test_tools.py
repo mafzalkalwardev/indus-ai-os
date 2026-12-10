@@ -172,10 +172,13 @@ def test_provider_previews_and_scoped_document(tmp_path, monkeypatch):
 
 
 def test_native_text_entry_is_owner_approved_exact_and_audited(tmp_path, monkeypatch):
+    from dataclasses import replace
     from indus.owner_access import configure_owner
+    from indus.tool_providers import TOOLS
 
     owner_policy(tmp_path, projects={"local": ["desktop.set_text"]},
                  desktop_windows={"local": ["Approved editor"]})
+    monkeypatch.setitem(TOOLS, "desktop.set_text", replace(TOOLS["desktop.set_text"], platform=None))
     password = "Disposable native text fixture"
     monkeypatch.setattr("getpass.getpass", lambda _: password)
     configure_owner(tmp_path / "runtime-data")
