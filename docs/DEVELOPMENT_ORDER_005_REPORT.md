@@ -4,6 +4,7 @@
 
 - The live-build plan previously pinned bootstrap and chroot packages to Debian snapshots but used moving current mirrors for binary packages, so same-snapshot rebuilds could resolve different ISO contents. The plan now points both binary mirrors at the selected Debian and Debian Security snapshots, retaining apt signature verification and the existing `SOURCE_DATE_EPOCH`.
 - `tests/test_boot_preparation.py` now asserts all four package-resolution mirrors share the chosen timestamp. This proves configuration consistency only; no ISO was built, and reproducibility still requires two builds on the authorized isolated Debian host.
+- Commit `db199427d58b62aef5ac6f140d2987f791821537` passed hosted run [48465675854](https://github.com/mafzalkalwardev/indus-ai-os/actions/runs/48465675854): Windows and Ubuntu tests, dashboard checks, Windows/Linux package verification, offline runtime installation and cross-platform package digest comparison.
 
 ## RC26 development candidate
 
