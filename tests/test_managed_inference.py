@@ -102,6 +102,27 @@ def test_prepare_rejects_model_artifact_outside_approved_storage(tmp_path, monke
         engine.prepare(None)
 
 
+def test_prepare_accepts_model_artifact_under_portable_models_directory(tmp_path, monkeypatch):
+    engine, _ = fixture(tmp_path)
+    models = tmp_path / "models"
+    models.mkdir()
+    artifact = models / "conversation.gguf"
+    artifact.write_bytes(b"GGUF approved fixture")
+    manifest_path = tmp_path / "config/models.json"
+    model = Manifest.model_validate_json(manifest_path.read_bytes()).models[0]
+    model = model.model_copy(update={
+        "artifact": "models/conversation.gguf",
+        "sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
+    })
+    manifest_path.write_text(Manifest(models=[model]).model_dump_json())
+    monkeypatch.setattr(engine, "budget", lambda _: None)
+
+    _, _, selected_artifact, selected_model = engine.prepare(None)
+
+    assert selected_artifact == artifact.resolve()
+    assert selected_model.id == model.id
+
+
 def test_discovered_cli_keeps_all_guardrails():
     common = "--cors-origins --no-cors-credentials --no-agent (env: LLAMA_API_KEY)"
     assert compatibility_guards("--no-webui --no-webui-mcp-proxy " + common)[:2] == (
