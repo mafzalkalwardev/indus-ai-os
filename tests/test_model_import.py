@@ -1,0 +1,61 @@
+import hashlib
+import json
+import struct
+
+from fastapi.testclient import TestClient
+
+from indus.main import create_app
+from indus.owner_access import configure_owner
+
+
+def test_dashboard_model_import_is_owner_guarded_and_registers_verified_artifact(tmp_path, monkeypatch):
+    password = "Fixture model import owner password"
+    monkeypatch.setattr("indus.owner_access.getpass.getpass", lambda _: password)
+    configure_owner(tmp_path / "runtime-data")
+    monkeypatch.setattr("indus.main.shutil.disk_usage", lambda _: type("Usage", (), {"free": 40 * 1024**3})())
+    # Minimal valid GGUF v3 header with no tensors or metadata entries.
+    artifact = b"GGUF" + struct.pack("<IQQ", 3, 0, 0)
+    headers = {
+        "X-Indus-Model-Id": "fixture-model",
+        "X-Indus-Model-License": "Fixture license",
+        "X-Indus-Model-Provenance": "Local owner supplied test fixture",
+        "X-Indus-Model-Context": "128",
+        "X-Indus-Model-Kv-Bytes": "16",
+        "X-Indus-Model-Template": "plain",
+    }
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765") as client:
+        response = client.post("/api/models/import", content=artifact, headers=headers)
+        assert response.status_code == 401
+        token = client.post("/api/auth/login", json={"password": password}).json()["token"]
+        authenticated = {**headers, "Authorization": "Bearer " + token}
+        response = client.post("/api/models/import", content=artifact, headers=authenticated)
+        assert response.status_code == 201, response.text
+
+    result = response.json()
+    assert result["id"] == "fixture-model"
+    assert result["sha256"] == hashlib.sha256(artifact).hexdigest()
+    record = json.loads((tmp_path / "config/models.json").read_text())["models"][0]
+    assert record["artifact"] == "models/fixture-model.gguf"
+    assert record["license"] == "Fixture license"
+    assert record["provenance"] == "Local owner supplied test fixture"
+    assert (tmp_path / record["artifact"]).read_bytes() == artifact
+
+
+def test_dashboard_model_import_rejects_non_gguf_without_leaving_artifact(tmp_path, monkeypatch):
+    password = "Fixture model import owner password"
+    monkeypatch.setattr("indus.owner_access.getpass.getpass", lambda _: password)
+    configure_owner(tmp_path / "runtime-data")
+    monkeypatch.setattr("indus.main.shutil.disk_usage", lambda _: type("Usage", (), {"free": 40 * 1024**3})())
+    headers = {
+        "X-Indus-Model-Id": "invalid-model",
+        "X-Indus-Model-License": "Fixture license",
+        "X-Indus-Model-Provenance": "Fixture",
+        "Authorization": "Bearer " + "x",
+    }
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765") as client:
+        token = client.post("/api/auth/login", json={"password": password}).json()["token"]
+        headers["Authorization"] = "Bearer " + token
+        response = client.post("/api/models/import", content=b"NOPEbad", headers=headers)
+    assert response.status_code == 422
+    models = tmp_path / "models"
+    assert not models.exists() or list(models.iterdir()) == []

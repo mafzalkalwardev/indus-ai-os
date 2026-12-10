@@ -1,10 +1,10 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useState, type FormEvent} from 'react'
 import {createRoot} from 'react-dom/client'
 import logo from '../../branding/logo.svg?url'
 import '@fontsource/inter/latin-400.css'
 import '@fontsource/inter/latin-700.css'
 import '@fontsource/jetbrains-mono/latin-400.css'
-import {api, hasOwnerToken, setOwnerToken, type Model} from './api'
+import {api, check, hasOwnerToken, localFetch, setOwnerToken, type Model} from './api'
 import {Approvals} from './approvals'
 import {Chat} from './chat'
 import {Voice} from './voice'
@@ -86,6 +86,9 @@ function Models() {
   const [transfer, setTransfer] = useState<{
     state: string; model?: string; received?: number; total?: number; error?: string
   }>()
+  const [importError, setImportError] = useState('')
+  const [imported, setImported] = useState('')
+  const [importBusy, setImportBusy] = useState(false)
   const transferring = ['starting', 'downloading', 'verifying'].includes(transfer?.state ?? '')
   const refresh = () => api<{model: string | null; verified: boolean}>('/api/model-runtime')
   useEffect(() => {
@@ -119,6 +122,36 @@ function Models() {
     } catch (error) { setRuntimeError(error instanceof Error ? error.message : 'Model download failed') }
     finally { setBusy(false) }
   }
+  async function importModel(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const values = new FormData(form)
+    const artifact = values.get('artifact')
+    if (!(artifact instanceof File) || !artifact.size) {
+      setImportError('Choose a local GGUF file.')
+      return
+    }
+    setImportBusy(true)
+    setImportError('')
+    setImported('')
+    try {
+      const response = await localFetch('/api/models/import', {method: 'POST', body: artifact, headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-Indus-Model-Id': String(values.get('id') ?? ''),
+        'X-Indus-Model-License': String(values.get('license') ?? ''),
+        'X-Indus-Model-Provenance': String(values.get('provenance') ?? ''),
+        'X-Indus-Model-Context': String(values.get('context') ?? ''),
+        'X-Indus-Model-Kv-Bytes': String(values.get('kvBytes') ?? ''),
+        'X-Indus-Model-Template': String(values.get('template') ?? 'plain'),
+      }})
+      await check(response)
+      const result = await response.json() as {id: string; sha256: string; bytes: number}
+      setImported(`${result.id} registered · ${(result.bytes / 1024 ** 2).toFixed(1)} MiB · SHA-256 ${result.sha256}`)
+      setModels(await api<Model[]>('/api/models'))
+      form.reset()
+    } catch (error) { setImportError(error instanceof Error ? error.message : 'Model import failed') }
+    finally { setImportBusy(false) }
+  }
   if (error) return <p role="alert" className="error">{error}</p>
   if (!models) return <p role="status">Reading configured models…</p>
   return <section className="panel">
@@ -131,6 +164,22 @@ function Models() {
     </p>}
     {transferring && <button disabled={busy} onClick={() => download('cancel')}>Cancel download</button>}
     {runtime?.model && <p role="status">{runtime.model} · {runtime.verified ? 'Verified backend' : 'Backend unavailable'}</p>}
+    {hasOwnerToken() && <details className="panel">
+      <summary>Register a local GGUF model</summary>
+      <p className="muted">The selected file is copied into portable model storage. INDUS verifies the GGUF structure and records its checksum, license, and source. Keep at least 10 GiB free.</p>
+      {importError && <p className="error" role="alert">{importError}</p>}
+      {imported && <p role="status">{imported}</p>}
+      <form onSubmit={event => void importModel(event)} className="settings">
+        <label>Model ID<input name="id" required pattern="[A-Za-z0-9._-]{1,128}" maxLength={128} /></label>
+        <label>GGUF file<input name="artifact" type="file" accept=".gguf,application/octet-stream" required /></label>
+        <label>License<input name="license" required maxLength={100} /></label>
+        <label>Source or provenance<input name="provenance" required maxLength={2048} /></label>
+        <label>Context tokens<input name="context" type="number" min={2} max={1048576} defaultValue={512} required /></label>
+        <label>KV cache bytes per token<input name="kvBytes" type="number" min={1} defaultValue={256} required /></label>
+        <label>Chat template<select name="template" defaultValue="plain"><option value="plain">Plain</option><option value="qwen2.5">Qwen 2.5</option></select></label>
+        <button className="primary" disabled={importBusy}>{importBusy ? 'Verifying and registering…' : 'Import model'}</button>
+      </form>
+    </details>}
     {runtime?.model && <button disabled={busy} onClick={() => control('stop')}>Stop managed model</button>}
     {!runtime?.model && hasOwnerToken() && models.some(model => model.suggested) &&
       <button disabled={busy} onClick={() => control('start')}>Start recommended model</button>}

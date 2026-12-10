@@ -27,6 +27,7 @@ class Model(BaseModel):
     runtime_overhead_bytes: int = Field(ge=256 * 1024**2)
     chat_template: Literal["plain", "qwen2.5"] = "plain"
     license: str | None = Field(default=None, max_length=100)
+    provenance: str | None = Field(default=None, max_length=2048)
     sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     backend_key_env: str | None = Field(default=None, pattern=r"^INDUS_LLAMA_[A-Z0-9_]{1,80}$")
     download: DownloadSource | None = None

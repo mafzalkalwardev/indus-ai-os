@@ -9,6 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 import secrets
+import shutil
 import sqlite3
 import sys
 
@@ -55,6 +56,10 @@ from indus.vault import RuntimeVault, configure_secret, open_vault
 class ModelStart(BaseModel):
     model_config = ConfigDict(extra="forbid")
     model: str | None = Field(default=None, pattern=r"^[A-Za-z0-9._-]{1,128}$")
+
+
+MODEL_IMPORT_LIMIT = 16 * 1024**3
+MODEL_IMPORT_RESERVE = 10 * 1024**3
 
 
 def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
@@ -136,6 +141,88 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
         @app.get("/api/model-transfers")
         async def transfer_status():
             return transfers.status
+
+        @app.post("/api/models/import", status_code=201)
+        async def model_import(request: Request):
+            if not owner.enabled:
+                raise HTTPException(403, "Model import requires owner authentication")
+            model_id = request.headers.get("x-indus-model-id", "")
+            license_name = request.headers.get("x-indus-model-license", "").strip()
+            provenance = request.headers.get("x-indus-model-provenance", "").strip()
+            template = request.headers.get("x-indus-model-template", "plain")
+            try:
+                context_tokens = int(request.headers.get("x-indus-model-context", "512"))
+                kv_bytes = int(request.headers.get("x-indus-model-kv-bytes", "256"))
+                model = Model(id=model_id, artifact=f"models/{model_id}.gguf",
+                              endpoint="http://127.0.0.1:8080", context_tokens=context_tokens,
+                              kv_bytes_per_token=kv_bytes, runtime_overhead_bytes=256 * 1024**2,
+                              chat_template=template, license=license_name, provenance=provenance)
+                if not license_name or not provenance:
+                    raise ValueError("License and provenance are required")
+            except (ValueError, TypeError):
+                raise HTTPException(422, "Model ID, context, KV estimate, template, license, or provenance is invalid") from None
+            home_root = home.resolve()
+            config_dir = home / "config"
+            models_dir = home / "models"
+            for directory in (config_dir, models_dir):
+                if (directory.is_symlink() or directory.is_junction()
+                        or (directory.exists() and not directory.resolve().is_relative_to(home_root))):
+                    raise HTTPException(409, "Model storage directories must remain inside the portable home")
+            models_dir.mkdir(parents=True, exist_ok=True)
+            manifest_path = config_dir / "models.json"
+            if manifest_path.is_symlink() or manifest_path.is_junction():
+                raise HTTPException(409, "Model manifest must not be a symlink or junction")
+            try:
+                manifest = load_manifest(home)
+            except ValueError:
+                raise HTTPException(503, "Model manifest is invalid") from None
+            if len(manifest.models) >= 32 or any(item.id == model.id for item in manifest.models):
+                raise HTTPException(409, "Model ID already exists or the registry is full")
+            destination = models_dir / f"{model.id}.gguf"
+            if destination.exists():
+                raise HTTPException(409, "A file with this model ID already exists")
+            declared = request.headers.get("content-length")
+            if declared is not None:
+                try:
+                    if int(declared) < 4 or int(declared) > MODEL_IMPORT_LIMIT:
+                        raise ValueError
+                except ValueError:
+                    raise HTTPException(413, "Model import must be between 4 bytes and 16 GiB") from None
+            if shutil.disk_usage(home).free < MODEL_IMPORT_RESERVE + 4:
+                raise HTTPException(507, "Model import would leave less than 10 GiB free")
+            temporary = models_dir / f".{model.id}.{secrets.token_hex(8)}.gguf"
+            digest = hashlib.sha256()
+            size = 0
+            try:
+                with temporary.open("xb") as output:
+                    async for chunk in request.stream():
+                        size += len(chunk)
+                        if size > MODEL_IMPORT_LIMIT:
+                            raise HTTPException(413, "Model import exceeds the 16 GiB limit")
+                        if shutil.disk_usage(home).free - len(chunk) < MODEL_IMPORT_RESERVE:
+                            raise HTTPException(507, "Model import stopped to preserve 10 GiB free")
+                        digest.update(chunk)
+                        output.write(chunk)
+                if size < 4 or (declared is not None and size != int(declared)):
+                    raise HTTPException(400, "Model upload was empty or incomplete")
+                metadata = inspect_gguf(temporary)
+                model = model.model_copy(update={"sha256": digest.hexdigest()})
+                model.estimated_ram(temporary)
+                temporary.replace(destination)
+                try:
+                    publish(home / "config" / "models.json",
+                            Manifest(models=[*manifest.models, model]).model_dump_json(indent=2).encode("utf-8"))
+                except Exception:
+                    destination.unlink(missing_ok=True)
+                    raise
+            except HTTPException:
+                temporary.unlink(missing_ok=True)
+                raise
+            except (OSError, ValueError) as error:
+                temporary.unlink(missing_ok=True)
+                raise HTTPException(422, f"Model import rejected: {error}") from None
+            return {"id": model.id, "sha256": model.sha256, "bytes": size,
+                    "estimated_ram": model.estimated_ram(destination), "metadata": metadata}
 
         @app.post("/api/model-transfers/start", status_code=202)
         async def transfer_start(data: ModelStart):
