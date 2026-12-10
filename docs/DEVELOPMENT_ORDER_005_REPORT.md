@@ -6,6 +6,12 @@
 - The base/head object IDs match across each stack boundary: PR #17's base equals PR #16's head, and PR #19's base equals PR #17's head. The Order 005 branch remains a continuation from the synchronized Order 004 checkpoint; earlier branches and `main` were left unchanged. At this reconciliation, PR #19's remote head was `ef8a1cc1acd22ffd06e8946949118362c07bbbbe` and matched the local branch.
 - These PRs remain drafts. No merge or release was performed.
 
+## Phase 1: managed inference memory accounting review
+
+- Source inspection confirmed that `ManagedEngine.prepare` checks the full estimate before launch, `ManagedEngine.launch` checks the same full estimate again after the process starts, and `ManagedEngine.manager` repeats that check while the backend remains active. Windows available RAM comes from `GlobalMemoryStatusEx`; after launch it already reflects memory currently in use by the backend. This can count some model memory twice and can reject a loaded backend when constructing the active inference manager.
+- Existing `tests/test_managed_inference.py` passed 10 tests. Its post-start rejection fixture verifies that the guardian closes a backend when admission fails. It does not establish how much of the model estimate is safely creditable after startup.
+- No accounting change was made. The last live Stories260K measurement showed a 49,152,000-byte reduction in available RAM against a 19,742,720-byte process working set. Those values differ, and neither measures mapped pages, KV growth, or the peak needed during generation. The current host has no inference budget and no Qwen GGUF, so a live conversational-model measurement is unavailable. The 2 GiB reserve and conservative post-start rejection remain intact pending phase-by-phase measurements on a host that fits the target model.
+
 ## Windows AppContainer known-project verification
 
 - Added `scripts/verify_appcontainer_workspace.py`, a repeatable Windows-only harness that creates a uniquely named disposable AppContainer profile, copies a minimal Python 3.12 runtime into that profile's private storage, and executes a fixed calculator project with a known acceptance assertion.
