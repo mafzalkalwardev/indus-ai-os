@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: hosted run 48459785981 passed Windows/Ubuntu tests, dashboard checks, Windows/Linux package verification, offline install, and package digest equality for interrupted model-import cleanup.
 - Order 005: remove partial GGUF uploads when the request task is cancelled or the client disconnects; regressions confirm no artifact or manifest remains.
 - Order 005: add model-import path-confinement fixtures covering symlink and junction classifications for the models directory, config directory and manifest; native Windows link creation remains unavailable on this host.
 - Order 005: hosted run 48457508048 passed Windows/Ubuntu tests, dashboard checks, Windows/Linux package verification, offline install, and package digest equality for the model-import reserve regressions.
