@@ -1,6 +1,6 @@
 # Changelog
 ## Unreleased
-- Order 005: add a repeatable Windows AppContainer verification harness and pass the fixed disposable calculator acceptance project using a private copied Python runtime, one-process/160 MiB/3-second CPU job limits, and profile/workspace cleanup. This does not enable model-generated code execution; storage quotas and allowlisted project commands remain open.
+- Order 005: add a repeatable Windows AppContainer verification harness and pass the fixed disposable calculator acceptance project using a private copied Python runtime, one-process/160 MiB/3-second CPU job limits, and profile/workspace cleanup; hosted run 48504484294 passed. This does not enable model-generated code execution; storage quotas and allowlisted project commands remain open.
 - Order 005: add fixture-backed Llama 2 chat and Llama 3 Instruct prompt formats, template-aware stop sequences, and dashboard/CLI model registration choices alongside Qwen ChatML.
 - Order 005: reject template control-token injection and discard incomplete trailing user turns when formatting Llama 2/3 history.
 - Order 005: verify 46 focused inference/managed-inference/import tests, 149 full Windows tests (12 skips), and dashboard typecheck/build for multi-template inference support.
