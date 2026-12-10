@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: Prepare unpublished RC21 from the latest verified Order 005 source with shared dashboard assets and native text-provider hardening.
 - Order 005: Build the dashboard once and reuse its verified artifact for both platform packages while retaining Windows type checking; run 48443050162 passed the cross-platform digest comparison after this mitigation.
 - Order 005: Record an intermittent Windows/Linux frontend package digest mismatch in run 48441200337; later comparisons passed, but root cause remains unconfirmed.
 - Order 005: Verify installed Windows en-US speech synthesis/transcription quality and explicit unsupported-locale responses for both STT and TTS.

@@ -4,7 +4,7 @@ The beta archive contains application source, Windows and Linux launchers, produ
 
 ## Current development candidate
 
-RC20 is the current verified, unpublished development candidate. The archive is `dist/order-005/rc20-lf-a/indus-ai-os-0.1.0rc20-beta.zip` (14,903,281 bytes; SHA-256 `9f269d076564b27073a536f92c3f9ececcdf2471ec47a7ffe56a5151911e09ae`). Hosted Windows and Linux builds matched, and run 48410865073 passed the staged package checks and digest comparison. Do not treat this development candidate as a production release. See the [acceptance matrix](ACCEPTANCE_MATRIX.md) for remaining gates.
+RC21 is the current unpublished development candidate, prepared from the latest verified Order 005 source. The local archive is `dist/order-005/rc21-shared-dashboard/indus-ai-os-0.1.0rc21-beta.zip`; its sidecar contains the archive digest. The repository acceptance records track staged and cross-platform verification. Do not treat this development candidate as a production release. See the [acceptance matrix](ACCEPTANCE_MATRIX.md) for remaining gates.
 
 ## Install and start
 
