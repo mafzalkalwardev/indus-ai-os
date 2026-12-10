@@ -4,7 +4,7 @@
 
 - Updated the development beta version to `0.1.0rc27` so the candidate contains Qwen 2.5, Llama 2 and Llama 3 prompt-format support and owner model-registration choices.
 - The final local Windows archive, including the RC27 changelog and release path, is 14,932,816 bytes with SHA-256 `cbec77990728297a0c70c41ef4a5696bcf3862adbb1afee30fb215d20daa7d64`; two builds matched. Exact-archive `scripts/verify_release.py` passed on Windows AMD64: startup 1,580.61 ms; 20 health requests measured 16.11 ms median and 23.72 ms p95; assets, shutdown, backup restore, tool history, encrypted recovery, project access/discovery and approvals passed.
-- Full local suite passed 149 tests with 12 skips and one existing Starlette/httpx deprecation warning. Focused inference/managed-inference/model-import suites passed 46 tests. Dashboard typecheck/build passed. Candidate remains unpublished, contains no model weights, and hosted verification is pending.
+- Full local suite passed 149 tests with 12 skips and one existing Starlette/httpx deprecation warning. Focused inference/managed-inference/model-import suites passed 46 tests. Dashboard typecheck/build passed. Commit `598cf1e874c8ae7ac92700057de29917362dd22b` passed hosted run [48468413529](https://github.com/mafzalkalwardev/indus-ai-os/actions/runs/48468413529): Windows/Ubuntu tests, dashboard, Windows/Linux package verification, offline install and cross-platform digest comparison. Candidate remains unpublished and contains no model weights.
 
 ## Pinned Debian binary package inputs
 
