@@ -5,7 +5,10 @@ import struct
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
+from httpx import ASGITransport, AsyncClient
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
 from indus.main import create_app
 from indus.owner_access import configure_owner
@@ -176,6 +179,83 @@ def test_dashboard_model_import_rejects_linked_storage_paths(tmp_path, monkeypat
                        if relative_path == "config/models.json"
                        else "Model storage directories must remain inside the portable home")
     assert response.json()["detail"] == expected_detail
+    models = tmp_path / "models"
+    assert not models.exists() or list(models.iterdir()) == []
+    assert not (tmp_path / "config" / "models.json").exists()
+
+
+def test_dashboard_model_import_cancellation_removes_partial_temporary_file(tmp_path, monkeypatch):
+    password = "Fixture model import owner password"
+    monkeypatch.setattr("indus.owner_access.getpass.getpass", lambda _: password)
+    configure_owner(tmp_path / "runtime-data")
+    monkeypatch.setattr("indus.main.shutil.disk_usage", lambda _: type("Usage", (), {"free": 40 * 1024**3})())
+    app = create_app(tmp_path)
+
+    async def exercise_cancellation():
+        started_streaming = asyncio.Event()
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://127.0.0.1:8765") as client:
+            token = (await client.post("/api/auth/login", json={"password": password})).json()["token"]
+
+            async def incomplete_upload():
+                yield b"GGUF"
+                started_streaming.set()
+                await asyncio.Event().wait()
+
+            request = asyncio.create_task(client.post("/api/models/import", content=incomplete_upload(), headers={
+                "Authorization": "Bearer " + token,
+                "X-Indus-Model-Id": "cancelled-model",
+                "X-Indus-Model-License": "Fixture license",
+                "X-Indus-Model-Provenance": "Local owner supplied test fixture",
+            }))
+            await asyncio.wait_for(started_streaming.wait(), timeout=3)
+            models = tmp_path / "models"
+            assert len(list(models.glob(".*.gguf"))) == 1
+            request.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await request
+
+    asyncio.run(exercise_cancellation())
+    models = tmp_path / "models"
+    assert not models.exists() or list(models.iterdir()) == []
+    assert not (tmp_path / "config" / "models.json").exists()
+
+
+def test_dashboard_model_import_disconnect_removes_partial_temporary_file(tmp_path, monkeypatch):
+    password = "Fixture model import owner password"
+    monkeypatch.setattr("indus.owner_access.getpass.getpass", lambda _: password)
+    configure_owner(tmp_path / "runtime-data")
+    monkeypatch.setattr("indus.main.shutil.disk_usage", lambda _: type("Usage", (), {"free": 40 * 1024**3})())
+    app = create_app(tmp_path)
+    endpoint = next(route.endpoint for route in app.routes
+                    if getattr(route, "path", None) == "/api/models/import")
+    messages = iter((
+        {"type": "http.request", "body": b"GGUF", "more_body": True},
+        {"type": "http.disconnect"},
+    ))
+
+    async def receive():
+        return next(messages)
+
+    scope = {
+        "type": "http", "asgi": {"version": "3.0", "spec_version": "2.3"},
+        "http_version": "1.1", "method": "POST", "scheme": "http",
+        "path": "/api/models/import", "raw_path": b"/api/models/import", "query_string": b"",
+        "headers": [
+            (b"host", b"127.0.0.1:8765"),
+            (b"x-indus-model-id", b"disconnected-model"),
+            (b"x-indus-model-license", b"Fixture license"),
+            (b"x-indus-model-provenance", b"Local owner supplied test fixture"),
+        ],
+        "client": ("testclient", 50000), "server": ("127.0.0.1", 8765),
+        "root_path": "", "app": app,
+    }
+
+    async def exercise_disconnect():
+        with pytest.raises(HTTPException) as error:
+            await endpoint(Request(scope, receive))
+        assert error.value.status_code == 400
+
+    asyncio.run(exercise_disconnect())
     models = tmp_path / "models"
     assert not models.exists() or list(models.iterdir()) == []
     assert not (tmp_path / "config" / "models.json").exists()

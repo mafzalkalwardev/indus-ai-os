@@ -16,6 +16,7 @@ import sys
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.requests import ClientDisconnect
 import uvicorn
 
 from indus.approvals_api import install_approvals
@@ -226,6 +227,12 @@ def create_app(home: Path | None = None, config: RuntimeConfig | None = None, *,
             except HTTPException:
                 temporary.unlink(missing_ok=True)
                 raise
+            except asyncio.CancelledError:
+                temporary.unlink(missing_ok=True)
+                raise
+            except ClientDisconnect:
+                temporary.unlink(missing_ok=True)
+                raise HTTPException(400, "Model upload was disconnected") from None
             except (OSError, ValueError) as error:
                 temporary.unlink(missing_ok=True)
                 raise HTTPException(422, f"Model import rejected: {error}") from None

@@ -5,7 +5,7 @@ The [original roadmap](ROADMAP.md) remains the platform milestone record.
 | Order 005 phase | Delivery gate |
 | --- | --- |
 | 0 Reconciliation | Verify stacked drafts, preserve private diagnostics and keep historical evidence distinct. |
-| 1 Managed inference | Pinned lifecycle, measured admission, owner-authenticated dashboard import of local GGUFs, checksum/metadata inspection, license/provenance records, resumable transfers, switching, continuous monitoring and CLI guard flag discovery have test evidence. Import resource exhaustion is fixture-covered; symlink/junction classification is simulated because this Windows host denied native link creation. Actual link behavior, additional live backend compatibility and live Qwen remain open. |
+| 1 Managed inference | Pinned lifecycle, measured admission, owner-authenticated dashboard import of local GGUFs, checksum/metadata inspection, license/provenance records, resumable transfers, switching, continuous monitoring and CLI guard flag discovery have test evidence. Import resource exhaustion, cancellation and disconnect cleanup are fixture-covered; symlink/junction classification is simulated because this Windows host denied native link creation. Actual link behavior, additional live backend compatibility and live Qwen remain open. |
 | 2 Persistent goals | Scoped durable states, bounded execution, recovery and owner controls. |
 | 3 Orchestration | Validated dependency graph, owner editing, capped model revision, classified execution errors and checkpoint-preserving recovery have fixture evidence. Live model planning remains open. |
 | 4 Roles | Shared task and memory infrastructure, delegation and review under explicit capabilities. |
