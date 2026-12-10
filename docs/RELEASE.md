@@ -4,7 +4,7 @@ The beta archive contains application source, Windows and Linux launchers, produ
 
 ## Current development candidate
 
-RC25 is the current unpublished development candidate, prepared from the latest verified Order 005 source. It adds overlap protection to owner-authenticated dashboard import for local GGUF files. Its local archive is `dist/order-005/rc25-model-import-serialization/indus-ai-os-0.1.0rc25-beta.zip`; use the adjacent SHA-256 sidecar to verify the archive. Local staged and hosted Windows/Linux checks are recorded in the Order 005 report and GitHub issue. Do not treat this development candidate as a production release. See the repository acceptance records for remaining gates.
+RC26 is the current unpublished development candidate, prepared from the latest Order 005 source. It includes serialized owner-authenticated local GGUF import, disk-reserve safeguards, storage path checks, and cleanup on upload cancellation or client disconnect. Its local archive is `dist/order-005/rc26-interrupted-model-import-cleanup/indus-ai-os-0.1.0rc26-beta.zip`; use the adjacent SHA-256 sidecar to verify the archive. Local staged and hosted Windows/Linux checks are recorded in the Order 005 report and GitHub issue. Do not treat this development candidate as a production release. See the repository acceptance records for remaining gates.
 
 ## Install and start
 

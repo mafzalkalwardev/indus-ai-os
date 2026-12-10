@@ -1,5 +1,12 @@
 # Development Order 005
 
+## RC26 development candidate
+
+- Bumped the unpublished beta version to `0.1.0rc26`. It contains the latest verified managed model import, including upload serialization, resource guards, storage path classification and partial-file cleanup on cancellation or client disconnect.
+- Two Windows builds matched at 14,927,322 bytes, SHA-256 `c5529c0f65e10927742cce64faf43bf90b598c48cc9ee56f60c9c616cc34f521`, at `dist/order-005/rc26-interrupted-model-import-cleanup/indus-ai-os-0.1.0rc26-beta.zip`. The candidate contains no model weights and remains local/unpublished.
+- Exact archive verification passed on Windows AMD64: startup 1,571.75 ms; 20 health requests measured 16.32 ms median and 17.06 ms p95; dashboard assets, shutdown, backup restore, tool history, encrypted recovery, project access/discovery and approvals passed.
+- Full Windows suite passed 144 tests with 12 skips and one existing Starlette/httpx deprecation warning. Dashboard `npm ci`, typecheck and production build passed. Source code commit `7029adae21b14536494d995f55cdb447b84cdbc0` passed hosted run [48459785981](https://github.com/mafzalkalwardev/indus-ai-os/actions/runs/48459785981). Hosted verification of the version-bumped RC26 commit and cross-platform digest equality are pending.
+
 ## Import concurrency checkpoint
 
 - Stream interruption cleanup: the GGUF import endpoint removes temporary artifacts on `asyncio.CancelledError` and Starlette `ClientDisconnect`; disconnects become HTTP 400. ASGI cancellation and client-disconnect fixtures verify no artifact or manifest remains. Focused `tests/test_model_import.py` passed 13 tests; full Windows suite passed 144 tests with 12 skips and one existing Starlette/httpx deprecation warning. Commit `7029adae21b14536494d995f55cdb447b84cdbc0` passed hosted run [48459785981](https://github.com/mafzalkalwardev/indus-ai-os/actions/runs/48459785981) on Windows/Ubuntu, dashboard checks, Windows/Linux package verification, offline installation, and package digest equality.
