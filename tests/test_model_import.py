@@ -1,6 +1,8 @@
 import asyncio
 import hashlib
 import json
+import os
+import subprocess
 import struct
 from pathlib import Path
 
@@ -182,6 +184,44 @@ def test_dashboard_model_import_rejects_linked_storage_paths(tmp_path, monkeypat
     models = tmp_path / "models"
     assert not models.exists() or list(models.iterdir()) == []
     assert not (tmp_path / "config" / "models.json").exists()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows directory junction integration test")
+def test_dashboard_model_import_rejects_real_outside_home_junction(tmp_path, monkeypatch):
+    password = "Fixture model import owner password"
+    monkeypatch.setattr("indus.owner_access.getpass.getpass", lambda _: password)
+    portable_home = tmp_path / "portable-home"
+    portable_home.mkdir()
+    target = tmp_path / "outside-models"
+    target.mkdir()
+    models = portable_home / "models"
+    if " " in str(models) or " " in str(target):
+        pytest.skip("Temporary path with spaces is unsupported by the mklink fixture command")
+    result = subprocess.run(
+        ["cmd.exe", "/d", "/c", f"mklink /J {models} {target}"],
+        capture_output=True, text=True, check=False,
+    )
+    if result.returncode != 0:
+        pytest.skip(f"Windows directory junction creation unavailable: {result.stderr or result.stdout}")
+    try:
+        assert models.is_junction()
+        configure_owner(portable_home / "runtime-data")
+        headers = {
+            "X-Indus-Model-Id": "outside-junction-model",
+            "X-Indus-Model-License": "Fixture license",
+            "X-Indus-Model-Provenance": "Local owner supplied test fixture",
+        }
+        with TestClient(create_app(portable_home), base_url="http://127.0.0.1:8765") as client:
+            token = client.post("/api/auth/login", json={"password": password}).json()["token"]
+            response = client.post("/api/models/import", content=b"GGUF", headers={
+                **headers, "Authorization": "Bearer " + token,
+            })
+        assert response.status_code == 409
+        assert "portable home" in response.json()["detail"]
+        assert list(target.iterdir()) == []
+        assert not (portable_home / "config" / "models.json").exists()
+    finally:
+        models.rmdir()
 
 
 def test_dashboard_model_import_cancellation_removes_partial_temporary_file(tmp_path, monkeypatch):
