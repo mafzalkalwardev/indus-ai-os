@@ -83,3 +83,56 @@ def test_dashboard_rejects_overlapping_model_imports_before_writing(tmp_path, mo
     assert "already in progress" in response.json()["detail"]
     models = tmp_path / "models"
     assert not models.exists() or list(models.iterdir()) == []
+
+
+def test_dashboard_model_import_rejects_insufficient_initial_disk_space(tmp_path, monkeypatch):
+    password = "Fixture model import owner password"
+    monkeypatch.setattr("indus.owner_access.getpass.getpass", lambda _: password)
+    configure_owner(tmp_path / "runtime-data")
+    reserve = 10 * 1024**3
+    monkeypatch.setattr("indus.main.shutil.disk_usage", lambda _: type("Usage", (), {"free": reserve + 3})())
+    artifact = b"GGUF" + struct.pack("<IQQ", 3, 0, 0)
+    headers = {
+        "X-Indus-Model-Id": "low-space-model",
+        "X-Indus-Model-License": "Fixture license",
+        "X-Indus-Model-Provenance": "Local owner supplied test fixture",
+    }
+
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765") as client:
+        token = client.post("/api/auth/login", json={"password": password}).json()["token"]
+        response = client.post("/api/models/import", content=artifact, headers={
+            **headers, "Authorization": "Bearer " + token,
+        })
+
+    assert response.status_code == 507
+    assert "less than 10 GiB free" in response.json()["detail"]
+    models = tmp_path / "models"
+    assert not models.exists() or list(models.iterdir()) == []
+    assert not (tmp_path / "config" / "models.json").exists()
+
+
+def test_dashboard_model_import_cleans_temporary_file_if_stream_would_use_reserve(tmp_path, monkeypatch):
+    password = "Fixture model import owner password"
+    monkeypatch.setattr("indus.owner_access.getpass.getpass", lambda _: password)
+    configure_owner(tmp_path / "runtime-data")
+    reserve = 10 * 1024**3
+    free_values = iter((reserve + 4, reserve + 3))
+    monkeypatch.setattr("indus.main.shutil.disk_usage", lambda _: type("Usage", (), {"free": next(free_values)})())
+    artifact = b"GGUF" + struct.pack("<IQQ", 3, 0, 0)
+    headers = {
+        "X-Indus-Model-Id": "reserve-model",
+        "X-Indus-Model-License": "Fixture license",
+        "X-Indus-Model-Provenance": "Local owner supplied test fixture",
+    }
+
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765") as client:
+        token = client.post("/api/auth/login", json={"password": password}).json()["token"]
+        response = client.post("/api/models/import", content=artifact, headers={
+            **headers, "Authorization": "Bearer " + token,
+        })
+
+    assert response.status_code == 507
+    assert "stopped to preserve 10 GiB free" in response.json()["detail"]
+    models = tmp_path / "models"
+    assert not models.exists() or list(models.iterdir()) == []
+    assert not (tmp_path / "config" / "models.json").exists()
