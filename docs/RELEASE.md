@@ -4,7 +4,7 @@ The beta archive contains application source, Windows and Linux launchers, produ
 
 ## Current development candidate
 
-RC21 is the current unpublished development candidate, prepared from the latest verified Order 005 source. The local archive is `dist/order-005/rc21-shared-dashboard/indus-ai-os-0.1.0rc21-beta.zip`; its sidecar contains the archive digest. Run 48444137906 passed Windows and Linux tests, dashboard checks, both package verifiers, offline runtime installation and package digest comparison. Local staged Windows verification passed assets, shutdown, backup restore, tool history, encrypted recovery, project access/discovery and approvals. Do not treat this development candidate as a production release. See the repository acceptance records for remaining gates.
+RC22 is the current unpublished development candidate, prepared from the latest verified Order 005 source. It includes the T08 voice-disconnect cancellation regression. Its local archive is `dist/order-005/rc22-voice-cancellation/indus-ai-os-0.1.0rc22-beta.zip`; the sidecar contains the archive digest. Windows/Linux CI results for the candidate source are tracked in the Order 005 GitHub issue. Do not treat this development candidate as a production release. See the repository acceptance records for remaining gates.
 
 ## Install and start
 

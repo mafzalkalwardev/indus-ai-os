@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from indus.main import create_app
-from indus.voice import MAX_WAV, WindowsSpeech, contains_voice
+from indus.voice import MAX_WAV, WindowsSpeech, contains_voice, while_connected
 
 
 def wav(sample=1000):
@@ -66,6 +66,30 @@ def test_voice_validation_and_silence(tmp_path):
     assert client.post(url, content=b"0" * (MAX_WAV + 1), headers=headers).status_code == 413
     assert client.post(url, content=wav(0), headers=headers).json()["speech_detected"] is False
     assert client.get("/api/voice/history").json() == []
+
+
+def test_disconnected_voice_request_cancels_provider_operation():
+    from fastapi import HTTPException
+
+    class DisconnectedRequest:
+        async def is_disconnected(self):
+            return True
+
+    cancelled = asyncio.Event()
+
+    async def provider_operation():
+        try:
+            await asyncio.Event().wait()
+        finally:
+            cancelled.set()
+
+    async def run():
+        with pytest.raises(HTTPException) as error:
+            await while_connected(DisconnectedRequest(), provider_operation())
+        assert error.value.status_code == 499
+        assert cancelled.is_set()
+
+    asyncio.run(run())
 
 
 @pytest.mark.parametrize("audio_case", ["malformed", "oversized"])
