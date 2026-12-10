@@ -1,5 +1,9 @@
 # Changelog
 ## Unreleased
+- Order 005: add fixture-backed Llama 2 chat and Llama 3 Instruct prompt formats, template-aware stop sequences, and dashboard/CLI model registration choices alongside Qwen ChatML.
+- Order 005: reject template control-token injection and discard incomplete trailing user turns when formatting Llama 2/3 history.
+- Order 005: verify 46 focused inference/managed-inference/import tests, 149 full Windows tests (12 skips), and dashboard typecheck/build for multi-template inference support.
+- Order 005: prepare unpublished RC27 with fixture-backed Qwen 2.5, Llama 2 and Llama 3 chat formats; two local packages matched and exact staged Windows verification passed.
 - Order 005: pin Debian live-build binary package mirrors to the selected Debian and Debian Security snapshots, matching bootstrap and chroot resolution; ISO reproducibility remains unverified.
 - Order 005: add a regression that all package-resolution mirrors use the same snapshot timestamp.
 - Order 005: commit `db199427d58b62aef5ac6f140d2987f791821537` passed hosted run 48465675854 on Windows and Ubuntu, with dashboard, package, offline-install and digest-comparison checks.

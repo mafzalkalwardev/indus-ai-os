@@ -31,6 +31,11 @@ Run `./scripts/verify_live_inference.ps1` from a regular PowerShell with Codex a
 - The Agents screen accepts a goal from a signed-in owner and asks the local model for one registered read-only report recipe. Extra fields, unknown recipes and arbitrary command requests cannot create a job. The existing queue persists the validated proposal and waits for manual approval. Chat and the planner share a single inference slot.
 - A fixture returned an invalid action first, then a valid memory report. API and runtime tests verified scope, explicit approval and persistent execution output. The live model planner remains unverified. The scheduler now uses the claim timestamp for newly due jobs, fixing a regression exposed when the clock ticked between scheduling and claiming.
 - General model process lifecycle controls, continuous monitoring, live Qwen conversation and live planning remain pending. The workspace has no configured owner credentials.
+
+## Order 005 model-template extension
+
+- The trusted model manifest and owner import/registration controls now support `llama2` and `llama3` in addition to Qwen 2.5 ChatML. Prompt fixtures cover newest-first SQLite history, orphaned history at the 32-message boundary, removal of an interrupted unanswered user turn, control-token rejection, llama.cpp special-token parsing and per-template stop sequences. Focused inference/managed-inference/model-import suites passed 46 tests; full Windows suite passed 149 tests with 12 skips and one existing deprecation warning. Dashboard type checking and build passed; live Llama 2/3 inference is not claimed and no weights were downloaded.
+- Llama 2 chat formatting follows Meta's documented `[INST]`/`<<SYS>>` protocol; Llama 3 Instruct follows its tokenizer's header and end-of-turn tokens. See [Meta Llama 2 chat formatting](https://huggingface.co/meta-llama/Llama-2-7b-chat-hf) and [Llama 3 Instruct tokenizer template](https://huggingface.co/mlx-community/Meta-Llama-3-8B-Instruct/blob/main/tokenizer_config.json).
 - Final local `python -m pytest -q`: 64 passed, 5 optional/platform skips. `pip check`, dashboard type check/build and authenticated Edge smoke passed. The final hardware-only recheck measured 217,427,968 bytes of inference budget and 33,508,409,344 bytes free on the project drive.
 
 ## Recheck on the Order 005 continuation

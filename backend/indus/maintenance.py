@@ -348,7 +348,7 @@ def main():
     register.add_argument("--endpoint", required=True)
     register.add_argument("--context", type=int, default=512)
     register.add_argument("--kv-bytes-per-token", type=int, required=True)
-    register.add_argument("--chat-template", choices=("plain", "qwen2.5"), default="plain")
+    register.add_argument("--chat-template", choices=("plain", "qwen2.5", "llama2", "llama3"), default="plain")
     commands.add_parser("status")
     commands.add_parser("start-active")
     args = parser.parse_args()

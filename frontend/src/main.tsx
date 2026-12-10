@@ -176,7 +176,7 @@ function Models() {
         <label>Source or provenance<input name="provenance" required maxLength={2048} /></label>
         <label>Context tokens<input name="context" type="number" min={2} max={1048576} defaultValue={512} required /></label>
         <label>KV cache bytes per token<input name="kvBytes" type="number" min={1} defaultValue={256} required /></label>
-        <label>Chat template<select name="template" defaultValue="plain"><option value="plain">Plain</option><option value="qwen2.5">Qwen 2.5</option></select></label>
+        <label>Chat template<select name="template" defaultValue="plain"><option value="plain">Plain text</option><option value="qwen2.5">Qwen 2.5 / ChatML</option><option value="llama2">Llama 2 chat</option><option value="llama3">Llama 3 instruct</option></select></label>
         <button className="primary" disabled={importBusy}>{importBusy ? 'Verifying and registering…' : 'Import model'}</button>
       </form>
     </details>}

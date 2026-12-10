@@ -42,6 +42,95 @@ def qwen_prompt(history, message):
     return prefix + "".join(reversed(recent)) + suffix
 
 
+def _completed_chat_pairs(history, controls):
+    ordered = list(reversed(history))
+    # The store returns the latest 32 messages first, so truncation can leave an
+    # assistant answer whose user turn fell just outside the retained window.
+    if ordered and ordered[0].get("role") == "assistant":
+        ordered.pop(0)
+    pairs = []
+    index = 0
+    while index < len(ordered):
+        user = ordered[index]
+        if user.get("role") != "user" or not isinstance(user.get("content"), str):
+            raise BackendError("Chat history is not an ordered user/assistant conversation")
+        if any(marker in user["content"] for marker in controls):
+            raise BackendError("A chat message contains unsupported template control markers")
+        if index + 1 == len(ordered):
+            break  # An interrupted prior user turn has no assistant answer to preserve.
+        assistant = ordered[index + 1]
+        if assistant.get("role") != "assistant" or not isinstance(assistant.get("content"), str):
+            raise BackendError("Chat history is not an ordered user/assistant conversation")
+        if any(marker in assistant["content"] for marker in controls):
+            raise BackendError("A chat message contains unsupported template control markers")
+        pairs.append((user["content"].strip(), assistant["content"].strip()))
+        index += 2
+    return pairs
+
+
+def llama3_prompt(history, message):
+    controls = ("<|",)
+    if not isinstance(message, str) or any(marker in message for marker in controls):
+        raise BackendError("A chat message contains unsupported template control markers")
+    pairs = _completed_chat_pairs(history, controls)
+
+    def render(turns):
+        rows = ["<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n"
+                "You are a helpful assistant.<|eot_id|>"]
+        for user, assistant in turns:
+            rows.append(f"<|start_header_id|>user<|end_header_id|>\n\n{user}<|eot_id|>")
+            rows.append(f"<|start_header_id|>assistant<|end_header_id|>\n\n{assistant}<|eot_id|>")
+        rows.append(f"<|start_header_id|>user<|end_header_id|>\n\n{message.strip()}<|eot_id|>")
+        rows.append("<|start_header_id|>assistant<|end_header_id|>\n\n")
+        return "".join(rows)
+
+    prompt = render(pairs)
+    while len(prompt.encode("utf-8")) > MAX_PROMPT_BYTES and pairs:
+        pairs.pop(0)
+        prompt = render(pairs)
+    if len(prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
+        raise BackendError("Chat prompt exceeds the size limit")
+    return prompt
+
+
+def llama2_prompt(history, message):
+    controls = ("<s>", "</s>", "[INST]", "[/INST]", "<<SYS>>", "<</SYS>>")
+    if not isinstance(message, str) or any(marker in message for marker in controls):
+        raise BackendError("A chat message contains unsupported template control markers")
+    pairs = _completed_chat_pairs(history, controls)
+
+    def render(turns):
+        rows = []
+        for index, (user, assistant) in enumerate(turns):
+            if index == 0:
+                rows.append("<s>[INST] <<SYS>>\nYou are a helpful assistant.\n<</SYS>>\n\n"
+                            f"{user} [/INST] {assistant} </s>")
+            else:
+                rows.append(f"<s>[INST] {user} [/INST] {assistant} </s>")
+        user = message.strip()
+        if rows:
+            rows.append(f"<s>[INST] {user} [/INST]")
+        else:
+            rows.append("<s>[INST] <<SYS>>\nYou are a helpful assistant.\n<</SYS>>\n\n"
+                        f"{user} [/INST]")
+        return "".join(rows)
+
+    prompt = render(pairs)
+    while len(prompt.encode("utf-8")) > MAX_PROMPT_BYTES and pairs:
+        pairs.pop(0)
+        prompt = render(pairs)
+    if len(prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
+        raise BackendError("Chat prompt exceeds the size limit")
+    return prompt
+
+
+CHAT_TEMPLATES = {
+    "qwen2.5": qwen_prompt,
+    "llama2": llama2_prompt,
+    "llama3": llama3_prompt,
+}
+
+
 class ModelManager:
     def __init__(self, home: Path, manifest: Manifest, budget: ResourceBudget, context_limit: int,
                  *, backend_key: str | None = None):
@@ -82,7 +171,7 @@ class ModelManager:
             for model in self.manifest.models:
                 if model_id is not None and model.id != model_id:
                     continue
-                if require_chat_template and (model.chat_template == "plain" or chat is None):
+                if require_chat_template and (model.chat_template not in CHAT_TEMPLATES or chat is None):
                     reasons.add("no supported conversation template")
                     continue
                 try:
@@ -96,10 +185,10 @@ class ModelManager:
                     continue
                 adapter = LlamaServer(client, model, artifact, self.backend_key)
                 try:
-                    chatml = model.chat_template == "qwen2.5" and chat is not None
-                    rendered = qwen_prompt(*chat) if chatml else prompt
+                    chat_template = model.chat_template in CHAT_TEMPLATES and chat is not None
+                    rendered = CHAT_TEMPLATES[model.chat_template](*chat) if chat_template else prompt
                     async with aclosing(adapter.stream(
-                        rendered, max_tokens, self.context_limit, chatml=chatml,
+                        rendered, max_tokens, self.context_limit, parse_special=chat_template,
                     )) as stream:
                         while True:
                             async with asyncio.timeout_at(deadline):

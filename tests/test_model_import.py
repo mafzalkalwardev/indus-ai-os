@@ -29,7 +29,7 @@ def test_dashboard_model_import_is_owner_guarded_and_registers_verified_artifact
         "X-Indus-Model-Provenance": "Local owner supplied test fixture",
         "X-Indus-Model-Context": "128",
         "X-Indus-Model-Kv-Bytes": "16",
-        "X-Indus-Model-Template": "plain",
+        "X-Indus-Model-Template": "llama3",
     }
     with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765") as client:
         response = client.post("/api/models/import", content=artifact, headers=headers)
@@ -44,6 +44,7 @@ def test_dashboard_model_import_is_owner_guarded_and_registers_verified_artifact
     assert result["sha256"] == hashlib.sha256(artifact).hexdigest()
     record = json.loads((tmp_path / "config/models.json").read_text())["models"][0]
     assert record["artifact"] == "models/fixture-model.gguf"
+    assert record["chat_template"] == "llama3"
     assert record["license"] == "Fixture license"
     assert record["provenance"] == "Local owner supplied test fixture"
     assert (tmp_path / record["artifact"]).read_bytes() == artifact

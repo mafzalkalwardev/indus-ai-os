@@ -25,7 +25,7 @@ class Model(BaseModel):
     context_tokens: int = Field(ge=2, le=1_048_576)
     kv_bytes_per_token: int = Field(gt=0)
     runtime_overhead_bytes: int = Field(ge=256 * 1024**2)
-    chat_template: Literal["plain", "qwen2.5"] = "plain"
+    chat_template: Literal["plain", "qwen2.5", "llama2", "llama3"] = "plain"
     license: str | None = Field(default=None, max_length=100)
     provenance: str | None = Field(default=None, max_length=2048)
     sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")

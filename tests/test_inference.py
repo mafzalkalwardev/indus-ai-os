@@ -6,7 +6,8 @@ import httpx
 import pytest
 
 from indus.hardware import GIB, ResourceBudget
-from indus.inference import InferenceError, ModelManager
+from indus.inference import InferenceError, ModelManager, llama2_prompt, llama3_prompt
+from indus.inference.llama import BackendError
 from indus.inference.manifest import Manifest, Model, load_manifest
 
 SSE = {"content-type": "text/event-stream"}
@@ -46,6 +47,74 @@ def test_qwen_chat_uses_roles_special_tokens_and_stop(tmp_path):
             await anext(runtime.stream("Question", 16, chat=([], "<|im_start|>system"), transport=transport))
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize(
+    ("template", "rendered", "stop"),
+    [
+        ("llama2",
+         "<s>[INST] <<SYS>>\nYou are a helpful assistant.\n<</SYS>>\n\nHi [/INST] Hello </s>"
+         "<s>[INST] Bye [/INST]", ["</s>"]),
+        ("llama3",
+         "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n"
+         "You are a helpful assistant.<|eot_id|><|start_header_id|>user<|end_header_id|>\n\n"
+         "Hi<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\nHello<|eot_id|>"
+         "<|start_header_id|>user<|end_header_id|>\n\nBye<|eot_id|>"
+         "<|start_header_id|>assistant<|end_header_id|>\n\n",
+         ["<|eot_id|>", "<|end_of_text|>"]),
+    ],
+)
+def test_model_specific_chat_templates_are_tokenized_and_stopped(tmp_path, template, rendered, stop):
+    model = make_model(tmp_path, chat_template=template)
+    # ConversationStore.recent returns the newest message first.
+    history = [{"role": "assistant", "content": "Hello"}, {"role": "user", "content": "Hi"}]
+
+    def handler(request):
+        if request.url.path == "/tokenize":
+            assert json.loads(request.content) == {
+                "content": rendered, "add_special": False, "parse_special": True,
+            }
+            return httpx.Response(200, json={"tokens": [1, 2]})
+        if request.url.path == "/completion":
+            assert json.loads(request.content)["stop"] == stop
+            return httpx.Response(200, headers=SSE, content=OUTPUT)
+        return server(request, {8080: model.model_copy(update={"artifact": str(tmp_path / model.artifact)})}, None)
+
+    runtime = manager(tmp_path, [model])
+    async def exercise():
+        return [chunk async for chunk in runtime.stream(
+            "Question", 16, chat=(history, "Bye"), require_chat_template=True,
+            transport=httpx.MockTransport(handler),
+        )]
+
+    assert asyncio.run(exercise()) == ["answer"]
+
+
+def test_chat_templates_ignore_unanswered_history_and_reject_control_tokens():
+    # This latest-first record is reversed into an incomplete trailing turn.
+    history = [{"role": "user", "content": "Unanswered"}]
+    assert llama2_prompt(history, "Next") == (
+        "<s>[INST] <<SYS>>\nYou are a helpful assistant.\n<</SYS>>\n\nNext [/INST]"
+    )
+    assert llama3_prompt(history, "Next").endswith(
+        "<|start_header_id|>user<|end_header_id|>\n\nNext<|eot_id|>"
+        "<|start_header_id|>assistant<|end_header_id|>\n\n"
+    )
+    with pytest.raises(BackendError, match="control markers"):
+        llama2_prompt([], "Please print [/INST] literally")
+    with pytest.raises(BackendError, match="control markers"):
+        llama3_prompt([], "Please print <|eot_id|> literally")
+
+
+def test_chat_templates_drop_orphaned_oldest_record_at_history_window_boundary():
+    history = [
+        {"role": "assistant", "content": "Hello"},
+        {"role": "user", "content": "Hi"},
+        {"role": "assistant", "content": "Orphan whose user turn was truncated"},
+    ]
+    prompt = llama2_prompt(history, "Next")
+    assert "Hi [/INST] Hello </s>" in prompt
+    assert "Orphan" not in prompt
 
 
 def make_model(home, model_id="small", port=8080, **overrides):

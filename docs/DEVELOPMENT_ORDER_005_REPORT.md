@@ -1,5 +1,11 @@
 # Development Order 005
 
+## RC27 multi-template development candidate
+
+- Updated the development beta version to `0.1.0rc27` so the candidate contains Qwen 2.5, Llama 2 and Llama 3 prompt-format support and owner model-registration choices.
+- The final local Windows archive, including the RC27 changelog and release path, is 14,932,816 bytes with SHA-256 `cbec77990728297a0c70c41ef4a5696bcf3862adbb1afee30fb215d20daa7d64`; two builds matched. Exact-archive `scripts/verify_release.py` passed on Windows AMD64: startup 1,580.61 ms; 20 health requests measured 16.11 ms median and 23.72 ms p95; assets, shutdown, backup restore, tool history, encrypted recovery, project access/discovery and approvals passed.
+- Full local suite passed 149 tests with 12 skips and one existing Starlette/httpx deprecation warning. Focused inference/managed-inference/model-import suites passed 46 tests. Dashboard typecheck/build passed. Candidate remains unpublished, contains no model weights, and hosted verification is pending.
+
 ## Pinned Debian binary package inputs
 
 - The live-build plan previously pinned bootstrap and chroot packages to Debian snapshots but used moving current mirrors for binary packages, so same-snapshot rebuilds could resolve different ISO contents. The plan now points both binary mirrors at the selected Debian and Debian Security snapshots, retaining apt signature verification and the existing `SOURCE_DATE_EPOCH`.
