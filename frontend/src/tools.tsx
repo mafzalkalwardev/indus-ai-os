@@ -8,6 +8,7 @@ const labels: Record<string, string> = {
   'browser.click': 'Click a local button',
   'browser.screenshot': 'Capture local page', 'desktop.open_workspace': 'Open workspace in file manager',
   'desktop.invoke_button': 'Invoke an approved window button',
+  'desktop.set_text': 'Enter text in an approved window',
   'desktop.screenshot': 'Capture primary display',
   'desktop.screenshot_display': 'Capture selected display',
   'clipboard.copy_file': 'Copy workspace text to Windows clipboard',
@@ -21,7 +22,7 @@ type AuditEvent = {at: string; action: string; result: string}
 export type ToolProposal = {
   token: string; expires_in_seconds: number
   preview: {action: string; description: string; path?: string; url?: string; link?: string;
-    window_title?: string; control_name?: string; display_id?: string; content_bytes?: number}
+    window_title?: string; control_name?: string; display_id?: string; content_bytes?: number; text?: string}
 }
 
 export function ToolPreview({proposal}: {proposal: ToolProposal}) {
@@ -32,8 +33,9 @@ export function ToolPreview({proposal}: {proposal: ToolProposal}) {
     {preview.url && <p>URL <code>{preview.url}</code></p>}
     {preview.link && <p>{preview.action === 'browser.click' ? 'Button name' : 'Link text'} <code>{preview.link}</code></p>}
     {preview.window_title && <p>Approved window <code>{preview.window_title}</code></p>}
-    {preview.control_name && <p>Button name <code>{preview.control_name}</code></p>}
+    {preview.control_name && <p>{preview.action === 'desktop.set_text' ? 'Editable field name' : 'Button name'} <code>{preview.control_name}</code></p>}
     {preview.display_id && <p>Selected display <code>{preview.display_id}</code></p>}
+    {preview.text !== undefined && <><p>Exact text to enter</p><pre className="tool-output">{preview.text}</pre></>}
     {preview.content_bytes !== undefined && <p>{preview.content_bytes} bytes of UTF-8 text</p>}
     <p>Approval valid for up to {proposal.expires_in_seconds} seconds from when this preview loaded.</p>
   </div>
@@ -65,7 +67,8 @@ export function Tools({project}: {project: string}) {
   const [history, setHistory] = useState<AuditEvent[]>()
   const [historyError, setHistoryError] = useState('')
   const browser = action.startsWith('browser.')
-  const needsWindow = action === 'desktop.invoke_button'
+  const needsWindow = action === 'desktop.invoke_button' || action === 'desktop.set_text'
+  const needsText = action === 'desktop.set_text'
   const needsDisplay = action === 'desktop.screenshot_display'
   const needsTarget = !needsWindow && !needsDisplay && !['desktop.open_workspace', 'desktop.screenshot', 'diagnostics.resources'].includes(action)
 
@@ -131,12 +134,12 @@ export function Tools({project}: {project: string}) {
           ...((action === 'browser.follow' || action === 'browser.click') && {link}),
           ...(needsWindow && {window_title: windowTitle, control_name: controlName}),
           ...(needsDisplay && {display_id: displayId}),
-          ...(action === 'files.write' && {content}),
+          ...(['files.write', 'desktop.set_text'].includes(action) ? {content} : {}),
         }))
       })
     }}>
       <select aria-label="Operation" value={action} disabled={busy || !!proposal}
-        onChange={event => { setAction(event.target.value); setTarget(''); setWindowTitle(''); setControlName(''); setDisplayId('') }}>
+        onChange={event => { setAction(event.target.value); setTarget(''); setWindowTitle(''); setControlName(''); setDisplayId(''); setContent('') }}>
         {status.actions.map(name => <option key={name} value={name}>{labels[name] ?? name}</option>)}
       </select>
       {needsTarget && <input aria-label={browser ? 'Approved loopback URL' : 'Workspace path'}
@@ -145,9 +148,11 @@ export function Tools({project}: {project: string}) {
       {needsWindow && <>
         <input aria-label="Approved window title" maxLength={200} required disabled={busy || !!proposal}
           value={windowTitle} onChange={event => setWindowTitle(event.target.value)} />
-        <input aria-label="Button name" maxLength={120} required disabled={busy || !!proposal}
+        <input aria-label={needsText ? 'Editable field name' : 'Button name'} maxLength={120} required disabled={busy || !!proposal}
           value={controlName} onChange={event => setControlName(event.target.value)} />
       </>}
+      {needsText && <textarea aria-label="Text to enter" rows={4} required maxLength={4096}
+        disabled={busy || !!proposal} value={content} onChange={event => setContent(event.target.value)} />}
       {needsDisplay && <>
         <input aria-label="Windows display identifier" list="connected-displays" placeholder={'\\\\.\\DISPLAY1'}
           maxLength={32} required disabled={busy || !!proposal}

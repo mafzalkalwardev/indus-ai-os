@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from indus.main import create_app
-from indus.tool_providers import ToolDenied, ToolInput, invoke_window_button
+from indus.tool_providers import ToolDenied, ToolInput, invoke_window_button, set_window_text
 
 
 def test_native_button_timeout_kills_hidden_worker(monkeypatch):
@@ -52,6 +52,101 @@ def test_native_button_timeout_kills_hidden_worker(monkeypatch):
     assert process.returncode == -9
     assert calls[0][0][0] == "powershell.exe"
     assert "-WindowStyle" in calls[0][0] and "Hidden" in calls[0][0]
+
+
+def test_native_text_worker_passes_bounded_approved_payload(monkeypatch):
+    from indus.tool_providers import WINDOW_TEXT_COMMAND, WINDOW_TEXT_SCRIPT
+
+    class Process:
+        returncode = 0
+
+        async def communicate(self, payload):
+            self.payload = json.loads(payload)
+            return (json.dumps({"set": True, "window_title": "Fixture", "control_name": "Query",
+                                "method": "UI Automation ValuePattern"}).encode(), b"")
+
+        async def wait(self):
+            return self.returncode
+
+    process = Process()
+    calls = []
+
+    async def launch(*args, **kwargs):
+        calls.append((args, kwargs))
+        return process
+
+    monkeypatch.setattr("indus.tool_providers.sys.platform", "win32")
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", launch)
+    result = asyncio.run(set_window_text(ToolInput(
+        action="desktop.set_text", window_title="Fixture", control_name="Query", content="approved text",
+    )))
+    assert result["set"] is True
+    assert process.payload == {"window_title": "Fixture", "control_name": "Query", "content": "approved text"}
+    assert calls[0][0][0] == "powershell.exe" and "-EncodedCommand" in calls[0][0]
+    assert calls[0][1]["stdin"] is asyncio.subprocess.PIPE
+    assert "ValuePattern" in WINDOW_TEXT_SCRIPT and len(WINDOW_TEXT_COMMAND) < 20000
+
+
+def test_native_text_worker_rejects_mismatched_result_and_non_windows(monkeypatch):
+    class Process:
+        returncode = 0
+
+        async def communicate(self, _payload):
+            return (json.dumps({"set": True, "window_title": "Other", "control_name": "Query",
+                                "method": "UI Automation ValuePattern"}).encode(), b"")
+
+        def kill(self):
+            self.returncode = -9
+
+        async def wait(self):
+            return self.returncode
+
+    process = Process()
+
+    async def launch(*_args, **_kwargs):
+        return process
+
+    request = ToolInput(action="desktop.set_text", window_title="Fixture", control_name="Query", content="text")
+    monkeypatch.setattr("indus.tool_providers.sys.platform", "win32")
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", launch)
+    with pytest.raises(ToolDenied, match="did not match"):
+        asyncio.run(set_window_text(request))
+    monkeypatch.setattr("indus.tool_providers.sys.platform", "linux")
+    with pytest.raises(ToolDenied, match="requires Windows"):
+        asyncio.run(set_window_text(request))
+
+
+def test_native_text_timeout_kills_worker(monkeypatch):
+    class Process:
+        returncode = None
+
+        async def communicate(self, _payload):
+            await asyncio.Future()
+
+        def kill(self):
+            self.returncode = -9
+
+        async def wait(self):
+            return self.returncode
+
+    process = Process()
+
+    async def launch(*_args, **_kwargs):
+        return process
+
+    async def timeout(awaitable, *, timeout):
+        assert timeout == 8
+        awaitable.close()
+        raise TimeoutError
+
+    monkeypatch.setattr("indus.tool_providers.sys.platform", "win32")
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", launch)
+    monkeypatch.setattr(asyncio, "wait_for", timeout)
+    with pytest.raises(ToolDenied, match="timed out"):
+        asyncio.run(set_window_text(ToolInput(
+            action="desktop.set_text", window_title="Fixture", control_name="Query", content="text",
+        )))
+    assert process.returncode == -9
 
 
 @pytest.mark.skipif(

@@ -171,6 +171,63 @@ def test_provider_previews_and_scoped_document(tmp_path, monkeypatch):
     assert "Private document fixture" not in audit and "fixture.docx" not in audit
 
 
+def test_native_text_entry_is_owner_approved_exact_and_audited(tmp_path, monkeypatch):
+    from indus.owner_access import configure_owner
+
+    owner_policy(tmp_path, projects={"local": ["desktop.set_text"]},
+                 desktop_windows={"local": ["Approved editor"]})
+    password = "Disposable native text fixture"
+    monkeypatch.setattr("getpass.getpass", lambda _: password)
+    configure_owner(tmp_path / "runtime-data")
+    calls = []
+
+    async def set_text(request):
+        calls.append(request)
+        return {"set": True, "window_title": request.window_title,
+                "control_name": request.control_name, "method": "UI Automation ValuePattern"}
+
+    monkeypatch.setattr("indus.tool_providers.set_window_text", set_text)
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765") as client:
+        endpoint = BASE
+        action = {"action": "desktop.set_text", "window_title": "Approved editor",
+                  "control_name": "Search field", "content": "local fixture query"}
+        assert client.post(endpoint + "/propose", json=action).status_code == 401
+        token = client.post("/api/auth/login", json={"password": password}).json()["token"]
+        client.headers["Authorization"] = "Bearer " + token
+        for invalid in (
+            action | {"window_title": "Approved editor extra"},
+            action | {"window_title": "Approved editor\n"},
+            action | {"content": ""},
+            action | {"content": "x" * (16 * 1024 + 1)},
+            action | {"content": "bad\x00text"},
+            action | {"content": "bad\x01text"},
+            action | {"content": "safe\u202ehidden"},
+        ):
+            assert client.post(endpoint + "/propose", json=invalid).status_code == 403
+        assert client.post(endpoint + "/propose", json=action | {"unexpected": "parameter"}).status_code == 422
+        assert calls == []
+
+        proposal = client.post(endpoint + "/propose", json=action)
+        assert proposal.status_code == 200, proposal.text
+        assert proposal.json()["preview"] == {
+            "action": "desktop.set_text",
+            "description": "Set text in one exactly named editable field in an owner-approved window.",
+            "window_title": "Approved editor", "control_name": "Search field",
+            "text": "local fixture query", "content_bytes": 19,
+        }
+        result = client.post(endpoint + "/execute", json={"token": proposal.json()["token"]})
+        assert result.status_code == 200, result.text
+        assert result.json() == {"set": True, "window_title": "Approved editor",
+                                 "control_name": "Search field", "method": "UI Automation ValuePattern"}
+        assert len(calls) == 1 and calls[0].content == "local fixture query"
+        assert client.post(endpoint + "/execute", json={"token": proposal.json()["token"]}).status_code == 403
+        assert len(calls) == 1
+
+    audit = (tmp_path / "runtime-data" / "tool-audit.jsonl").read_text(encoding="utf-8")
+    assert "local fixture query" not in audit and "Approved editor" not in audit
+    assert '"action": "desktop.set_text"' in audit
+
+
 def test_tool_history_is_bounded_and_project_scoped(tmp_path):
     client = TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765")
     endpoint = BASE + "/history"

@@ -112,6 +112,75 @@ if ($null -ne $pattern) {
 """
 WINDOW_BUTTON_COMMAND = base64.b64encode(WINDOW_BUTTON_SCRIPT.encode("utf-16-le")).decode("ascii")
 
+WINDOW_TEXT_SCRIPT = r"""
+$ErrorActionPreference = 'Stop'
+[Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class IndusTextUser32 {
+  [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr hWnd);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
+  [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr hWnd, uint flags);
+}
+'@
+$request = [Console]::In.ReadToEnd() | ConvertFrom-Json
+$title = [string]$request.window_title
+$name = [string]$request.control_name
+$text = [string]$request.content
+$root = [System.Windows.Automation.AutomationElement]::RootElement
+$windowCondition = [System.Windows.Automation.PropertyCondition]::new(
+    [System.Windows.Automation.AutomationElement]::NameProperty, $title)
+$windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $windowCondition)
+if ($windows.Count -ne 1) { throw 'Expected exactly one window with that title' }
+$window = $windows.Item(0)
+if (-not [string]::Equals($window.Current.Name, $title, [StringComparison]::Ordinal)) {
+    throw 'Window title did not match exactly'
+}
+$windowHandle = [IntPtr]$window.Current.NativeWindowHandle
+if ($windowHandle -eq [IntPtr]::Zero -or -not [IndusTextUser32]::IsWindowVisible($windowHandle) -or
+    -not $window.Current.IsEnabled -or
+    [IndusTextUser32]::IsIconic($windowHandle) -or $window.Current.IsOffscreen) {
+    throw 'The approved window must be visible and not minimized'
+}
+$targets = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+    [System.Windows.Automation.Condition]::TrueCondition)
+$matches = New-Object 'System.Collections.Generic.List[object]'
+foreach ($candidate in $targets) {
+    if ([string]::Equals($candidate.Current.Name, $name, [StringComparison]::Ordinal)) {
+        $matches.Add($candidate)
+    }
+}
+if ($matches.Count -ne 1) { throw 'Expected exactly one named editable field' }
+$field = $matches[0]
+if (-not $field.Current.IsEnabled -or
+    -not $field.Current.ControlType.Equals([System.Windows.Automation.ControlType]::Edit)) {
+    throw 'The named element is not an enabled editable field'
+}
+if ($field.Current.IsPassword) { throw 'Password fields are not supported' }
+$fieldHandle = [IntPtr]$field.Current.NativeWindowHandle
+if ($field.Current.IsOffscreen -or ($fieldHandle -ne [IntPtr]::Zero -and
+    (-not [IndusTextUser32]::IsWindow($fieldHandle) -or
+     -not [IndusTextUser32]::IsWindowVisible($fieldHandle) -or
+     [IndusTextUser32]::GetAncestor($fieldHandle, 2) -ne $windowHandle))) {
+    throw 'The editable field is not a visible control in the approved window'
+}
+try {
+    $pattern = $field.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+} catch { throw 'The editable field does not expose a Value pattern' }
+if ($pattern.Current.IsReadOnly) { throw 'The editable field is read-only' }
+$pattern.SetValue($text)
+if (-not [string]::Equals($pattern.Current.Value, $text, [StringComparison]::Ordinal)) {
+    throw 'The editable field did not retain the approved text'
+}
+[pscustomobject]@{set=$true; window_title=$title; control_name=$name; method='UI Automation ValuePattern'} | ConvertTo-Json -Compress
+"""
+WINDOW_TEXT_COMMAND = base64.b64encode(WINDOW_TEXT_SCRIPT.encode("utf-16-le")).decode("ascii")
+
 
 class ToolDenied(ValueError):
     pass
@@ -286,6 +355,44 @@ async def invoke_window_button(request: ToolInput):
             await process.wait()
 
 
+async def set_window_text(request: ToolInput):
+    if sys.platform != "win32":
+        raise ToolDenied("Native text entry requires Windows")
+    if (not request.window_title or not request.control_name or not request.content
+            or len(request.content.encode("utf-8")) > 16 * 1024 or "\0" in request.content
+            or any(unicodedata.category(char) == "Cc" and char not in "\r\n\t"
+                   for char in request.content)):
+        raise ToolDenied("Native text must be nonempty visible text of at most 16 KiB")
+    process = await asyncio.create_subprocess_exec(
+        "powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-STA", "-WindowStyle", "Hidden",
+        "-EncodedCommand", WINDOW_TEXT_COMMAND, env=child_environment(),
+        stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    payload = json.dumps({"window_title": request.window_title, "control_name": request.control_name,
+                          "content": request.content}).encode("utf-8")
+    try:
+        output, _ = await asyncio.wait_for(process.communicate(payload), timeout=8)
+        if process.returncode or len(output) > 4096:
+            raise ToolDenied("The approved native text could not be entered")
+        try:
+            result = json.loads(output)
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise ToolDenied("The native text operation returned an invalid result") from error
+        if (not isinstance(result, dict) or result.get("set") is not True
+                or result.get("window_title") != request.window_title
+                or result.get("control_name") != request.control_name
+                or result.get("method") != "UI Automation ValuePattern"):
+            raise ToolDenied("The native text result did not match the approved target")
+        return result
+    except TimeoutError as error:
+        raise ToolDenied("Native text entry timed out") from error
+    finally:
+        if process.returncode is None:
+            process.kill()
+            await process.wait()
+
+
 def open_workspace(path: Path):
     # A separately authorized manual operation, never a background agent tool.
     if sys.platform == "win32":
@@ -339,6 +446,10 @@ async def run_desktop(_request: ToolInput, root: Path):
 
 async def run_desktop_button(request: ToolInput, _data: Path):
     return await invoke_window_button(request)
+
+
+async def run_desktop_text(request: ToolInput, _data: Path):
+    return await set_window_text(request)
 
 
 async def capture_desktop(_request: ToolInput, _data: Path):
@@ -407,6 +518,7 @@ class Tool:
     browser: bool = False
     link: bool = False
     window_control: bool = False
+    window_text: bool = False
     display_selection: bool = False
     suffixes: frozenset[str] = frozenset()
     owner_required: bool = False
@@ -420,8 +532,8 @@ class Tool:
         validate_relative_path(request.path)
         if self.suffixes and PurePosixPath(request.path).suffix.lower() not in self.suffixes:
             raise ToolDenied("Choose a UTF-8 text, Markdown or DOCX file")
-        if self.content != (request.content is not None):
-            raise ToolDenied("Only file writes accept text content")
+        if (self.content or self.window_text) != (request.content is not None):
+            raise ToolDenied("Supply text content only for an operation that requires it")
         if self.browser != bool(request.url) or self.link != bool(request.link):
             raise ToolDenied("Supply only the URL and link text required by this operation")
         if self.window_control != bool(request.window_title) or self.window_control != bool(request.control_name):
@@ -453,10 +565,21 @@ class Tool:
             try:
                 size = len(request.content.encode("utf-8"))
             except UnicodeError as error:
-                raise ToolDenied("Workspace text must be valid UTF-8") from error
-            if size > MAX_BYTES:
-                raise ToolDenied("Workspace text exceeded the size limit")
-            details["content_bytes"] = size
+                raise ToolDenied("Text content must be valid UTF-8") from error
+            if self.window_text:
+                if (not request.content or size > 16 * 1024 or "\0" in request.content
+                        or any(unicodedata.category(char) == "Cc" and char not in "\r\n\t"
+                               for char in request.content)
+                        or any(unicodedata.bidirectional(char) in {"LRE", "RLE", "LRO", "RLO", "PDF",
+                                                                   "LRI", "RLI", "FSI", "PDI"}
+                               for char in request.content)):
+                    raise ToolDenied("Native text must be nonempty visible text of at most 16 KiB")
+                details["text"] = request.content
+                details["content_bytes"] = size
+            else:
+                if size > MAX_BYTES:
+                    raise ToolDenied("Workspace text exceeded the size limit")
+                details["content_bytes"] = size
         return details
 
 
@@ -473,6 +596,9 @@ TOOLS = {
     "desktop.invoke_button": Tool(run_desktop_button,
                                    "Invoke one exactly named button in an owner-approved window; the app may change.",
                                    window_control=True, owner_required=True, platform="win32"),
+    "desktop.set_text": Tool(run_desktop_text,
+                              "Set text in one exactly named editable field in an owner-approved window.",
+                              window_control=True, window_text=True, owner_required=True, platform="win32"),
     "desktop.open_workspace": Tool(run_desktop, "Open the project root in the native file manager.", workspace=True),
     "desktop.screenshot": Tool(capture_desktop,
                                 "Capture the full primary display as a bounded image for local review.",
