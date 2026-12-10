@@ -125,6 +125,10 @@ class ManagedEngine:
             model = model.model_copy(update={"context_tokens": min(model.context_tokens, context_limit)})
             try:
                 artifact = (self.home / model.artifact).resolve(strict=True)
+                approved_roots = (self.data.resolve(), (self.home / "models").resolve())
+                if not any(artifact.is_relative_to(root) for root in approved_roots):
+                    reasons.append("model artifact is outside approved storage")
+                    continue
                 required = model.estimated_ram(artifact)
                 if check_budget:
                     self.budget(required)

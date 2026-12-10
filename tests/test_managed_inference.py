@@ -87,6 +87,21 @@ def test_prepare_rejects_tampered_weights(tmp_path, monkeypatch):
         engine.prepare(None)
 
 
+def test_prepare_rejects_model_artifact_outside_approved_storage(tmp_path, monkeypatch):
+    engine, _ = fixture(tmp_path)
+    outside = tmp_path / "private.gguf"
+    outside.write_bytes(b"GGUF private fixture")
+    digest = hashlib.sha256(outside.read_bytes()).hexdigest()
+    manifest_path = tmp_path / "config/models.json"
+    model = Manifest.model_validate_json(manifest_path.read_bytes()).models[0]
+    model = model.model_copy(update={"artifact": outside.name, "sha256": digest})
+    manifest_path.write_text(Manifest(models=[model]).model_dump_json())
+    monkeypatch.setattr(engine, "budget", lambda _: None)
+
+    with pytest.raises(InferenceError, match="outside approved storage"):
+        engine.prepare(None)
+
+
 def test_discovered_cli_keeps_all_guardrails():
     common = "--cors-origins --no-cors-credentials --no-agent (env: LLAMA_API_KEY)"
     assert compatibility_guards("--no-webui --no-webui-mcp-proxy " + common)[:2] == (

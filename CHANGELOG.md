@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005: constrain managed inference to load GGUF artifacts only from approved portable model or runtime storage, with a regression against manifests pointing elsewhere.
 - Order 005: verify voice request cancellation on client disconnect; the regression confirms the provider task is cancelled before the API can save a result.
 - Order 005: Prepare RC21 as an unpublished historical beta snapshot; local staged Windows checks and run 48444137906 passed Windows/Linux tests, package verification, offline installation and digest comparison.
 - Order 005: Build the dashboard once and reuse its verified artifact for both platform packages while retaining Windows type checking; run 48443050162 passed the cross-platform digest comparison after this mitigation.

@@ -4,7 +4,7 @@ The beta archive contains application source, Windows and Linux launchers, produ
 
 ## Current development candidate
 
-RC22 is the current unpublished development candidate, prepared from the latest verified Order 005 source. It includes the T08 voice-disconnect cancellation regression. Its local archive is `dist/order-005/rc22-voice-cancellation-verified/indus-ai-os-0.1.0rc22-beta.zip`; the sidecar contains the archive digest. Windows/Linux CI results for the candidate source are tracked in the Order 005 GitHub issue. Do not treat this development candidate as a production release. See the repository acceptance records for remaining gates.
+RC23 is the current unpublished development candidate, prepared from the latest verified Order 005 source. It includes the managed model artifact storage boundary check. Its local archive is `dist/order-005/rc23-managed-model-path/indus-ai-os-0.1.0rc23-beta.zip`; the sidecar contains the archive digest. Windows/Linux CI results for the candidate source are tracked in the Order 005 GitHub issue. Do not treat this development candidate as a production release. See the repository acceptance records for remaining gates.
 
 ## Install and start
 
