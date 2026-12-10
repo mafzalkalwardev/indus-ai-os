@@ -23,6 +23,37 @@ def picture():
             + chunk(b"IDAT", zlib.compress((b"\x00" + b"\x0d\x94\x88" * 8) * 8)) + chunk(b"IEND", b""))
 
 
+def text_picture():
+    glyphs = {
+        "I": ("11111", "00100", "00100", "00100", "00100", "00100", "11111"),
+        "N": ("10001", "11001", "10101", "10011", "10001", "10001", "10001"),
+        "D": ("11110", "10001", "10001", "10001", "10001", "10001", "11110"),
+        "U": ("10001", "10001", "10001", "10001", "10001", "10001", "01110"),
+        "S": ("01111", "10000", "10000", "01110", "00001", "00001", "11110"),
+    }
+    scale, margin, text = 12, 24, "INDUS"
+    width = margin * 2 + len(text) * 6 * scale
+    height = margin * 2 + 7 * scale
+    rows = [bytearray(b"\xff" * (width * 3)) for _ in range(height)]
+    for letter_index, letter in enumerate(text):
+        for y, line in enumerate(glyphs[letter]):
+            for x, pixel in enumerate(line):
+                if pixel == "1":
+                    left = margin + (letter_index * 6 + x) * scale
+                    top = margin + y * scale
+                    for row in rows[top:top + scale]:
+                        row[left * 3:(left + scale) * 3] = b"\x00" * (scale * 3)
+
+    def chunk(kind, content):
+        return (struct.pack(">I", len(content)) + kind + content
+                + struct.pack(">I", zlib.crc32(kind + content)))
+
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    pixels = b"".join(b"\x00" + row for row in rows)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b""))
+
+
 def document(content):
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -81,6 +112,18 @@ def test_live_ffmpeg_thumbnail_audio_video(tmp_path):
     still = post(client, "thumbnail", video.read_bytes(), "video/mp4")
     assert still.status_code == 200, still.text if still.status_code != 200 else ""
     assert still.content.startswith(b"\x89PNG")
+
+
+@pytest.mark.skipif(not os.getenv("INDUS_TEST_TESSERACT"), reason="Requires opt-in and installed Linux Tesseract")
+def test_live_tesseract_reads_generated_fixture(tmp_path):
+    assert sys.platform == "linux"
+    assert shutil.which("ffmpeg") and shutil.which("tesseract")
+    client = client_for(tmp_path)
+    capabilities = client.get("/api/media/capabilities").json()
+    assert capabilities["ocr"] is True and capabilities["ocr_language"] == "eng"
+    result = post(client, "ocr", text_picture(), "image/png")
+    assert result.status_code == 200, result.text
+    assert result.json()["text"].strip() == "INDUS"
 
 
 @pytest.mark.skipif(sys.platform != "win32" or not os.getenv("INDUS_TEST_WINDOWS_OCR"),

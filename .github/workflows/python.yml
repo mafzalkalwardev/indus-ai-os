@@ -6,7 +6,7 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-26.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -17,13 +17,18 @@ jobs:
       - run: python -m pip check
       - run: python -m pytest
       - if: runner.os == 'Linux'
+        name: Install pinned Linux media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            ffmpeg=7:8.0.1-3ubuntu2 \
+            tesseract-ocr=5.5.0-1build1
+          ffmpeg -version
+          tesseract --version
+      - if: runner.os == 'Linux'
         shell: bash
         run: |
-          if command -v ffmpeg; then
-            INDUS_TEST_FFMPEG=1 python -m pytest -q tests/test_media.py
-          else
-            echo "FFmpeg executable unavailable in this runner."
-          fi
+          INDUS_TEST_FFMPEG=1 INDUS_TEST_TESSERACT=1 python -m pytest -q tests/test_media.py
   dashboard:
     outputs:
       package_sha256: ${{ steps.package.outputs.sha256 }}

@@ -1,5 +1,7 @@
 # Changelog
 ## Unreleased
+- Order 005 T13: make hosted Linux media coverage mandatory on the observed Ubuntu 26.04 runner and pin FFmpeg/Tesseract package versions; add an API OCR regression using a generated PNG. Hosted verification is pending.
+- Order 005 T13: local Windows media suite with FFmpeg enabled passed 2 tests; full suite passed 149 tests with 13 platform/opt-in skips, including the expected Linux-only Tesseract skip.
 - Order 005 Phase 1: recheck managed RAM accounting. Post-start admission and active manager creation reapply the full model estimate against OS-available RAM after the backend may already occupy memory; retained the existing reserve and rejection behavior because no approved live conversational model measurements justify a safe adjustment.
 - Order 005: managed RAM review and status documentation passed hosted run 48595118625; no accounting or reserve changes were made.
 - Order 005: the hosted-verification record for the managed RAM review passed run 48595684458 on Windows and Ubuntu with dashboard/package and digest checks.
