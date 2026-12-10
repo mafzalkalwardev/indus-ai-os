@@ -1,5 +1,11 @@
 # Development Order 005
 
+## Windows AppContainer known-project verification
+
+- Added `scripts/verify_appcontainer_workspace.py`, a repeatable Windows-only harness that creates a uniquely named disposable AppContainer profile, copies a minimal Python 3.12 runtime into that profile's private storage, and executes a fixed calculator project with a known acceptance assertion.
+- `python -m py_compile scripts/verify_appcontainer_workspace.py` passed. `python scripts/verify_appcontainer_workspace.py` passed on this Windows host: `{"passed": true}`. The child ran without network capabilities, with an explicit minimal environment, one active process, a 160 MiB process-memory limit, a three-second process CPU limit, and a configurable 1–20 second wall-clock timeout. The harness removes the exact temporary workspace and profile after the run.
+- This closes only the fixed known-project execution check. It is not model-generated/autonomous coding acceptance. Hard storage quotas remain unverified because the host denied the read-only `fsutil quota query C:` probe; generated patch application and allowlisted project build/test commands remain disabled pending a storage-containment design and further validation.
+
 ## RC27 multi-template development candidate
 
 - Updated the development beta version to `0.1.0rc27` so the candidate contains Qwen 2.5, Llama 2 and Llama 3 prompt-format support and owner model-registration choices.
