@@ -79,13 +79,19 @@
       "at": "2026-03-11T16:24:00Z"
     }
   ],
-  "git_checkpoints": [],
+  "git_checkpoints": [
+    {
+      "sha": "70e2d17",
+      "message": "Add Continuous Mission 001 modules for C004-C020 integration and acceptance.",
+      "at": "2026-03-11T16:50:00Z"
+    }
+  ],
   "integration_requirements": [
     "Preserve PR #20→#21→#22 chain",
     "Do not merge into Codex without owner authorization",
     "Prefer Codex interfaces when overlapping"
   ],
-  "next_executable_action": "After draft PR: await Host B auth for live C020; coordinate C014 with Codex desktop/browser; deepen worker service mode only with admin approval",
+  "next_executable_action": "Await Host B authorization for live C020; coordinate C014 with Codex desktop/browser; deepen portable worker service mode only with admin approval",
   "prs": {
     "codex": 19,
     "c001": 20,
@@ -94,3 +100,4 @@
     "continuous": null
   }
 }
+
