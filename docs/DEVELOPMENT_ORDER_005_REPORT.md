@@ -1,5 +1,11 @@
 # Development Order 005
 
+## RC28 development candidate
+
+- Bumped the development beta version to `0.1.0rc28` so the candidate contains the latest verified source, including T07 staged-input symlink/reparse path confinement. `npm run typecheck` and `npm run build` passed; the full local Windows suite passed 149 tests with 14 platform/opt-in skips.
+- Two local Windows package builds matched at 14,936,523 bytes, SHA-256 `c38a99c1bcbbfeef678aa047b94c6cd30b810de81624fb1509ef21e3266ffa42`. The manifest includes `os/debian/prepare_live.py` at digest `413e2f5e6f95793fc620d8bd8e21901392a67d2591ede3c5f01cc5d28e64a389`. Exact staged Windows AMD64 verification passed: startup 2,148.99 ms; 20 health requests measured 15.60 ms median and 19.84 ms p95; assets, shutdown, backup restore, tool history, encrypted recovery, project access/discovery and approvals passed.
+- RC28 is a local unpublished candidate. Hosted Windows/Linux package digest comparison, staged verification and offline install are pending. No model weights are included; production readiness, Debian boot, live conversational inference and other open acceptance gates remain unresolved.
+
 ## Linux FFmpeg and Tesseract CI coverage
 
 - The hosted test matrix now pins Linux to the `ubuntu-26.04` runner observed in run 48596470411. Its Linux test job installs exact Ubuntu package versions for FFmpeg (`7:8.0.1-3ubuntu2`), DejaVu fonts (`2.37-8build1`) and Tesseract (`5.5.0-1build1`), then requires the opt-in live FFmpeg transforms and Linux Tesseract API check instead of silently skipping them when FFmpeg is absent.
