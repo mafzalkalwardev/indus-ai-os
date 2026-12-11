@@ -39,8 +39,14 @@
       "result": "ok=true enrolled=2 completed=2"
     },
     {
-      "command": "scripts\\cursor\\integration_verify.py (pre-commit vs Codex tip)",
-      "result": "passed on M002 tip; re-run after this commit"
+      "command": "scripts\\cursor\\integration_verify.py vs Codex tip",
+      "result": "passed=true cursor_sha=5b11b0f"
+    }
+  ],
+  "git_checkpoints": [
+    {
+      "sha": "5b11b0f",
+      "message": "Prepare relocatable Host B SSD deployment candidate with live-only engineering launchers."
     }
   ],
   "owner_actions_remaining": [
@@ -49,6 +55,7 @@
     "Populate SSD and run HOST_B_LIVE_ACCEPTANCE.md",
     "Optionally create continuation approval sidecar"
   ],
-  "next_executable_action": "Commit/push draft PR; await owner downloads for live Host B",
-  "pr": null
+  "next_executable_action": "Await owner artifact downloads; then execute HOST_B_LIVE_ACCEPTANCE.md",
+  "pr": 25
 }
+
