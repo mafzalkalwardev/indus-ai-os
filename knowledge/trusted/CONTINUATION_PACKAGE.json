@@ -1,0 +1,54 @@
+{
+  "package_id": "INDUS_CONTINUATION_001",
+  "version": 1,
+  "grants_execution": false,
+  "requires_owner_approval": true,
+  "approved": false,
+  "mission": "CONTINUOUS_ENGINEERING_MISSION_001",
+  "branch": "cursor/continuous-mission-001",
+  "remaining_goals": [
+    {
+      "id": "live-c020-host-b",
+      "title": "Live independent deployment acceptance on Host B",
+      "depends_on": ["local-model-endpoint", "host-b-authorization"],
+      "acceptance": "full_harness --live passes without FixtureCodingAgent",
+      "resources": {"min_ram_gb": 16, "gpu": "RTX 4060 optional"},
+      "sources": ["benchmarks/acceptance/full_harness.py", "docs/cursor/HOST_B_DEPLOYMENT.md"]
+    },
+    {
+      "id": "wire-gpu-managed-engine",
+      "title": "Coordinate GPU offload wire-up with Codex ManagedEngine",
+      "depends_on": ["codex-review"],
+      "acceptance": "Feature-flagged advisory path documented and tested",
+      "sources": ["backend/indus/gpu/", "docs/cursor/GPU_INTEGRATION.md"]
+    },
+    {
+      "id": "authorized-mesh",
+      "title": "Multi-host Compute Mesh with enrollment and revocation",
+      "depends_on": ["network-authorization"],
+      "acceptance": "Two authorized workers complete leased tasks over loopback then LAN",
+      "sources": ["backend/indus/mesh/", "worker/indus_worker/"]
+    },
+    {
+      "id": "skill-composition",
+      "title": "Skill composition and evaluated non-security self-improvement",
+      "depends_on": ["c003-skill-registry"],
+      "acceptance": "Proposed skills require approval; protected modules immutable",
+      "sources": ["backend/indus/skills/"]
+    },
+    {
+      "id": "portable-package",
+      "title": "Self-contained offline deployment package",
+      "depends_on": ["c002-toolchain"],
+      "acceptance": "Relocatable launch + integrity verify without network",
+      "sources": ["backend/indus/toolchain/", "docs/cursor/PORTABLE_TOOLCHAIN.md"]
+    }
+  ],
+  "known_blockers": [
+    "Host A insufficient RAM for conversational models under 2 GiB reserve",
+    "Multi-host Ethernet/WoL require explicit owner authorization",
+    "Dashboard primary surfaces owned by Codex"
+  ],
+  "tools_required": ["python3.12", "pytest", "git", "optional llama.cpp"],
+  "approved_execution_scope": "Fixture and local loopback development only until owner flips approved goals"
+}
