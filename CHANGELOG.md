@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005 T13: include FFmpeg, DejaVu fonts and Tesseract in the Debian live-image package manifest; staging regression keeps these media dependencies present. No ISO build or boot is claimed.
 - Order 005 T13: add a digest-pinned Debian 13 media CI job with pinned FFmpeg, DejaVu and Tesseract packages; hosted run 48816061652 passed all 3 live media tests (1 expected Windows-only skip).
 - Order 005 T15: prepare unpublished RC28 from the current source, including Debian staged-input path confinement; two local Windows archives matched and exact staged verification passed.
 - Order 005 T15: hosted run 48812087241 passed Windows/Ubuntu tests, Linux media, dashboard, offline install, package verification and cross-platform digest comparison for RC28.

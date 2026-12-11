@@ -21,6 +21,9 @@ def test_live_staging_and_non_destructive_verification(tmp_path):
     result = json.loads(created.stdout)
     assert result["shell_syntax_checked"] == (sys.platform == "linux")
     assert result["layout"]["partitions"][2]["format"] == "NTFS"
+    package_list = stage / "config/package-lists/indus.list.chroot"
+    packages = set(package_list.read_text(encoding="utf-8").splitlines())
+    assert {"ffmpeg", "fonts-dejavu-core", "tesseract-ocr"} <= packages
     logo = "config/includes.chroot/usr/share/pixmaps/indus.svg"
     digest = hashlib.sha256((ROOT / "branding/logo.svg").read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     assert result["sha256"][logo] == digest

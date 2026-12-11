@@ -1,6 +1,6 @@
 # Debian live build and external installation plan
 
-The image target is Debian 13 Trixie amd64 with XFCE, live-boot, Intel firmware, Syslinux for BIOS and GRUB for UEFI. The image includes the approved logo and a desktop diagnostics entry. Secure Boot is an acceptance check. The build selects signed Debian components when available. See [Debian's live-build configuration](https://manpages.debian.org/trixie/live-build/lb_config.1.en.html).
+The image target is Debian 13 Trixie amd64 with XFCE, live-boot, Intel firmware, Syslinux for BIOS and GRUB for UEFI. The image includes the approved logo, a desktop diagnostics entry, FFmpeg, DejaVu fonts and Tesseract OCR for local media tools. Secure Boot is an acceptance check. The build selects signed Debian components when available. See [Debian's live-build configuration](https://manpages.debian.org/trixie/live-build/lb_config.1.en.html).
 
 ## Build and inspect in an isolated Debian environment
 
