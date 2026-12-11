@@ -25,3 +25,4 @@ backups/
 pytest-debug.log
 .pytest_cache/
 *.egg-info/
+benchmarks/output/

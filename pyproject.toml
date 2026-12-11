@@ -22,4 +22,5 @@ indus = "indus.main:main"
 where = ["backend"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "tests/cursor"]
+pythonpath = [".", "backend"]
