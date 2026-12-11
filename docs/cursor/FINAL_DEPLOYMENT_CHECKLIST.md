@@ -56,12 +56,15 @@ deploy\ssd\launchers\indus-diagnose.cmd
 
 ## Profile storage summary (planning)
 
-| Profile | Known downloads | Recommended free |
-|---------|-----------------|------------------|
-| MINIMAL | ~551 MB | ~1.2 GB |
-| HOST_B | ~7.19 GB | ~12 GB |
-| EXTENDED | ~15.2 GB | ~22 GB (external SSD only) |
-| COMPUTE_MESH | ~82 MB | ~0.6 GB |
+| Profile | Known downloads | Recommended free | Intelligence claim |
+|---------|-----------------|------------------|--------------------|
+| MINIMAL_TECHNICAL | ~61 MB tools | ~0.6 GB | **No** — technical verification only |
+| MINIMAL | ~551 MB | ~1.2 GB | Yes (0.5B chat) |
+| HOST_B | ~7.19 GB | ~12 GB | Yes (chat 3B + coder 7B) |
+| EXTENDED | ~15.2 GB | ~22 GB (external SSD only) | Yes |
+| COMPUTE_MESH | ~82 MB | ~0.6 GB | Worker tools; models optional |
+
+External SSD acquisition plan remains authoritative when hardware is available. Without an external SSD, use Host A technical verification + GitHub CI; do not download HOST_B/EXTENDED libraries onto Host A internal storage.
 
 ## Host B live acceptance (after artifacts verified)
 

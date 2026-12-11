@@ -1,6 +1,6 @@
 # Current state
 
-Disposable Codex↔Cursor integration candidate (Cursor), December 11, 2026: branch cursor/low-resource-continuation merges latest codex/order-005-intelligence (63170f) into Cursor tip c62e22e (PRs #20–#26 stack) without merging active PR branches. Conflicts limited to CHANGELOG/CURRENT_STATE. External SSD acquisition blocked (no owner external SSD yet). Host A free space: C: ~12.7 GB, D: ~30 GB — preserve ≥10 GiB free and 2 GiB RAM reserve. No large model/runtime downloads.
+Low-resource continuation (Cursor), December 11, 2026: branch cursor/low-resource-continuation merges Codex 63170f into Cursor c62e22e (disposable; no active PR merges). Storage audit + STORAGE_CLEANUP_PROPOSAL.md (~1.1 GB regenerable dist/order-005 duplicates; no deletes). CI strategy prefers hosted packaging/media. Added diagnose --technical and MINIMAL_TECHNICAL profile (tools only; no intelligence claim). External SSD still absent — HOST_B plan preserved. Host A: C ~12.7 GB / D ~30 GB free; keep ≥10 GiB free and 2 GiB RAM reserve.
 
 Artifact acquisition preparation (Cursor), March 11, 2026: PR #26 / c62e22e. Upstream-verified manifests and owner-gated acquire/verify. Continuation unapproved; production rejects fixtures.
 

@@ -52,10 +52,22 @@ def run_deployment_diagnostics(
     app_root: Path | None = None,
     ssd_root: Path | None = None,
     models_dir: Path | None = None,
+    technical_only: bool = False,
 ) -> DiagnosticReport:
+    """Run deployment diagnostics.
+
+    ``technical_only=True`` verifies modules, integrity, reserves, and continuation
+    gates without requiring GGUF models or inference budget. That mode is
+    **technical verification only** — never claim conversational or coding intelligence.
+    """
     root = app_root or resolve_indus_root()
     ssd = ssd_root or (Path(os.environ["INDUS_SSD_ROOT"]).resolve() if os.environ.get("INDUS_SSD_ROOT") else None)
     report = DiagnosticReport(root=str(root))
+    report.checks.append(Check(
+        "verification_mode",
+        True,
+        "technical_only" if technical_only else "full_including_intelligence_prereqs",
+    ))
 
     profile = probe(root)
     budget = resource_budget(profile, ModelPolicy())
@@ -65,14 +77,19 @@ def run_deployment_diagnostics(
         f"ram={profile.available_ram_bytes} free_storage={profile.storage_free_bytes} budget={budget.ram_bytes}",
     ))
     if budget.ram_bytes is not None and budget.ram_bytes <= 0:
-        report.blockers.append("Inference budget is zero after 2 GiB host reserve")
+        message = "Inference budget is zero after 2 GiB host reserve"
+        if technical_only:
+            report.warnings.append(message + " (expected on Host A; not a technical-path failure)")
+        else:
+            report.blockers.append(message)
     if profile.storage_free_bytes is not None and profile.storage_free_bytes < 10 * 1024**3:
         report.blockers.append("Less than 10 GiB free storage")
 
+    # Lazy NVIDIA probe only when full diagnostics or SSD tooling check needs it.
     nvidia = detect_nvidia(allow_live=True)
     report.checks.append(Check("nvidia_detect", True, json.dumps(nvidia.to_dict())[:500]))
     if not nvidia.available:
-        report.warnings.append("NVIDIA not detected — CPU llama.cpp fallback required")
+        report.warnings.append("NVIDIA not detected — CPU llama.cpp fallback required for live inference")
 
     python = find_portable_python(ssd, root)
     report.checks.append(Check("portable_python", python is not None, str(python) if python else "missing"))
@@ -80,9 +97,17 @@ def run_deployment_diagnostics(
         report.blockers.append("Portable Python missing (toolchains/python or .venv or INDUS_PYTHON)")
 
     server = find_llama_server(ssd, prefer_cuda=nvidia.available)
-    report.checks.append(Check("llama_server", server is not None, str(server) if server else "missing on SSD toolchains"))
+    report.checks.append(Check(
+        "llama_server",
+        server is not None or technical_only,
+        str(server) if server else ("optional_missing" if technical_only else "missing on SSD toolchains"),
+    ))
     if server is None:
-        report.warnings.append("llama-server binary not found under SSD toolchains — start inference manually")
+        note = "llama-server binary not found under SSD toolchains"
+        if technical_only:
+            report.warnings.append(note + " (optional for technical-only verification)")
+        else:
+            report.warnings.append(note + " — start inference manually")
 
     health = check_cursor_modules()
     report.checks.append(Check("module_health", health.ok, f"blockers={len(health.blockers)}"))
@@ -95,9 +120,18 @@ def run_deployment_diagnostics(
 
     models = models_dir or (ssd / "models" if ssd else root / "models")
     gguf = list(Path(models).rglob("*.gguf")) if Path(models).exists() else []
-    report.checks.append(Check("models_present", bool(gguf), f"count={len(gguf)} dir={models}"))
+    report.checks.append(Check(
+        "models_present",
+        bool(gguf) or technical_only,
+        f"count={len(gguf)} dir={models} technical_only={technical_only}",
+    ))
     if not gguf:
-        report.warnings.append("No GGUF models found — owner download required before live engineering")
+        if technical_only:
+            report.warnings.append(
+                "No GGUF models — technical verification only; conversational/coding intelligence not claimed"
+            )
+        else:
+            report.warnings.append("No GGUF models found — owner download required before live engineering")
 
     continuation = root / "knowledge" / "trusted" / "CONTINUATION_PACKAGE.json"
     if continuation.exists():

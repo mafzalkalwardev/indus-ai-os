@@ -38,11 +38,14 @@ def test_manifest_policy_no_autodownload_no_invented_checksums():
 
 def test_profiles_have_storage_totals():
     profiles = json.loads(PROFILES.read_text(encoding="utf-8"))
-    for name in ("MINIMAL", "HOST_B", "EXTENDED", "COMPUTE_MESH"):
+    for name in ("MINIMAL_TECHNICAL", "MINIMAL", "HOST_B", "EXTENDED", "COMPUTE_MESH"):
         profile = profiles["profiles"][name]
         assert profile["bytes_download_known"] > 0
         assert profile["bytes_storage_recommended"] >= profile["bytes_download_known"]
         assert "human_summary" in profile
+    assert profiles["profiles"]["MINIMAL_TECHNICAL"]["intelligence_claim"] is False
+    tech_ids = profiles["profiles"]["MINIMAL_TECHNICAL"]["artifact_ids"]
+    assert all(not item.startswith("model-") for item in tech_ids)
 
 
 def test_plan_host_b_reports_approval_required():

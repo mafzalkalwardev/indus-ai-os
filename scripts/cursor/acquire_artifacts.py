@@ -332,11 +332,13 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("profiles")
 
+    _profiles = ("MINIMAL_TECHNICAL", "MINIMAL", "HOST_B", "EXTENDED", "COMPUTE_MESH")
+
     plan = sub.add_parser("plan", help="Show exact sizes and URLs for a profile (no download)")
-    plan.add_argument("--profile", required=True, choices=("MINIMAL", "HOST_B", "EXTENDED", "COMPUTE_MESH"))
+    plan.add_argument("--profile", required=True, choices=_profiles)
 
     acquire = sub.add_parser("acquire", help="Download a profile to external SSD after approval")
-    acquire.add_argument("--profile", required=True, choices=("MINIMAL", "HOST_B", "EXTENDED", "COMPUTE_MESH"))
+    acquire.add_argument("--profile", required=True, choices=_profiles)
     acquire.add_argument("--ssd-root", type=Path, required=True)
     acquire.add_argument("--approve-profile", action="store_true")
     acquire.add_argument("--i-understand-storage", action="store_true")
@@ -344,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
 
     verify = sub.add_parser("verify")
     verify.add_argument("--ssd-root", type=Path, required=True)
-    verify.add_argument("--profile", choices=("MINIMAL", "HOST_B", "EXTENDED", "COMPUTE_MESH"))
+    verify.add_argument("--profile", choices=_profiles)
 
     # Back-compat single-artifact download
     download = sub.add_parser("download")

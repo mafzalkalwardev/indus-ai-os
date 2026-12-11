@@ -18,7 +18,13 @@ python scripts\cursor\acquire_artifacts.py acquire --profile HOST_B --ssd-root E
 
 SSD launcher equivalent: `deploy\ssd\launchers\indus-acquire.cmd …`
 
-Profiles: `MINIMAL` | `HOST_B` | `EXTENDED` | `COMPUTE_MESH`
+Profiles: `MINIMAL_TECHNICAL` (no models) | `MINIMAL` | `HOST_B` | `EXTENDED` | `COMPUTE_MESH`
+
+Technical verification without models:
+
+```text
+python scripts\cursor\independent_engineer.py diagnose --technical
+```
 
 ## 2. Verify
 

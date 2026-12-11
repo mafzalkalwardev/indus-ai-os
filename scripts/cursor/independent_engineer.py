@@ -38,8 +38,13 @@ def _root() -> Path:
 def cmd_diagnose(args: argparse.Namespace) -> int:
     root = _root()
     ssd = Path(args.ssd_root).resolve() if args.ssd_root else None
-    if args.full:
-        report = run_deployment_diagnostics(app_root=root, ssd_root=ssd)
+    technical = bool(getattr(args, "technical", False))
+    if args.full or technical:
+        report = run_deployment_diagnostics(
+            app_root=root,
+            ssd_root=ssd,
+            technical_only=technical,
+        )
         print(json.dumps(report.to_dict(), indent=2))
         return 0 if report.ok else 1
 
@@ -227,6 +232,11 @@ def main(argv: list[str] | None = None) -> int:
 
     diagnose = sub.add_parser("diagnose", help="Hardware, modules, integrity")
     diagnose.add_argument("--full", action="store_true", help="SSD-aware deployment diagnostics")
+    diagnose.add_argument(
+        "--technical",
+        action="store_true",
+        help="Technical verification only (no GGUF/intelligence claim; still enforces 10 GiB storage floor)",
+    )
     diagnose.add_argument("--ssd-root")
     diagnose.set_defaults(func=cmd_diagnose)
 

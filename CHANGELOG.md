@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Low-resource continuation: read-only storage cleanup proposal, CI strategy, disposable Codex+Cursor merge branch, `diagnose --technical`, `MINIMAL_TECHNICAL` acquisition profile (no models / no intelligence claim), execution-path gap audit, permanent-knowledge hardware blockers. No deletes or large downloads.
 - Artifact acquisition finalization: verified upstream ARTIFACT_MANIFEST.json v2, ACQUISITION_PROFILES.json (MINIMAL/HOST_B/EXTENDED/COMPUTE_MESH) with exact known download and storage totals, resumable owner-approved acquire/verify CLI, Host A EXTENDED ban, owner acquire/verify/diagnose commands, model evaluation and final deployment checklist. No large downloads initiated.
 - Order 005 T09: add an owner-authenticated, project-scoped application launcher backed by configured absolute executable paths, one-use approval, execution-time path revalidation, and shell-free launch without caller arguments; tests mock process creation.
 - Order 005 T09: connect the launcher to the dashboard with an application ID field and exact executable approval preview.

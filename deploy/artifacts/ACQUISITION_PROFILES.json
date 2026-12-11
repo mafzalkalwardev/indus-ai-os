@@ -16,9 +16,29 @@
     "sha256 null means no trusted published SHA-256 was found at preparation time — do not invent one."
   ],
   "profiles": {
+    "MINIMAL_TECHNICAL": {
+      "description": "Tools-only technical verification profile — no GGUF models. Distinguishes packaging/module tests from conversational intelligence.",
+      "destination_policy": "host_a_allowed_with_storage_floor",
+      "intelligence_claim": false,
+      "artifact_ids": [
+        "cpython-3.12.10-embed-amd64",
+        "mingit-2.56.1.2-64-bit",
+        "indus-wheelhouse"
+      ],
+      "bytes_download_known": 63733606,
+      "wheelhouse_bytes_estimate": 80000000,
+      "install_overhead_bytes": 400000000,
+      "bytes_storage_recommended": 600000000,
+      "human_summary": "~61 MB known tool archives + ~80 MB wheelhouse estimate + headroom ≈ 0.6 GB; NO models — technical verification only",
+      "excluded": [
+        "All GGUF models — intentional; do not claim live intelligence from this profile",
+        "llama.cpp runtimes — optional later; not required for pytest/module health"
+      ]
+    },
     "MINIMAL": {
       "description": "Portable tools + smallest supported conversational GGUF (CPU-capable).",
       "destination_policy": "external_ssd_preferred",
+      "intelligence_claim": true,
       "artifact_ids": [
         "cpython-3.12.10-embed-amd64",
         "mingit-2.56.1.2-64-bit",
@@ -35,6 +55,7 @@
     "HOST_B": {
       "description": "Host B independent engineering: CUDA+CPU llama.cpp, chat 3B, coding Coder-7B, tools, FFmpeg essentials.",
       "destination_policy": "external_ssd_required",
+      "intelligence_claim": true,
       "artifact_ids": [
         "cpython-3.12.10-embed-amd64",
         "mingit-2.56.1.2-64-bit",

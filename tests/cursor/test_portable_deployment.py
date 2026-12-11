@@ -105,6 +105,19 @@ def test_diagnostics_missing_models_warning(tmp_path: Path, monkeypatch: pytest.
     )
 
 
+def test_technical_diagnostics_tolerate_missing_models(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("INDUS_ROOT", str(Path.cwd()))
+    report = run_deployment_diagnostics(
+        app_root=Path.cwd(),
+        ssd_root=tmp_path,
+        models_dir=tmp_path / "empty-models",
+        technical_only=True,
+    )
+    models_check = next(check for check in report.checks if check.name == "models_present")
+    assert models_check.ok is True
+    assert any("technical verification" in warning.lower() for warning in report.warnings)
+
+
 def test_acquire_refuses_without_approve(tmp_path: Path):
     import subprocess
     import sys
