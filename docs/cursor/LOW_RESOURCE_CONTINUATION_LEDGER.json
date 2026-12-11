@@ -35,5 +35,10 @@
   ],
   "host_a_free": {"C_gib": 12.73, "D_gib": 30.03},
   "continuation_approved": false,
-  "grants_execution": false
+  "grants_execution": false,
+  "git_checkpoints": [
+    {"sha": "586741d", "message": "Merge codex/order-005-intelligence into disposable Cursor integration candidate."},
+    {"sha": "ed21702", "message": "Continue low-resource development: storage audit, disposable Codex merge, technical profile."}
+  ],
+  "pr": 27
 }
