@@ -56,9 +56,9 @@
       "at": "2026-03-11T17:35:00Z"
     },
     {
-      "command": "scripts\\cursor\\integration_verify.py (pre-commit M002 vs Codex a5cc304)",
-      "result": "merge ok; 49 passed on M001 tip — re-run after M002 commit",
-      "at": "2026-03-11T17:37:00Z"
+      "command": "scripts\\cursor\\integration_verify.py --codex-ref origin/codex/order-005-intelligence",
+      "result": "merge ok on a5cc304; pytest_cursor 56 passed; disposable worktree removed",
+      "at": "2026-03-11T17:38:07Z"
     },
     {
       "command": "python -m benchmarks.intelligence.technique_compare",
@@ -66,10 +66,17 @@
       "at": "2026-03-11T17:36:00Z"
     }
   ],
-  "git_checkpoints": [],
-  "next_executable_action": "Commit/push Mission 002; re-run integration_verify; open draft PR; await Host B for live engineer path",
+  "git_checkpoints": [
+    {
+      "sha": "a631c20",
+      "message": "Mission 002: wire real execution path, fix mesh enrollment, handover pipeline.",
+      "at": "2026-03-11T17:37:30Z"
+    }
+  ],
+  "next_executable_action": "Await Host B authorization for live independent_engineer engineer without --allow-fixture; coordinate optional FastAPI feature-flag wire-up with Codex",
   "prs": {
     "mission_001": 23,
     "mission_002": null
   }
 }
+
