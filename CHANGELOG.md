@@ -1,6 +1,7 @@
 # Changelog
 ## Unreleased
-- Order 005 T13: make hosted Linux media coverage mandatory on the observed Ubuntu 26.04 runner and pin FFmpeg, DejaVu font and Tesseract package versions; add an API OCR regression using an FFmpeg-rendered PNG. The initial bitmap fixture was misread; hosted verification is pending.
+- Order 005 T13: make hosted Linux media coverage mandatory on the observed Ubuntu 26.04 runner and pin FFmpeg, DejaVu font and Tesseract package versions; add an API OCR regression using an FFmpeg-rendered PNG. The initial bitmap fixture was misread; it was replaced before the passing hosted run.
+- Order 005 T13: hosted run 48600809910 passed 3 Linux media tests, both Windows/Ubuntu suites and dashboard/package/digest checks.
 - Order 005 T13: local Windows media suite with FFmpeg enabled passed 2 tests; full suite passed 149 tests with 13 platform/opt-in skips, including the expected Linux-only Tesseract skip.
 - Order 005 Phase 1: recheck managed RAM accounting. Post-start admission and active manager creation reapply the full model estimate against OS-available RAM after the backend may already occupy memory; retained the existing reserve and rejection behavior because no approved live conversational model measurements justify a safe adjustment.
 - Order 005: managed RAM review and status documentation passed hosted run 48595118625; no accounting or reserve changes were made.
