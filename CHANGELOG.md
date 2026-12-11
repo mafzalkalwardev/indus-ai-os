@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Order 005 T13: add a digest-pinned Debian 13 media CI job with pinned FFmpeg, DejaVu and Tesseract packages; hosted run 48816061652 passed all 3 live media tests (1 expected Windows-only skip).
 - Order 005 T15: prepare unpublished RC28 from the current source, including Debian staged-input path confinement; two local Windows archives matched and exact staged verification passed.
 - Order 005 T15: hosted run 48812087241 passed Windows/Ubuntu tests, Linux media, dashboard, offline install, package verification and cross-platform digest comparison for RC28.
 - Order 005 T07: reject symlink and reparse-point parents when verifying staged Debian build inputs, preventing staged manifests from hashing files outside the build tree. Linux symlink regression passed in hosted run 48808945235.
