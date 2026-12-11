@@ -6,6 +6,7 @@
 - Two final local Windows package builds matched at 14,937,046 bytes, SHA-256 `e98c14842214c787ff2b795d7ff8eefd830c2564c5f38251b5c89453ead3a380`. The 211-file manifest includes `os/debian/prepare_live.py` at digest `413e2f5e6f95793fc620d8bd8e21901392a67d2591ede3c5f01cc5d28e64a389`, preserves the approved logo and contains no model weights. Exact staged Windows AMD64 verification passed: startup 3,185.47 ms; 20 health requests measured 1.27 ms median and 16.46 ms p95; assets, shutdown, backup restore, tool history, encrypted recovery, project access/discovery and approvals passed.
 - Hosted run [48813002559](https://github.com/mafzalkalwardev/indus-ai-os/actions/runs/48813002559) passed Windows (151 tests, 12 skips), Ubuntu (146 tests, 17 skips), the live Linux FFmpeg/Tesseract suite (3 passed, 1 expected skip), dashboard, staged package verification, offline installation and cross-platform digest comparison. Hosted Windows/Linux package digests matched the local archive at `e98c14842214c787ff2b795d7ff8eefd830c2564c5f38251b5c89453ead3a380`. RC28 remains unpublished. Production readiness, Debian boot, live conversational inference and other open acceptance gates remain unresolved.
 - After adding the Debian media packages to the live image list and documenting the change, two local Windows builds matched at 14,937,535 bytes, SHA-256 `fd8f71170bf95182f2f7f638b84aa06981dd7ad16da5d902e338db288a10b799`. Exact staged verification passed on Windows AMD64: startup 2,172.20 ms; 20 health requests measured 15.64 ms median and 18.87 ms p95; assets, shutdown, backup restore, tool history, encrypted recovery, project access/discovery and approvals passed. Hosted run [48820638763](https://github.com/mafzalkalwardev/indus-ai-os/actions/runs/48820638763) passed all jobs and reproduced the same digest on Windows and Linux.
+- After adding the T07 two-build comparator, two local Windows packages matched at 14,945,772 bytes, SHA-256 `bc78a9980688864b8986f93c64cea4b6101ddd11de0878c2675774141bcddd07`. The archive has 211 files, preserves the approved logo, includes the comparator, and contains no model weights. `tests/test_boot_preparation.py` passed 5 tests with 3 expected platform/privilege skips. Hosted staged package verification and digest comparison are pending; no ISO build or boot is claimed.
 
 ## Debian 13 portable media CI
 
@@ -17,6 +18,12 @@
 
 - Added `ffmpeg`, `fonts-dejavu-core` and `tesseract-ocr` to the Debian XFCE live image package list. The Windows boot-preparation suite passed 3 tests with 3 expected Linux/privilege skips; the staging test now asserts all three package names are included. Existing Debian 13 hosted media tests exercise the same tools and pass 3 cases with 1 expected Windows-only skip.
 - No image was built, so package installation in the live image, image reproducibility, and boot remain unverified. Do not treat staged configuration as image acceptance.
+
+## T07 two-build reproducibility comparison
+
+- Added `os/debian/build_live.py --compare FIRST_BUILD SECOND_BUILD`. Each build now records a unique invocation ID; comparison rejects the same directory or build ID, verifies build-input records and both BIOS/UEFI El Torito entries, rehashes the ISO/package manifest/boot report, and requires exact equality of plan, build tool versions, staged-input hashes and output hashes.
+- The focused Windows suite passed 5 tests with 3 expected Linux/privilege skips. Fixtures cover matching builds, changed tools or ISO output, repeated IDs/directories, tampered output evidence and successful CLI reporting. The snapshot-plan command still emits the same deterministic plan.
+- No ISO build or VM boot was performed. This makes the future two-build comparison auditable but does not establish actual reproducibility or boot acceptance.
 
 ## T12 read-only GitHub issue listing
 

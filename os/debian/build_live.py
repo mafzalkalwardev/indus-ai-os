@@ -13,6 +13,7 @@ import shutil
 import stat
 import subprocess
 import sys
+from uuid import uuid4
 
 from prepare_live import stage, validate_layout
 
@@ -21,6 +22,9 @@ RESERVE_BYTES = 10 * 1024**3
 TOOLS = ("lb", "debootstrap", "dpkg-query", "xorriso")
 SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
 ISO_NAME = "indus-live-amd64.hybrid.iso"
+BUILD_OUTPUTS = (ISO_NAME, "chroot.packages.live", "el-torito.txt")
+BUILD_INPUTS = ("plan", "build_tools", "staged_sha256")
+BUILD_ID = "build_id"
 BOOT_ENTRY = re.compile(r"^El Torito boot img\s*:\s*\d+\s+(BIOS|UEFI)\s+y\s", re.MULTILINE)
 
 
@@ -86,6 +90,78 @@ def record_evidence(directory: Path, report: str, inputs: dict):
     return {**inputs, "boot_catalog": modes, "sha256": outputs}
 
 
+def read_build_evidence(directory: Path):
+    reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    try:
+        info = directory.lstat()
+    except OSError as error:
+        raise ValueError("Expected a regular build directory") from error
+    if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
+            or getattr(info, "st_file_attributes", 0) & reparse):
+        raise ValueError("Expected a regular build directory")
+    evidence_path = directory / "build-evidence.json"
+    try:
+        file_digest(evidence_path)
+        evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise ValueError("Build evidence is missing or invalid") from error
+    if not isinstance(evidence, dict):
+        raise ValueError("Build evidence is missing or invalid")
+    if (not isinstance(evidence.get("plan"), dict)
+            or not isinstance(evidence.get("build_tools"), list)
+            or not evidence["build_tools"]
+            or not all(isinstance(value, str) for value in evidence["build_tools"])
+            or not isinstance(evidence.get(BUILD_ID), str)
+            or not re.fullmatch(r"[0-9a-f]{32}", evidence[BUILD_ID])
+            or not isinstance(evidence.get("staged_sha256"), dict)
+            or not evidence["staged_sha256"]
+            or any(not isinstance(name, str) or not isinstance(digest, str)
+                   or not re.fullmatch(r"[0-9a-f]{64}", digest)
+                   for name, digest in evidence["staged_sha256"].items())):
+        raise ValueError("Build evidence inputs are incomplete")
+    input_path = directory / "build-inputs.json"
+    try:
+        file_digest(input_path)
+        recorded_inputs = json.loads(input_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise ValueError("Build input record is missing or invalid") from error
+    recorded_keys = {*BUILD_INPUTS, BUILD_ID}
+    if (not isinstance(recorded_inputs, dict) or set(recorded_inputs) != recorded_keys
+            or any(recorded_inputs.get(key) != evidence[key] for key in recorded_keys)):
+        raise ValueError("Build evidence does not match its input record")
+    if evidence.get("boot_catalog") != ["BIOS", "UEFI"]:
+        raise ValueError("Build evidence does not contain bootable BIOS and UEFI entries")
+    recorded = evidence.get("sha256")
+    if not isinstance(recorded, dict) or set(recorded) != set(BUILD_OUTPUTS):
+        raise ValueError("Build evidence outputs are incomplete")
+    report_path = directory / "el-torito.txt"
+    file_digest(report_path)
+    report = report_path.read_text(encoding="utf-8")
+    if boot_modes(report) != evidence["boot_catalog"]:
+        raise ValueError("Recorded boot catalog does not match the ISO report")
+    actual = {name: file_digest(directory / name) for name in BUILD_OUTPUTS}
+    if recorded != actual:
+        raise ValueError("Build evidence does not match its output files")
+    return evidence, actual
+
+
+def compare_builds(first: Path, second: Path):
+    if first.resolve() == second.resolve():
+        raise ValueError("Build directories must be different")
+    first_evidence, first_hashes = read_build_evidence(first)
+    second_evidence, second_hashes = read_build_evidence(second)
+    if first_evidence[BUILD_ID] == second_evidence[BUILD_ID]:
+        raise ValueError("Build IDs are not distinct; create two separate builds")
+    differences = [key for key in BUILD_INPUTS if first_evidence[key] != second_evidence[key]]
+    if differences:
+        raise ValueError("Build inputs differ: " + ", ".join(differences))
+    differing_outputs = [name for name in BUILD_OUTPUTS if first_hashes[name] != second_hashes[name]]
+    if differing_outputs:
+        raise ValueError("Build output hashes differ: " + ", ".join(differing_outputs))
+    return {"result": "reproducible", "boot_catalog": first_evidence["boot_catalog"],
+            "sha256": first_hashes}
+
+
 def build(directory: Path, plan: dict):
     check_host(directory)
     validate_layout()
@@ -98,7 +174,8 @@ def build(directory: Path, plan: dict):
          "live-build", "debootstrap", "debian-archive-keyring", "xorriso"],
         env=env, cwd=directory, text=True, timeout=15,
     ).splitlines()
-    inputs = {"plan": plan, "build_tools": sorted(versions), "staged_sha256": source_hashes}
+    inputs = {"plan": plan, "build_tools": sorted(versions), "staged_sha256": source_hashes,
+              BUILD_ID: uuid4().hex}
     (directory / "build-inputs.json").write_text(json.dumps(inputs, indent=2) + "\n", encoding="utf-8")
     commands = [["/bin/sh", "./configure.sh", *plan["configure_args"]], ["lb", "build"]]
     with (directory / "build.log").open("x", encoding="utf-8") as log:
@@ -120,12 +197,20 @@ def build(directory: Path, plan: dict):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--snapshot", required=True, help="Debian snapshot timestamp in YYYYMMDDTHHMMSSZ format")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--snapshot", help="Debian snapshot timestamp in YYYYMMDDTHHMMSSZ format")
+    mode.add_argument("--compare", nargs=2, type=Path, metavar=("FIRST_BUILD", "SECOND_BUILD"),
+                      help="Verify and compare two preserved build directories")
     parser.add_argument("--build", type=Path, help="Build inside this new directory on the authorized host")
     args = parser.parse_args()
     try:
-        plan = build_plan(args.snapshot)
-        result = build(args.build.absolute(), plan) if args.build else plan
+        if args.compare:
+            if args.build:
+                parser.error("--build can only be used with --snapshot")
+            result = compare_builds(*args.compare)
+        else:
+            plan = build_plan(args.snapshot)
+            result = build(args.build.absolute(), plan) if args.build else plan
         print(json.dumps(result, indent=2))
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")

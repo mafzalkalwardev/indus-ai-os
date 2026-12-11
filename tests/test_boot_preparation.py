@@ -112,11 +112,115 @@ def test_build_workflow_records_only_verified_catalog_evidence(tmp_path, monkeyp
     accepted = tmp_path / "fixture build"
     evidence = build_live.build(accepted, plan)
     assert evidence["boot_catalog"] == ["BIOS", "UEFI"]
+    assert len(evidence[build_live.BUILD_ID]) == 32
+    assert json.loads((rejected / "build-inputs.json").read_text())[build_live.BUILD_ID] != evidence[build_live.BUILD_ID]
     assert evidence["sha256"][build_live.ISO_NAME] == hashlib.sha256(b"temporary fixture").hexdigest()
     assert json.loads((accepted / "build-evidence.json").read_text()) == evidence
     assert calls[2] == ["/bin/sh", "./configure.sh", *plan["configure_args"]]
     assert calls[3] == ["lb", "build"]
     assert (accepted / "build.log").is_file()
+
+
+def test_live_build_comparison_validates_evidence_and_detects_nonreproducible_outputs(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "os/debian"))
+    import build_live
+
+    report = ("El Torito boot img :   1  BIOS  y   none  0x0000  0x00  4  1879\n"
+              "El Torito boot img :   2  UEFI  y   none  0x0000  0x00  4  3000\n")
+    inputs = {
+        "plan": build_live.build_plan("20251201T000000Z"),
+        "build_tools": ["live-build\t1:fixture", "xorriso\t1:fixture"],
+        "staged_sha256": {"config": hashlib.sha256(b"config").hexdigest()},
+    }
+
+    def create(directory, iso, build_id):
+        directory.mkdir()
+        (directory / build_live.ISO_NAME).write_bytes(iso)
+        (directory / "chroot.packages.live").write_bytes(b"live-boot\t1\n")
+        (directory / "el-torito.txt").write_text(report, encoding="utf-8")
+        evidence = {
+            **inputs,
+            build_live.BUILD_ID: build_id,
+            "boot_catalog": ["BIOS", "UEFI"],
+            "sha256": {name: build_live.file_digest(directory / name) for name in build_live.BUILD_OUTPUTS},
+        }
+        (directory / "build-inputs.json").write_text(
+            json.dumps({key: evidence[key] for key in (*build_live.BUILD_INPUTS, build_live.BUILD_ID)}),
+            encoding="utf-8",
+        )
+        (directory / "build-evidence.json").write_text(json.dumps(evidence), encoding="utf-8")
+
+    first, identical, different, copied = (
+        tmp_path / name for name in ("first", "identical", "different", "copied")
+    )
+    create(first, b"ISO fixture", "a" * 32)
+    create(identical, b"ISO fixture", "b" * 32)
+    create(different, b"different ISO fixture", "c" * 32)
+    create(copied, b"ISO fixture", "a" * 32)
+
+    result = build_live.compare_builds(first, identical)
+    assert result["result"] == "reproducible"
+    assert result["boot_catalog"] == ["BIOS", "UEFI"]
+    with pytest.raises(ValueError, match="Build output hashes differ: indus-live-amd64.hybrid.iso"):
+        build_live.compare_builds(first, different)
+    with pytest.raises(ValueError, match="Build directories must be different"):
+        build_live.compare_builds(first, first)
+    with pytest.raises(ValueError, match="Build IDs are not distinct"):
+        build_live.compare_builds(first, copied)
+
+    (identical / build_live.ISO_NAME).write_bytes(b"tampered ISO")
+    with pytest.raises(ValueError, match="evidence does not match its output files"):
+        build_live.compare_builds(first, identical)
+
+
+def test_live_build_comparison_rejects_different_tool_versions_and_cli_reports_success(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "os/debian"))
+    import build_live
+
+    report = ("El Torito boot img :   1  BIOS  y   none  0x0000  0x00  4  1879\n"
+              "El Torito boot img :   2  UEFI  y   none  0x0000  0x00  4  3000\n")
+    plan = build_live.build_plan("20251201T000000Z")
+    directories = [tmp_path / "first", tmp_path / "second"]
+    for index, directory in enumerate(directories):
+        directory.mkdir()
+        (directory / build_live.ISO_NAME).write_bytes(b"same ISO")
+        (directory / "chroot.packages.live").write_bytes(b"live-boot\t1\n")
+        (directory / "el-torito.txt").write_text(report, encoding="utf-8")
+        tools = ["live-build\t1:fixture", "xorriso\t1:fixture"]
+        if directory.name == "second":
+            tools[0] = "live-build\t1:different"
+        evidence = {"plan": plan, "build_tools": tools, build_live.BUILD_ID: chr(ord("a") + index) * 32,
+                    "staged_sha256": {"config": hashlib.sha256(b"config").hexdigest()},
+                    "boot_catalog": ["BIOS", "UEFI"],
+                    "sha256": {name: build_live.file_digest(directory / name) for name in build_live.BUILD_OUTPUTS}}
+        (directory / "build-inputs.json").write_text(
+            json.dumps({key: evidence[key] for key in (*build_live.BUILD_INPUTS, build_live.BUILD_ID)}),
+            encoding="utf-8",
+        )
+        (directory / "build-evidence.json").write_text(json.dumps(evidence), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Build inputs differ: build_tools"):
+        build_live.compare_builds(*directories)
+
+    same = tmp_path / "same"
+    same.mkdir()
+    (same / build_live.ISO_NAME).write_bytes(b"same ISO")
+    (same / "chroot.packages.live").write_bytes(b"live-boot\t1\n")
+    (same / "el-torito.txt").write_text(report, encoding="utf-8")
+    same_evidence = {"plan": plan, "build_tools": ["live-build\t1:fixture", "xorriso\t1:fixture"],
+                     build_live.BUILD_ID: "c" * 32,
+                     "staged_sha256": {"config": hashlib.sha256(b"config").hexdigest()},
+                     "boot_catalog": ["BIOS", "UEFI"],
+                     "sha256": {name: build_live.file_digest(same / name) for name in build_live.BUILD_OUTPUTS}}
+    (same / "build-inputs.json").write_text(
+        json.dumps({key: same_evidence[key] for key in (*build_live.BUILD_INPUTS, build_live.BUILD_ID)}),
+        encoding="utf-8",
+    )
+    (same / "build-evidence.json").write_text(json.dumps(same_evidence), encoding="utf-8")
+    command = [sys.executable, ROOT / "os/debian/build_live.py", "--compare", directories[0], same]
+    completed = subprocess.run(command, capture_output=True, text=True, timeout=10)
+    assert completed.returncode == 0, completed.stderr
+    assert json.loads(completed.stdout)["result"] == "reproducible"
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="The installation helper uses Linux mount tools")
