@@ -7,6 +7,7 @@ const labels: Record<string, string> = {
   'browser.inspect': 'Read local page', 'browser.follow': 'Follow a local link',
   'browser.click': 'Click a local button',
   'browser.screenshot': 'Capture local page', 'desktop.open_workspace': 'Open workspace in file manager',
+  'desktop.launch_application': 'Launch an approved application',
   'desktop.invoke_button': 'Invoke an approved window button',
   'desktop.set_text': 'Enter text in an approved window',
   'desktop.screenshot': 'Capture primary display',
@@ -22,7 +23,8 @@ type AuditEvent = {at: string; action: string; result: string}
 export type ToolProposal = {
   token: string; expires_in_seconds: number
   preview: {action: string; description: string; path?: string; url?: string; link?: string;
-    window_title?: string; control_name?: string; display_id?: string; content_bytes?: number; text?: string}
+    window_title?: string; control_name?: string; display_id?: string; content_bytes?: number; text?: string;
+    application_id?: string; executable?: string}
 }
 
 export function ToolPreview({proposal}: {proposal: ToolProposal}) {
@@ -35,6 +37,8 @@ export function ToolPreview({proposal}: {proposal: ToolProposal}) {
     {preview.window_title && <p>Approved window <code>{preview.window_title}</code></p>}
     {preview.control_name && <p>{preview.action === 'desktop.set_text' ? 'Editable field name' : 'Button name'} <code>{preview.control_name}</code></p>}
     {preview.display_id && <p>Selected display <code>{preview.display_id}</code></p>}
+    {preview.application_id && <p>Application ID <code>{preview.application_id}</code></p>}
+    {preview.executable && <p>Allowlisted executable <code>{preview.executable}</code></p>}
     {preview.text !== undefined && <><p>Exact text to enter</p><pre className="tool-output">{preview.text}</pre></>}
     {preview.content_bytes !== undefined && <p>{preview.content_bytes} bytes of UTF-8 text</p>}
     <p>Approval valid for up to {proposal.expires_in_seconds} seconds from when this preview loaded.</p>
@@ -58,6 +62,7 @@ export function Tools({project}: {project: string}) {
   const [windowTitle, setWindowTitle] = useState('')
   const [controlName, setControlName] = useState('')
   const [displayId, setDisplayId] = useState('')
+  const [applicationId, setApplicationId] = useState('')
   const [displays, setDisplays] = useState<Display[]>([])
   const [content, setContent] = useState('')
   const [proposal, setProposal] = useState<ToolProposal>()
@@ -70,7 +75,9 @@ export function Tools({project}: {project: string}) {
   const needsWindow = action === 'desktop.invoke_button' || action === 'desktop.set_text'
   const needsText = action === 'desktop.set_text'
   const needsDisplay = action === 'desktop.screenshot_display'
-  const needsTarget = !needsWindow && !needsDisplay && !['desktop.open_workspace', 'desktop.screenshot', 'diagnostics.resources'].includes(action)
+  const needsApplication = action === 'desktop.launch_application'
+  const needsTarget = !needsWindow && !needsDisplay && !needsApplication &&
+    !['desktop.open_workspace', 'desktop.screenshot', 'diagnostics.resources'].includes(action)
 
   async function refresh() {
     const current = await api<Status>(endpoint)
@@ -134,12 +141,13 @@ export function Tools({project}: {project: string}) {
           ...((action === 'browser.follow' || action === 'browser.click') && {link}),
           ...(needsWindow && {window_title: windowTitle, control_name: controlName}),
           ...(needsDisplay && {display_id: displayId}),
+          ...(needsApplication && {application_id: applicationId}),
           ...(['files.write', 'desktop.set_text'].includes(action) ? {content} : {}),
         }))
       })
     }}>
       <select aria-label="Operation" value={action} disabled={busy || !!proposal}
-        onChange={event => { setAction(event.target.value); setTarget(''); setWindowTitle(''); setControlName(''); setDisplayId(''); setContent('') }}>
+        onChange={event => { setAction(event.target.value); setTarget(''); setWindowTitle(''); setControlName(''); setDisplayId(''); setApplicationId(''); setContent('') }}>
         {status.actions.map(name => <option key={name} value={name}>{labels[name] ?? name}</option>)}
       </select>
       {needsTarget && <input aria-label={browser ? 'Approved loopback URL' : 'Workspace path'}
@@ -161,6 +169,9 @@ export function Tools({project}: {project: string}) {
           value={display.display_id}>{display.primary ? 'Primary' : 'Connected'} display · {display.width}×{display.height}</option>)}</datalist>
         {!displays.length && <small>Connected display IDs are unavailable; enter an ID such as \\.\DISPLAY1.</small>}
       </>}
+      {needsApplication && <input aria-label="Allowlisted application ID" maxLength={32}
+        pattern="[a-z][a-z0-9_-]{0,31}" placeholder="editor" required disabled={busy || !!proposal}
+        value={applicationId} onChange={event => setApplicationId(event.target.value)} />}
       {(action === 'browser.follow' || action === 'browser.click') && <input
         aria-label={action === 'browser.click' ? 'Button name' : 'Link text'} required disabled={busy || !!proposal}
         value={link} onChange={event => setLink(event.target.value)} />}

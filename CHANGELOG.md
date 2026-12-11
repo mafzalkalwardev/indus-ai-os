@@ -1,6 +1,7 @@
 # Changelog
 ## Unreleased
 - Order 005 T09: add an owner-authenticated, project-scoped application launcher backed by configured absolute executable paths, one-use approval, execution-time path revalidation, and shell-free launch without caller arguments; tests mock process creation.
+- Order 005 T09: connect the launcher to the dashboard with an application ID field and exact executable approval preview.
 - Order 005 T15: prepare unpublished RC29 with the latest verified source, including the application launcher; two local Windows archives matched and exact staged verification passed.
 - Order 005 T07: add an evidence-validating comparator for two Debian live builds, including pinned input and tool-version equality, BIOS/UEFI catalog validation, and ISO/package/report digest equality. No ISO builds are claimed.
 - Order 005 T12: add a project-scoped, approval-gated, read-only GitHub issue listing adapter with bounded pagination and sanitized fields; fixture and live private-repository reads passed without writing issues.
