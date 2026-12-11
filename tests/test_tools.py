@@ -240,6 +240,21 @@ def test_application_launcher_uses_direct_shell_free_process_creation(tmp_path, 
         assert options["start_new_session"] is True
 
 
+def test_application_allowlist_rejects_symlinked_executable(tmp_path):
+    executable = tmp_path / "real-editor.exe"
+    linked = tmp_path / "approved-editor.exe"
+    executable.write_bytes(b"fixture executable")
+    try:
+        linked.symlink_to(executable)
+    except OSError:
+        pytest.skip("Creating symlinks is unavailable on this host")
+    owner_policy(tmp_path, applications={"local": {"editor": str(linked)}})
+    broker = ToolBroker(tmp_path, tmp_path / "runtime-data")
+    with pytest.raises(ToolDenied, match="links or reparse"):
+        broker.prepare("local", ToolInput(action="desktop.launch_application", application_id="editor"),
+                       session=b"fixture session")
+
+
 def test_native_text_entry_is_owner_approved_exact_and_audited(tmp_path, monkeypatch):
     from dataclasses import replace
     from indus.owner_access import configure_owner
