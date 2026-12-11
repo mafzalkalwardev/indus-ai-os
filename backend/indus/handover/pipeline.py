@@ -17,6 +17,7 @@ from indus.autodev.loop import CodingAgent, DevLoopConfig, run_development_loop
 from indus.autodev.permissions import PermissionSet
 from indus.autodev.session import SessionStore
 from indus.config import ModelPolicy
+from indus.deploy.guards import ProductionGuardError, assert_live_agent, production_fixture_forbidden
 from indus.experience.store import ExperienceStore
 from indus.handover.continuation import ContinuationPackage, load_continuation_package
 from indus.handover.recovery import RecoveryStore
@@ -29,6 +30,7 @@ from indus.recommend.engine import TaskProfile
 from indus.startup_intel.workflow import ApprovedGoal, StartupPolicy, run_startup_intelligence
 from indus.toolchain.discover import discover_toolchain
 from indus.toolchain.package_manifest import build_package_manifest, verify_package_manifest
+
 
 
 @dataclass
@@ -168,6 +170,13 @@ class EngineeringPipeline:
         if cfg.base_url and selected:
             agent = OpenAICompatibleCodingAgent(cfg.base_url, selected)
             live = True
+            try:
+                assert_live_agent(agent)
+                production_fixture_forbidden(allow_fixture=False, agent=agent)
+            except ProductionGuardError as error:
+                blockers.append(str(error))
+                self.recovery.complete(cfg.session_id, success=False)
+                return PipelineResult(False, True, self.phases, blockers, model_selected=selected, notes=notes)
         elif cfg.allow_fixture:
             agent = FixtureCodingAgent({"README.md": "# fixture\n"})
             notes.append("Fixture agent allowed for tests only — not production acceptance")
@@ -175,6 +184,7 @@ class EngineeringPipeline:
             blockers.append("No live local model endpoint configured (require --base-url and model)")
             self.recovery.complete(cfg.session_id, success=False)
             return PipelineResult(False, False, self.phases, blockers, notes=notes)
+
 
         if blockers and live:
             # Live path still blocked by resource policy.
