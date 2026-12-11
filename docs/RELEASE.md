@@ -4,7 +4,7 @@ The beta archive contains application source, Windows and Linux launchers, produ
 
 ## Current development candidate
 
-RC29 is the current unpublished development candidate, prepared from the latest Order 005 source. It includes the RC28 capabilities plus the project-scoped, owner-authenticated application launcher. Two local Windows archives match; the final archive is `dist/order-005/rc29-t09-app-launch-verified2/indus-ai-os-0.1.0rc29-beta.zip`, with a SHA-256 sidecar alongside it. Exact staged Windows verification passed; the local suite passed 154 tests with 14 skips, and dashboard typecheck/build passed. Hosted package verification is pending. Do not treat this development candidate as a production release.
+RC29 is the current unpublished development candidate, prepared from the latest Order 005 source. It includes the RC28 capabilities plus the project-scoped, owner-authenticated application launcher. The local Windows archive and SHA-256 sidecar are under `dist/order-005/rc29-t09-app-launch-release-final/`. Exact staged Windows verification passed; the local suite passed 154 tests with 14 skips, and dashboard typecheck/build passed. Hosted Windows/Linux package checks are recorded in the [Order 005 report](DEVELOPMENT_ORDER_005_REPORT.md) and acceptance matrix. Do not treat this development candidate as a production release.
 
 ## Install and start
 
