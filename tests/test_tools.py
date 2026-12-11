@@ -171,6 +171,47 @@ def test_provider_previews_and_scoped_document(tmp_path, monkeypatch):
     assert "Private document fixture" not in audit and "fixture.docx" not in audit
 
 
+def test_application_launch_is_project_allowlisted_approved_and_revalidated(tmp_path, monkeypatch):
+    from indus.owner_access import configure_owner
+
+    executable = tmp_path / "approved-editor.exe"
+    replacement = tmp_path / "replacement-editor.exe"
+    executable.write_bytes(b"fixture executable")
+    replacement.write_bytes(b"replacement fixture")
+    owner_policy(tmp_path, applications={"local": {"editor": str(executable)}})
+    password = "Disposable launcher test passphrase"
+    monkeypatch.setattr("getpass.getpass", lambda _: password)
+    configure_owner(tmp_path / "runtime-data")
+    client = TestClient(create_app(tmp_path), base_url="http://127.0.0.1:8765")
+    calls = []
+    monkeypatch.setattr("indus.tool_providers.launch_application",
+                        lambda path: calls.append(path) or {"launched": True, "process_id": 42})
+    endpoint = BASE + "/propose"
+    request = {"action": "desktop.launch_application", "application_id": "editor"}
+    assert client.post(endpoint, json=request).status_code == 401
+    token = client.post("/api/auth/login", json={"password": password}).json()["token"]
+    client.headers["Authorization"] = "Bearer " + token
+    proposal = client.post(endpoint, json=request)
+    assert proposal.status_code == 200, proposal.text
+    assert proposal.json()["preview"]["executable"] == str(executable)
+    assert proposal.json()["preview"]["application_id"] == "editor"
+    assert calls == []
+    assert client.post(endpoint, json=request | {"path": "untrusted.exe"}).status_code == 403
+    assert client.post("/api/tools/other/propose", json=request).status_code == 403
+    launch = client.post(BASE + "/execute", json={"token": proposal.json()["token"]})
+    assert launch.status_code == 200 and launch.json() == {"launched": True, "process_id": 42}
+    assert calls == [executable]
+
+    stale = client.post(endpoint, json=request)
+    policy_path = tmp_path / "config" / "tool-policy.json"
+    policy = json.loads(policy_path.read_text(encoding="utf-8"))
+    policy["applications"]["local"]["editor"] = str(replacement)
+    policy_path.write_text(json.dumps(policy), encoding="utf-8")
+    rejected = client.post(BASE + "/execute", json={"token": stale.json()["token"]})
+    assert rejected.status_code == 403
+    assert calls == [executable]
+
+
 def test_native_text_entry_is_owner_approved_exact_and_audited(tmp_path, monkeypatch):
     from dataclasses import replace
     from indus.owner_access import configure_owner

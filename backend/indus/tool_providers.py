@@ -197,6 +197,7 @@ class ToolInput(BaseModel):
     window_title: str | None = Field(default=None, max_length=200)
     control_name: str | None = Field(default=None, max_length=120)
     display_id: str | None = Field(default=None, max_length=32)
+    application_id: str | None = Field(default=None, max_length=32)
 
 
 def validate_relative_path(relative: str):
@@ -411,6 +412,16 @@ def open_workspace(path: Path):
     return {"opened": True}
 
 
+def launch_application(executable: Path):
+    """Start one owner-allowlisted GUI executable without a shell or arguments."""
+    options = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL,
+               "stderr": subprocess.DEVNULL, "close_fds": True}
+    if sys.platform != "win32":
+        options["start_new_session"] = True
+    process = subprocess.Popen([str(executable)], shell=False, **options)
+    return {"launched": True, "process_id": process.pid}
+
+
 
 async def list_files(request: ToolInput, root: Path):
     path = checked_path(root, request.path)
@@ -447,6 +458,10 @@ async def run_browser(request: ToolInput, _data: Path):
 
 async def run_desktop(_request: ToolInput, root: Path):
     return open_workspace(root)
+
+
+async def run_launch_application(_request: ToolInput, executable: Path):
+    return launch_application(executable)
 
 
 async def run_desktop_button(request: ToolInput, _data: Path):
@@ -525,6 +540,7 @@ class Tool:
     window_control: bool = False
     window_text: bool = False
     display_selection: bool = False
+    application: bool = False
     suffixes: frozenset[str] = frozenset()
     owner_required: bool = False
     platform: str | None = None
@@ -553,6 +569,10 @@ class Tool:
             raise ToolDenied("Native window and control names must be visible text without control characters")
         if self.display_selection != bool(request.display_id):
             raise ToolDenied("Supply a connected display identifier only for selected display capture")
+        if self.application != bool(request.application_id):
+            raise ToolDenied("Supply an application ID only for an application launch")
+        if request.application_id and not re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", request.application_id):
+            raise ToolDenied("Application ID is invalid")
         if request.display_id and not re.fullmatch(r"\\\\\.\\DISPLAY[1-9][0-9]*", request.display_id):
             raise ToolDenied("Choose a Windows display identifier such as \\\\.\\DISPLAY1")
 
@@ -567,6 +587,8 @@ class Tool:
             details["window_title"] = request.window_title
         if request.display_id:
             details["display_id"] = request.display_id
+        if request.application_id:
+            details["application_id"] = request.application_id
         if request.control_name:
             details["control_name"] = request.control_name
         if request.content is not None:
@@ -607,6 +629,9 @@ TOOLS = {
                               "Set text in one exactly named editable field in an owner-approved window.",
                               window_control=True, window_text=True, owner_required=True, platform="win32"),
     "desktop.open_workspace": Tool(run_desktop, "Open the project root in the native file manager.", workspace=True),
+    "desktop.launch_application": Tool(run_launch_application,
+                                        "Launch one project-allowlisted executable with owner approval.",
+                                        application=True, owner_required=True),
     "desktop.screenshot": Tool(capture_desktop,
                                 "Capture the full primary display as a bounded image for local review.",
                                 owner_required=True, platform="win32"),
