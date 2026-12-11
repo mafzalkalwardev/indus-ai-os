@@ -1,0 +1,88 @@
+{
+  "package_id": "INDUS_CONTINUATION_002",
+  "version": 2,
+  "grants_execution": false,
+  "requires_owner_approval": true,
+  "approved": false,
+  "mission": "CONTINUOUS_ENGINEERING_MISSION_002",
+  "branch": "cursor/continuous-mission-002",
+  "identity": {
+    "name": "INDUS AI OS",
+    "tagline": "Your Intelligence. Your Infrastructure.",
+    "charter": "knowledge/trusted/INDUS_MASTER_KNOWLEDGE.md"
+  },
+  "architecture_refs": [
+    "docs/cursor/INTEGRATION_MASTER_PLAN.md",
+    "docs/cursor/REAL_EXECUTION_PATH.md",
+    "docs/cursor/CAPABILITY_INVENTORY.json"
+  ],
+  "status_refs": [
+    "docs/cursor/PRODUCTION_READINESS_AUDIT.md",
+    "docs/cursor/MISSION_002_LEDGER.json",
+    "docs/cursor/IMPLEMENTATION_STATUS.md"
+  ],
+  "security_boundaries": [
+    "2 GiB host RAM reserve",
+    "Knowledge never grants execution",
+    "Vault/updater/auth/recovery are protected",
+    "Mesh enrollment secret is master-owned",
+    "No WoL/network scan without authorization",
+    "Fixture agents forbidden on production engineer path"
+  ],
+  "hardware_limitations": [
+    "Host A: often zero inference budget after reserve",
+    "Host B: RTX 4060 8GB — authorized live target",
+    "Do not assume unified multi-node VRAM"
+  ],
+  "available_tools": [
+    "scripts/cursor/independent_engineer.py",
+    "scripts/cursor/integration_verify.py",
+    "python -m benchmarks.acceptance.full_harness",
+    "python -m worker.indus_worker --demo",
+    "indus hardware / indus serve (Codex core)"
+  ],
+  "acceptance_requirements": [
+    "Live engineer path must use local model endpoint",
+    "Hidden SE tests must pass for Level-1 claims",
+    "Continuation approved only after owner authorization"
+  ],
+  "remaining_goals": [
+    {
+      "id": "live-c020-host-b",
+      "title": "Live independent deployment acceptance on Host B",
+      "depends_on": ["local-model-endpoint", "host-b-authorization"],
+      "acceptance": "independent_engineer engineer --base-url ... succeeds without --allow-fixture",
+      "resources": {"min_ram_gb": 16, "gpu": "RTX 4060 optional"},
+      "sources": ["docs/cursor/HOST_B_QUICKSTART.md", "backend/indus/handover/pipeline.py"]
+    },
+    {
+      "id": "wire-cursor-into-serve",
+      "title": "Optional feature-flagged mount of Cursor pipeline into FastAPI after Codex review",
+      "depends_on": ["codex-review"],
+      "acceptance": "Feature flag enables diagnose/engineer routes without weakening auth",
+      "sources": ["backend/indus/handover/", "docs/cursor/INTEGRATION_VERIFICATION.md"]
+    },
+    {
+      "id": "authorized-mesh-lan",
+      "title": "Authorized multi-host mesh after enrollment secret distribution",
+      "depends_on": ["network-authorization"],
+      "acceptance": "Two physical workers complete leased tasks",
+      "sources": ["backend/indus/mesh/", "worker/indus_worker/"]
+    },
+    {
+      "id": "ssd-portable-package",
+      "title": "Populate external SSD with verified offline toolchain and models",
+      "depends_on": ["owner-download-approval"],
+      "acceptance": "Relocatable launch + integrity verify offline",
+      "sources": ["docs/cursor/SSD_DEPLOYMENT_PLAN.md"]
+    }
+  ],
+  "known_blockers": [
+    "Host A insufficient RAM for conversational models under 2 GiB reserve",
+    "Cursor modules not imported by indus.main (CLI bridge only)",
+    "Multi-host Ethernet/WoL require explicit owner authorization",
+    "Dashboard primary surfaces owned by Codex"
+  ],
+  "tools_required": ["python3.12", "pytest", "git", "optional llama.cpp CUDA/CPU"],
+  "approved_execution_scope": "Fixture and local loopback development only until owner sets approved=true and authorizes via CLI"
+}

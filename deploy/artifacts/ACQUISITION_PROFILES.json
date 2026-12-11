@@ -1,0 +1,93 @@
+{
+  "profiles_version": 1,
+  "generated_at": "2026-03-11",
+  "policy": {
+    "auto_download": false,
+    "require_owner_profile_approval": true,
+    "forbid_extended_on_host_a_internal": true,
+    "host_ram_reserve_gib": 2,
+    "min_free_storage_gib_after": 10,
+    "overwrite_existing": false
+  },
+  "size_notes": [
+    "bytes_download are sum of known official Content-Length/published sizes for listed files.",
+    "wheelhouse_bytes_estimate is planning-only until offline_runtime prepare runs.",
+    "install_overhead_bytes reserves space for extraction/venv; not a download.",
+    "sha256 null means no trusted published SHA-256 was found at preparation time — do not invent one."
+  ],
+  "profiles": {
+    "MINIMAL": {
+      "description": "Portable tools + smallest supported conversational GGUF (CPU-capable).",
+      "destination_policy": "external_ssd_preferred",
+      "artifact_ids": [
+        "cpython-3.12.10-embed-amd64",
+        "mingit-2.56.1.2-64-bit",
+        "indus-wheelhouse",
+        "llama-cpp-b13171-cpu-win-x64",
+        "model-qwen25-0.5b-instruct-q4_k_m"
+      ],
+      "bytes_download_known": 576752414,
+      "wheelhouse_bytes_estimate": 80000000,
+      "install_overhead_bytes": 500000000,
+      "bytes_storage_recommended": 1200000000,
+      "human_summary": "~550 MB known downloads + ~80 MB wheelhouse estimate + ~0.5 GB install headroom ≈ 1.2 GB recommended free"
+    },
+    "HOST_B": {
+      "description": "Host B independent engineering: CUDA+CPU llama.cpp, chat 3B, coding Coder-7B, tools, FFmpeg essentials.",
+      "destination_policy": "external_ssd_required",
+      "artifact_ids": [
+        "cpython-3.12.10-embed-amd64",
+        "mingit-2.56.1.2-64-bit",
+        "nodejs-22.24.0-win-x64",
+        "indus-wheelhouse",
+        "llama-cpp-b13171-cpu-win-x64",
+        "llama-cpp-b13171-cuda12.4-win-x64",
+        "cudart-llama-b13171-win-cuda-12.4",
+        "ffmpeg-release-essentials-zip",
+        "model-qwen25-3b-instruct-q4_k_m",
+        "model-qwen25-coder-7b-instruct-q4_k_m"
+      ],
+      "bytes_download_known": 7718695590,
+      "wheelhouse_bytes_estimate": 80000000,
+      "install_overhead_bytes": 3000000000,
+      "bytes_storage_recommended": 12000000000,
+      "human_summary": "~7.19 GB known downloads + ~80 MB wheelhouse + ~3 GB headroom ≈ 12 GB recommended free on external SSD"
+    },
+    "EXTENDED": {
+      "description": "HOST_B plus additional official GGUF reasoning/coding models. Never to Host A internal SSD.",
+      "destination_policy": "external_ssd_required",
+      "extends": "HOST_B",
+      "extra_artifact_ids": [
+        "model-qwen25-1.5b-instruct-q4_k_m",
+        "model-qwen3-4b-q4_k_m",
+        "model-qwen3-8b-q4_k_m",
+        "model-qwen25-coder-14b-instruct-q4_k_m"
+      ],
+      "bytes_download_known": 16361073070,
+      "wheelhouse_bytes_estimate": 80000000,
+      "install_overhead_bytes": 5000000000,
+      "bytes_storage_recommended": 22000000000,
+      "human_summary": "~15.2 GB known downloads (HOST_B + extras) + headroom ≈ 22 GB recommended on external SSD",
+      "excluded": [
+        "Qwen3.5-9B GGUF — no official Qwen GGUF repo; third-party only (unsloth/bartowski) — not in profile",
+        "Qwen4-35B-A3B — research/future only; multimodal MoE; not in acquisition profile"
+      ]
+    },
+    "COMPUTE_MESH": {
+      "description": "Authorized worker runtime artifacts (app-included worker + CPU llama for workers).",
+      "destination_policy": "external_ssd_or_authorized_worker",
+      "artifact_ids": [
+        "cpython-3.12.10-embed-amd64",
+        "mingit-2.56.1.2-64-bit",
+        "indus-wheelhouse",
+        "llama-cpp-b13171-cpu-win-x64",
+        "indus-portable-worker"
+      ],
+      "bytes_download_known": 86253638,
+      "wheelhouse_bytes_estimate": 80000000,
+      "install_overhead_bytes": 400000000,
+      "bytes_storage_recommended": 600000000,
+      "human_summary": "~82 MB known + wheelhouse estimate + headroom ≈ 0.6 GB (models optional per worker policy)"
+    }
+  }
+}

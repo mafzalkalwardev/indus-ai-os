@@ -3,6 +3,7 @@ from pathlib import Path
 import platform
 import subprocess
 import sys
+import sysconfig
 
 import pytest
 
@@ -64,7 +65,7 @@ def test_configured_budget_and_invalid_policy(tmp_path):
 
 
 def test_live_hardware_cli(tmp_path):
-    binary_dir = Path(sys.executable).parent
+    binary_dir = Path(sysconfig.get_path("scripts"))
     executable = binary_dir / ("indus.exe" if sys.platform == "win32" else "indus")
     result = subprocess.run([executable, "hardware", "--home", tmp_path], cwd=tmp_path,
                             check=True, capture_output=True, timeout=20)

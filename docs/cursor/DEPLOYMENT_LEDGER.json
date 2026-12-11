@@ -1,0 +1,60 @@
+{
+  "mission_id": "ARTIFACT_ACQUISITION_FINALIZATION",
+  "created_at": "2026-03-11T20:00:00Z",
+  "updated_at": "2026-03-11T21:00:00Z",
+  "branch": "cursor/artifact-acquisition-prep",
+  "base_commit": "b4128a7385294e081a132e8bf5f5469ed6e25d44",
+  "parent_prs": {"portable_deployment": 25},
+  "completed_tasks": [
+    "artifact-manifest-v2-upstream-verify",
+    "acquisition-profiles-with-byte-totals",
+    "model-candidate-evaluation",
+    "acquire-cli-plan-acquire-verify",
+    "owner-acquire-verify-diagnose-commands",
+    "extended-host-a-internal-ban",
+    "continuation-unapproved-confirmed",
+    "fixture-rejection-confirmed",
+    "final-deployment-checklist",
+    "host-b-live-acceptance-exact-commands"
+  ],
+  "pending_tasks": [
+    "owner-approve-profile-destination-storage",
+    "owner-acquire-host-b-to-external-ssd",
+    "host-b-live-acceptance-execution"
+  ],
+  "blockers": [
+    {
+      "id": "owner-download-approval",
+      "detail": "Large downloads gated on owner approval of profile, external SSD path, and free storage",
+      "affects": ["host-b-live"]
+    }
+  ],
+  "profile_totals": {
+    "MINIMAL": {"bytes_download_known": 576752414, "bytes_storage_recommended": 1200000000},
+    "HOST_B": {"bytes_download_known": 7718695590, "bytes_storage_recommended": 12000000000},
+    "EXTENDED": {"bytes_download_known": 16361073070, "bytes_storage_recommended": 22000000000},
+    "COMPUTE_MESH": {"bytes_download_known": 86253638, "bytes_storage_recommended": 600000000}
+  },
+  "owner_actions_remaining": [
+    "Approve HOST_B (or other) profile + external SSD destination + storage",
+    "Run acquire with --approve-profile --i-understand-storage",
+    "Verify artifacts; extract toolchains; prepare wheelhouse",
+    "Execute HOST_B_LIVE_ACCEPTANCE.md on Host B"
+  ],
+  "next_executable_action": "Await owner profile/destination/storage approval; do not download",
+  "continuation_approved": false,
+  "grants_execution": false,
+  "test_evidence": [
+    {
+      "command": ".\\.venv\\Scripts\\python.exe -m pytest -q tests\\cursor",
+      "result": "74 passed"
+    }
+  ],
+  "git_checkpoints": [
+    {
+      "sha": "3ae701cbaa41304e1e9b622ffc1fdcd05fb7cf3d",
+      "message": "Prepare verified artifact acquisition profiles and owner-gated download process."
+    }
+  ],
+  "pr": 26
+}

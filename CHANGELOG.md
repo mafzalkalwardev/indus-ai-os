@@ -1,5 +1,119 @@
 # Changelog
 ## Unreleased
+- Artifact acquisition finalization: verified upstream `ARTIFACT_MANIFEST.json` v2, `ACQUISITION_PROFILES.json` (MINIMAL/HOST_B/EXTENDED/COMPUTE_MESH) with exact known download and storage totals, resumable owner-approved acquire/verify CLI, Host A EXTENDED ban, owner acquire/verify/diagnose commands, model evaluation and final deployment checklist. No large downloads initiated.
+- Order 005 T07: reject symlink and reparse-point parents when verifying staged Debian build inputs, preventing staged manifests from hashing files outside the build tree. Linux symlink regression passed in hosted run 48808945235.
+- Order 005 T13: make hosted Linux media coverage mandatory on the observed Ubuntu 26.04 runner and pin FFmpeg, DejaVu font and Tesseract package versions; add an API OCR regression using an FFmpeg-rendered PNG. The initial bitmap fixture was misread; it was replaced before the passing hosted run.
+- Order 005 T13: hosted run 48600809910 passed 3 Linux media tests, both Windows/Ubuntu suites and dashboard/package/digest checks.
+- Order 005 T13: local Windows media suite with FFmpeg enabled passed 2 tests; full suite passed 149 tests with 13 platform/opt-in skips, including the expected Linux-only Tesseract skip.
+- Order 005 Phase 1: recheck managed RAM accounting. Post-start admission and active manager creation reapply the full model estimate against OS-available RAM after the backend may already occupy memory; retained the existing reserve and rejection behavior because no approved live conversational model measurements justify a safe adjustment.
+- Order 005: managed RAM review and status documentation passed hosted run 48595118625; no accounting or reserve changes were made.
+- Order 005: the hosted-verification record for the managed RAM review passed run 48595684458 on Windows and Ubuntu with dashboard/package and digest checks.
+- Order 005 Phase 0: verify PR #16 → `main`, PR #17 → PR #16's branch, and PR #19 → PR #17's branch; all remain open drafts and their branch SHAs line up.
+- Order 005: add a repeatable Windows AppContainer verification harness and pass the fixed disposable calculator acceptance project using a private copied Python runtime, one-process/160 MiB/3-second CPU job limits, and profile/workspace cleanup; hosted run 48504484294 passed. This does not enable model-generated code execution; storage quotas and allowlisted project commands remain open.
+- Order 005: record the AppContainer known-project result in project status and acceptance documents; evidence commit `cdcf36a03465d30944b58d6cca7cda534c3fd979` passed hosted run 48505018840, including Windows/Ubuntu tests, dashboard checks, package verification, offline installation and digest comparison.
+- Order 005: add fixture-backed Llama 2 chat and Llama 3 Instruct prompt formats, template-aware stop sequences, and dashboard/CLI model registration choices alongside Qwen ChatML.
+- Order 005: reject template control-token injection and discard incomplete trailing user turns when formatting Llama 2/3 history.
+- Order 005: verify 46 focused inference/managed-inference/import tests, 149 full Windows tests (12 skips), and dashboard typecheck/build for multi-template inference support.
+- Order 005: prepare unpublished RC27 with fixture-backed Qwen 2.5, Llama 2 and Llama 3 chat formats; two local packages matched and exact staged Windows verification passed.
+- Order 005: pin Debian live-build binary package mirrors to the selected Debian and Debian Security snapshots, matching bootstrap and chroot resolution; ISO reproducibility remains unverified.
+- Order 005: add a regression that all package-resolution mirrors use the same snapshot timestamp.
+- Order 005: commit `db199427d58b62aef5ac6f140d2987f791821537` passed hosted run 48465675854 on Windows and Ubuntu, with dashboard, package, offline-install and digest-comparison checks.
+- Order 005: prepare RC26 as an unpublished development candidate containing the verified model-import interruption cleanup and hardening work.
+- Order 005: hosted run 48459785981 passed Windows/Ubuntu tests, dashboard checks, Windows/Linux package verification, offline install, and package digest equality for interrupted model-import cleanup.
+- Order 005: remove partial GGUF uploads when the request task is cancelled or the client disconnects; regressions confirm no artifact or manifest remains.
+- Order 005: add model-import path-confinement fixtures covering symlink and junction classifications for the models directory, config directory and manifest; native Windows link creation remains unavailable on this host.
+- Order 005: hosted run 48457508048 passed Windows/Ubuntu tests, dashboard checks, Windows/Linux package verification, offline install, and package digest equality for the model-import reserve regressions.
+- Order 005: add model-import resource-exhaustion regressions for insufficient initial disk space and mid-stream pressure; both confirm temporary artifacts and manifests are cleaned up while preserving the 10 GiB reserve.
+- Order 005: serialize dashboard model imports and return HTTP 409 when another model registration is in progress, preventing concurrent uploads from racing manifest updates.
+- Order 005: add owner-authenticated dashboard import for locally supplied GGUF models, with streamed size and disk-reserve limits, GGUF inspection, server-computed SHA-256, license/provenance records, duplicate rejection, and portable-home path checks.
+- Order 005: prepare unpublished RC24 with reproducible local Windows packages, staged archive verification, and cross-platform hosted checks.
+- Order 005: constrain managed inference to load GGUF artifacts only from approved portable model or runtime storage, with a regression against manifests pointing elsewhere.
+- Order 005: verify voice request cancellation on client disconnect; the regression confirms the provider task is cancelled before the API can save a result.
+- Order 005: Prepare RC21 as an unpublished historical beta snapshot; local staged Windows checks and run 48444137906 passed Windows/Linux tests, package verification, offline installation and digest comparison.
+- Order 005: Build the dashboard once and reuse its verified artifact for both platform packages while retaining Windows type checking; run 48443050162 passed the cross-platform digest comparison after this mitigation.
+- Order 005: Record an intermittent Windows/Linux frontend package digest mismatch in run 48441200337; later comparisons passed, but root cause remains unconfirmed.
+- Order 005: Verify installed Windows en-US speech synthesis/transcription quality and explicit unsupported-locale responses for both STT and TTS.
+- Order 005: Reject control and bidirectional formatting characters at the native text provider boundary before worker launch; verify the guard in fixtures and hosted Windows/Linux CI.
+- Order 005: Verified RC20 with Windows/Linux byte-identical packages (14,903,281 bytes; SHA-256 `9f269d076564b27073a536f92c3f9ececcdf2471ec47a7ffe56a5151911e09ae`) and added automated CI comparison with per-file mismatch reporting.
+- Order 005: Reconciled the README's inference status and release guide to the verified technical Stories260K result and current unpublished RC20 candidate.
+- Order 005: Confirmed an opt-in WinForms text-entry probe cannot uniquely address its editable control through UI Automation; removed the unverified implementation and left T09 open.
+- Order 005: Re-ran the staged Windows verifier and startup/health benchmark against the exact RC20 archive; recovery, tools, project access, approvals and assets passed.
+- Order 005: Recorded that hosted Ubuntu lacks FFmpeg and therefore provides no Linux media-transform acceptance evidence.
+- Order 005: Probed native Windows AppContainer profile lifecycle and launched a disposable child with an AppContainer token; escape denial and resource controls remain unverified.
+- Order 005: Stopped the host-file denial probe when tool policy rejected an outside-repository sentinel/ACL action; no workaround or generated-code execution was attempted.
+- Order 005: Normalize web source line endings and use stored ZIP entries to remove cross-platform package differences.
+- Order 005: Reconciled release status to RC19 and hosted run 48400151743; recorded the current RAM gate and an unsuccessful opt-in native text-entry probe without retaining unverified code.
+- Order 005: Added project-granted display discovery and owner-approved capture of one explicitly selected connected Windows display.
+- Order 005: Prepared unpublished RC19 with project-granted connected-display discovery and selected-display capture; local browser/native desktop suite passed 125 tests with 8 skips. Two local Windows builds matched.
+- Order 005: Prepared unpublished RC18 with owner-approved native Windows button interaction for project-allowlisted windows.
+- Order 005: Added owner-approved exact-name native button invocation for allowlisted visible Windows application windows.
+- Order 005: Prepared unpublished RC17 with the verified scoped loopback browser interaction; hosted run 48373917192 passed Windows, Ubuntu and dashboard/package checks.
+- Order 005: Added a one-use-approved loopback browser button click with exact accessible-name matching and blocked non-GET requests.
+- Order 005: Prepared unpublished RC16 with bounded speech output and owner-approved Windows primary-display capture.
+- Order 005: Added owner-approved Windows primary-display capture with a size-bounded, CRC-checked PNG response and no pixel content in tool audit.
+- Order 005: Validate synthesized speech WAV format, duration and size before returning audio or saving history.
+- Order 005: Added fake-clock coverage for owner idle/absolute session expiry and the capped login backoff.
+- Order 005: Prepared an RC15 development candidate containing the latest verified project discovery and approvals work.
+- Order 005: Verified staging of all nine pinned Debian live inputs and recorded current Qwen memory and ISO build blockers.
+- Order 005: Include goals, schedules, business records, developer workspaces and notes in project discovery.
+- Order 005: Added a planner fixture for instruction-like goals requesting capabilities the owner did not grant.
+- Order 005: Recheck stored notes before retrieval and escape Unicode line separators in model context.
+- Order 005: Require exact project directory spelling for workspace-backed tools.
+- Order 005: Prepared RC14 with the project approvals inbox and staged owner approval checks.
+- Order 005: Added session-bound tool previews, execution and discard to the project approvals page.
+- Order 005: Added review of saved developer patches from the project approvals inbox.
+- Order 005: Added a project approvals inbox for pending goal plans, workflow tasks, and business proposals.
+- Order 005: Prepared RC13 and verified project restrictions and backup recovery in the staged runtime.
+- Order 005: Added optional project allowlisting for API access, discovery, and background task, schedule and goal execution.
+- Order 005: Packaged the approved loopback browser worker and its pinned Playwright runtime in RC12.
+- Order 005: Added owner-approved selection of scoped workspace files in Windows Explorer.
+- Order 005: Added owner-approved copying of bounded workspace text to the Windows clipboard.
+- Order 005: Prepared RC11 with dashboard recovery guidance and staged encrypted backup verification.
+- Order 005: Added passphrase-encrypted SQLite backups and authenticated restore into a new runtime home.
+- Order 005: Added first-run browser owner setup authorized by a one-time code displayed in the local terminal.
+- Order 005: Prepared the RC10 beta with multi-capability goal authoring and checkpoint-preserving recovery.
+- Order 005: Kept the sequential worker slot occupied until a timed-out goal callable exits.
+- Order 005: Added classified goal failures and owner-approved recovery that preserves completed checkpoints.
+- Order 005: Prepared the RC9 beta with live goal progress, timestamped execution history and plan revision.
+- Order 005: Added capped owner-requested model revision of unapproved goal plans.
+- Order 005: Added revision-bound owner editing of unapproved goals.
+- Order 005: Aligned dashboard model recommendations with the managed context limit.
+- Order 005: Added dashboard auto-selection and one managed startup fallback.
+- Order 005: Added opt-in compatibility discovery for the safety flags of a pinned llama.cpp runtime.
+- Order 005: Prepared the RC8 development beta with managed model lifecycle updates.
+- Order 005: Added continuous authenticated identity monitoring for the managed backend.
+- Order 005: Added managed model switching with replacement preflight and attempted rollback.
+- Order 005: Added offline registration for checksum-verified local GGUF artifacts.
+- Order 005: Added bounded local GGUF metadata inspection before model registration.
+- Order 005: Added owner-approved model downloads with byte progress, cancellation and checksum-verified HTTP resumption.
+- Order 005: Prepared the RC7 beta with offline runtime setup and read-only boot and shared-storage diagnostics.
+- Order 005: Added checksum-verified offline preparation and installation for the pinned Python runtime.
+- Order 005: Added a Debian snapshot build workflow with tool versions, ISO checksums and BIOS/UEFI catalog evidence.
+- Order 005: Added scoped tool history to Terminal and prepared the RC6 beta with packaged tool verification.
+- Order 005: Bound tool approvals to owner sessions, added server-side discard, and added authenticated vault locking.
+- Order 005: Registered local tool providers and added approval previews, scoped document text extraction and timed hardware diagnostics.
+- Order 005: Added curated context, expiring working notes, opt-in retrieval and the RC5 development beta.
+- Order 005: Added disposable developer snapshots, approval-bound patches and syntax validation without execution.
+- Order 005: Added a twelve-role registry and dependency-scoped delegation and review.
+- Order 005: Added fixture-verified local model DAG proposals and prepared the RC4 development beta.
+- Order 005: Added owner-approved persistent goals with dependency validation, bounded recovery and evidence review.
+- Order 005: Added owner-controlled pinned llama.cpp process management and a dashboard backend health view.
+- Order 004: Verified actual Windows CPU inference, streaming, cancellation and dashboard API persistence with Stories260K.
+- Order 004: Added local-model proposals for approved read-only report recipes and fixed a scheduler claim that could miss newly due work at a clock-tick boundary.
+- Order 004: Added optional local owner authentication, expiring bearer sessions and an encrypted integration vault.
+- Order 004: Added a memory-gated Windows inference smoke, Qwen chat template and RAM-aware model inventory.
+- T15: Prepared local beta archives with deterministic checksums, staged startup and recovery verification. RC2 added bounded-memory conversation export, Mastodon replies and a Debian runtime staging helper. RC3 adds native Windows OCR.
+- T14: Added offline plugin and release validation, explicit selection and rollback, and model digest verification.
+- T13: Added a local creative studio with bounded FFmpeg transforms, text extraction and optional OCR and model adapters.
+- T12: Added scoped business proposals, local invoice drafts and fixture-verified provider adapters.
+- T11: Added project selection, FTS5 document indexing, cited research and opt-in HTTPS source import.
+- T10: Added approved local workflows, a persistent sequential task queue, schedules, checkpoints and retry recovery.
+- T09: Added project-scoped local file, terminal and browser tools with explicit approvals and audit.
+- T08: Added opt-in speech capture, Windows local STT/TTS, silence and wake-word checks, and transcript history.
+- T07: Added a Debian XFCE live-build staging plan, input validation, branded diagnostics and external storage documentation. ISO and boot verification remain pending.
+- T06: Added portable Windows/Linux startup, an exclusive runtime storage lock and offline prepare and backup commands.
+- T05: Added the branded same-origin React dashboard, live runtime inventory and Windows Edge smoke.
+- T04: Added local SQLite conversation history, project-scoped search, export, server-sent chat events and model selection.
 - T01: Added the Python package, loopback health endpoint, portable configuration, pinned dependencies, tests and Windows/Linux CI matrix.
 - T02: Added Windows and Linux hardware probes, conservative memory budgeting and the hardware-report command.
 - T03: Added model manifests, CPU memory estimates, loopback llama.cpp streaming, request cancellation and fallback. Mock verification completed. Real-model smoke remains pending.

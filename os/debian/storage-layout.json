@@ -1,0 +1,26 @@
+{
+  "table": "GPT",
+  "target": "owner-authorized external device",
+  "partitions": [
+    {
+      "role": "efi",
+      "format": "FAT32",
+      "size_mib": 512,
+      "mount": "/boot/efi"
+    },
+    {
+      "role": "system",
+      "format": "ext4",
+      "minimum_gib": 32,
+      "mount": "/"
+    },
+    {
+      "role": "shared",
+      "format": "NTFS",
+      "size": "remaining after review",
+      "linux_mount": "/mnt/indus-shared",
+      "mount_policy": "explicit mount by unique UUID, one host at a time"
+    }
+  ],
+  "swap": "Optional zram after hardware validation. No swap partition by default."
+}

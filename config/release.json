@@ -1,0 +1,10 @@
+{
+  "channel": "beta",
+  "runtime_api": 1,
+  "platforms": [
+    "windows-amd64",
+    "linux-amd64"
+  ],
+  "python": "3.12",
+  "production_ready": false
+}

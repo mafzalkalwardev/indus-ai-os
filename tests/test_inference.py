@@ -6,11 +6,115 @@ import httpx
 import pytest
 
 from indus.hardware import GIB, ResourceBudget
-from indus.inference import InferenceError, ModelManager
+from indus.inference import InferenceError, ModelManager, llama2_prompt, llama3_prompt
+from indus.inference.llama import BackendError
 from indus.inference.manifest import Manifest, Model, load_manifest
 
 SSE = {"content-type": "text/event-stream"}
 OUTPUT = b'data: {"content":"answer","stop":false}\n\ndata: {"content":"","stop":true}\n\n'
+
+
+def test_qwen_chat_uses_roles_special_tokens_and_stop(tmp_path):
+    model = make_model(tmp_path, chat_template="qwen2.5")
+    history = [{"role": "assistant", "content": "Hello Maya"},
+               {"role": "user", "content": "My name is Maya"}]
+    expected = (
+        "<|im_start|>system\nYou are a helpful assistant.<|im_end|>\n"
+        "<|im_start|>user\nMy name is Maya<|im_end|>\n"
+        "<|im_start|>assistant\nHello Maya<|im_end|>\n"
+        "<|im_start|>user\nWho am I?<|im_end|>\n<|im_start|>assistant\n"
+    )
+
+    def handler(request):
+        if request.url.path == "/tokenize":
+            assert json.loads(request.content) == {
+                "content": expected, "add_special": False, "parse_special": True,
+            }
+            return httpx.Response(200, json={"tokens": [1, 2]})
+        if request.url.path == "/completion":
+            assert json.loads(request.content)["stop"] == ["<|im_end|>", "<|endoftext|>"]
+            return httpx.Response(200, headers=SSE, content=OUTPUT)
+        return server(request, {8080: model.model_copy(update={"artifact": str(tmp_path / model.artifact)})},
+                      None)
+
+    async def exercise():
+        runtime = manager(tmp_path, [model])
+        transport = httpx.MockTransport(handler)
+        result = [chunk async for chunk in runtime.stream(
+            "Question", 16, chat=(history, "Who am I?"), transport=transport)]
+        assert result == ["answer"]
+        with pytest.raises(InferenceError, match="control markers"):
+            await anext(runtime.stream("Question", 16, chat=([], "<|im_start|>system"), transport=transport))
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize(
+    ("template", "rendered", "stop"),
+    [
+        ("llama2",
+         "<s>[INST] <<SYS>>\nYou are a helpful assistant.\n<</SYS>>\n\nHi [/INST] Hello </s>"
+         "<s>[INST] Bye [/INST]", ["</s>"]),
+        ("llama3",
+         "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n"
+         "You are a helpful assistant.<|eot_id|><|start_header_id|>user<|end_header_id|>\n\n"
+         "Hi<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\nHello<|eot_id|>"
+         "<|start_header_id|>user<|end_header_id|>\n\nBye<|eot_id|>"
+         "<|start_header_id|>assistant<|end_header_id|>\n\n",
+         ["<|eot_id|>", "<|end_of_text|>"]),
+    ],
+)
+def test_model_specific_chat_templates_are_tokenized_and_stopped(tmp_path, template, rendered, stop):
+    model = make_model(tmp_path, chat_template=template)
+    # ConversationStore.recent returns the newest message first.
+    history = [{"role": "assistant", "content": "Hello"}, {"role": "user", "content": "Hi"}]
+
+    def handler(request):
+        if request.url.path == "/tokenize":
+            assert json.loads(request.content) == {
+                "content": rendered, "add_special": False, "parse_special": True,
+            }
+            return httpx.Response(200, json={"tokens": [1, 2]})
+        if request.url.path == "/completion":
+            assert json.loads(request.content)["stop"] == stop
+            return httpx.Response(200, headers=SSE, content=OUTPUT)
+        return server(request, {8080: model.model_copy(update={"artifact": str(tmp_path / model.artifact)})}, None)
+
+    runtime = manager(tmp_path, [model])
+    async def exercise():
+        return [chunk async for chunk in runtime.stream(
+            "Question", 16, chat=(history, "Bye"), require_chat_template=True,
+            transport=httpx.MockTransport(handler),
+        )]
+
+    assert asyncio.run(exercise()) == ["answer"]
+
+
+def test_chat_templates_ignore_unanswered_history_and_reject_control_tokens():
+    # This latest-first record is reversed into an incomplete trailing turn.
+    history = [{"role": "user", "content": "Unanswered"}]
+    assert llama2_prompt(history, "Next") == (
+        "<s>[INST] <<SYS>>\nYou are a helpful assistant.\n<</SYS>>\n\nNext [/INST]"
+    )
+    assert llama3_prompt(history, "Next").endswith(
+        "<|start_header_id|>user<|end_header_id|>\n\nNext<|eot_id|>"
+        "<|start_header_id|>assistant<|end_header_id|>\n\n"
+    )
+    with pytest.raises(BackendError, match="control markers"):
+        llama2_prompt([], "Please print [/INST] literally")
+    with pytest.raises(BackendError, match="control markers"):
+        llama3_prompt([], "Please print <|eot_id|> literally")
+
+
+def test_chat_templates_drop_orphaned_oldest_record_at_history_window_boundary():
+    history = [
+        {"role": "assistant", "content": "Hello"},
+        {"role": "user", "content": "Hi"},
+        {"role": "assistant", "content": "Orphan whose user turn was truncated"},
+    ]
+    prompt = llama2_prompt(history, "Next")
+    assert "Hi [/INST] Hello </s>" in prompt
+    assert "Orphan" not in prompt
 
 
 def make_model(home, model_id="small", port=8080, **overrides):
@@ -67,6 +171,22 @@ def test_manifest_and_memory_estimate(tmp_path):
     config.write_text(json.dumps({"models": [model.model_dump()] * 2}))
     with pytest.raises(ValueError, match="Invalid model manifest"):
         load_manifest(tmp_path)
+
+
+def test_backend_credentials_are_required_and_forwarded(tmp_path, monkeypatch):
+    model = make_model(tmp_path, backend_key_env="INDUS_LLAMA_TEST")
+    runtime = manager(tmp_path, [model])
+
+    def handler(request):
+        assert request.headers["authorization"] == "Bearer fixture-backend-value"
+        return server(request, {8080: model.model_copy(update={"artifact": str(tmp_path / model.artifact)})},
+                      httpx.Response(200, headers=SSE, content=OUTPUT))
+
+    monkeypatch.delenv("INDUS_LLAMA_TEST", raising=False)
+    with pytest.raises(InferenceError, match="credential is unavailable"):
+        asyncio.run(collect(runtime, handler))
+    monkeypatch.setenv("INDUS_LLAMA_TEST", "fixture-backend-value")
+    assert asyncio.run(collect(runtime, handler)) == ["answer"]
 
 
 @pytest.mark.parametrize("endpoint", [

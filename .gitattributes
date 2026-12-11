@@ -1,0 +1,3 @@
+/frontend/** text=auto eol=lf
+/branding/** text=auto eol=lf
+/os/debian/packages.list.chroot text eol=lf
