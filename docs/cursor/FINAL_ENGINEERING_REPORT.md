@@ -1,8 +1,10 @@
 # Final Engineering Report — Continuous Mission 001 (checkpoint)
 
-**Branch:** `cursor/continuous-mission-001`  
+**Branch:** `cursor/continuous-mission-001` @ `6f36603`  
 **Base:** C003 `e9e3a43`  
+**Draft PR:** [#23](https://github.com/mafzalkalwardev/indus-ai-os/pull/23) → `cursor/c003-permanent-intelligence`  
 **Not a claim of full C020 ACCEPTED.**
+
 
 ## What was built
 
