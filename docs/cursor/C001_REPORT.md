@@ -1,7 +1,8 @@
 # Cursor Engineering Order C001 — Report
 
-**Branch:** `cursor/independent-engineering`  
+**Branch:** `cursor/independent-engineering` @ `aa36ccaa86710d102cb1974bea0d7f4bed72b73e`  
 **Base:** `codex/order-005-intelligence` @ `3bc9f344a9f8e0bfe0b49e884a91d996e0a236ed`  
+**Draft PR:** https://github.com/mafzalkalwardev/indus-ai-os/pull/20 → `codex/order-005-intelligence`  
 **Date:** 2026-03-11  
 **Codex PR #19:** untouched  
 
