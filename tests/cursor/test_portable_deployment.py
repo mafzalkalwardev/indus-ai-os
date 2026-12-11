@@ -84,10 +84,17 @@ def test_engineer_path_insufficient_resources_block(tmp_path: Path, monkeypatch:
 def test_acquire_list_no_download():
     manifest = json.loads(Path("deploy/artifacts/ARTIFACT_MANIFEST.json").read_text(encoding="utf-8"))
     assert manifest["policy"]["auto_download"] is False
-    required = [item for item in manifest["artifacts"] if item.get("required") and not item.get("included_in_repo")]
-    assert required
-    assert all(item.get("sha256") is None for item in required)
-
+    assert manifest["policy"]["do_not_invent_checksums"] is True
+    downloadable = [
+        item
+        for item in manifest["artifacts"]
+        if item.get("download_url") and item.get("status") == "VERIFIED_UPSTREAM_METADATA"
+    ]
+    assert downloadable
+    # Artifacts without published SHA-256 must keep sha256 null (honesty).
+    unset = [item for item in downloadable if item.get("sha256") is None]
+    assert unset
+    assert all(item.get("checksum_authority") for item in unset)
 
 
 def test_diagnostics_missing_models_warning(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
@@ -110,9 +117,7 @@ def test_acquire_refuses_without_approve(tmp_path: Path):
             "--ssd-root",
             str(tmp_path),
             "--artifact-id",
-            "portable-git-windows",
-            "--url",
-            "https://example.test/git.7z",
+            "mingit-2.56.1.2-64-bit",
         ],
         cwd=Path.cwd(),
         capture_output=True,
