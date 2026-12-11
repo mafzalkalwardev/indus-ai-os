@@ -1,0 +1,96 @@
+{
+  "mission_id": "CONTINUOUS_ENGINEERING_MISSION_001",
+  "created_at": "2026-03-11T16:20:00Z",
+  "updated_at": "2026-03-11T16:50:00Z",
+  "branch": "cursor/continuous-mission-001",
+  "base_commit": "e9e3a432408615b42a0f838a68b393b6e72d5e81",
+  "current_milestone": "C020",
+  "objectives": [
+    "Independent portable self-developing INDUS without mandatory external AI services",
+    "Integrate C001-C003 modules with Codex Order 005",
+    "Progress C004-C020 with verified functionality"
+  ],
+  "completed_tasks": [
+    "C004-contracts-health-flags",
+    "C005-session-store",
+    "C006-small-model-opt",
+    "C007-model-routing",
+    "C008-knowledge-intelligence",
+    "C009-skill-composition",
+    "C010-workforce",
+    "C011-local-process-workers",
+    "C012-portable-worker-scaffold",
+    "C013-distributed-inference-research",
+    "C015-voice-vision-plan",
+    "C016-workflow-engine",
+    "C017-package-manifest",
+    "C018-control-adapters",
+    "C019-security-suite",
+    "C020-acceptance-harness-fixture"
+  ],
+  "pending_tasks": [
+    "C014-codex-computer-gap-fill",
+    "C020-live-host-b",
+    "C020-distributed-acceptance",
+    "C013-live-distributed-benchmarks",
+    "C012-worker-hardening-service-mode"
+  ],
+  "blockers": [
+    {
+      "id": "live-qwen-host-a",
+      "detail": "Host A insufficient RAM for conversational model under 2 GiB reserve",
+      "affects": ["C005-live", "C020-live"]
+    },
+    {
+      "id": "mesh-physical",
+      "detail": "Multi-host Ethernet mesh and WoL require IT/owner authorization",
+      "affects": ["C011-live", "C012-wol", "C013-live", "C020-distributed"]
+    },
+    {
+      "id": "codex-dashboard",
+      "detail": "Primary dashboard owned by Codex; Cursor adds adapters only",
+      "affects": ["C018"]
+    },
+    {
+      "id": "c014-coordination",
+      "detail": "Computer/browser extensions deferred to avoid duplicating Codex windows_desktop/tools",
+      "affects": ["C014"]
+    }
+  ],
+  "acceptance_criteria": {
+    "C004": "All Cursor modules importable together; blockers documented — MET (fixture)",
+    "C020_fixture": "Core acceptance steps pass without claiming live acceptance — MET",
+    "C020_live": "Real local model completes SE task — BLOCKED on Host A"
+  },
+  "test_evidence": [
+    {
+      "command": ".\\.venv\\Scripts\\python.exe -m pytest -q tests\\cursor",
+      "result": "49 passed",
+      "at": "2026-03-11T16:23:00Z"
+    },
+    {
+      "command": ".\\.venv\\Scripts\\python.exe -m benchmarks.acceptance.full_harness",
+      "result": "core steps ok; overall passed=false due to fixture blocker (intentional)",
+      "at": "2026-03-11T16:23:32Z"
+    },
+    {
+      "command": "run_security_review(runtime-data/cursor-sec)",
+      "result": "passed=true, 7 findings ok",
+      "at": "2026-03-11T16:24:00Z"
+    }
+  ],
+  "git_checkpoints": [],
+  "integration_requirements": [
+    "Preserve PR #20→#21→#22 chain",
+    "Do not merge into Codex without owner authorization",
+    "Prefer Codex interfaces when overlapping"
+  ],
+  "next_executable_action": "After draft PR: await Host B auth for live C020; coordinate C014 with Codex desktop/browser; deepen worker service mode only with admin approval",
+  "prs": {
+    "codex": 19,
+    "c001": 20,
+    "c002": 21,
+    "c003": 22,
+    "continuous": null
+  }
+}
