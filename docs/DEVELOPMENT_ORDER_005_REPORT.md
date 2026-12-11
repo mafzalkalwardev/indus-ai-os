@@ -18,6 +18,12 @@
 - Added `ffmpeg`, `fonts-dejavu-core` and `tesseract-ocr` to the Debian XFCE live image package list. The Windows boot-preparation suite passed 3 tests with 3 expected Linux/privilege skips; the staging test now asserts all three package names are included. Existing Debian 13 hosted media tests exercise the same tools and pass 3 cases with 1 expected Windows-only skip.
 - No image was built, so package installation in the live image, image reproducibility, and boot remain unverified. Do not treat staged configuration as image acceptance.
 
+## T12 read-only GitHub issue listing
+
+- Added the `projects.list_issues` operation for the configured GitHub repository. It requires an approved account/project and one-use approval, works with external publishing disabled, sends a bounded GET request, omits pull requests and sanitizes issue fields. Fixture tests cover project scoping, read-only HTTP semantics, field minimization and cross-repository URL rejection.
+- The focused integration suite passed 6 tests. A live TestClient/API-path validation used the existing GitHub CLI credential through a temporary environment variable and a disposable app home. It read 4 open issues from `mafzalkalwardev/indus-ai-os`; only the count and repository were emitted. No remote issue was created or modified. Other provider account checks and GitHub write validation remain pending.
+- The full local suite passed 151 tests with 14 skips. Two local Windows RC28 builds matched at 14,940,462 bytes and SHA-256 `b2ea14c1fc62624927a118ee728b67744a33b11b09f597078011fb1eaf2ed323`. Exact staged verification timed out while waiting for the approvals tool-execution response, with host free RAM under 1 GiB. Do not treat the package as accepted until staged hosted verification or a safe local retry succeeds; the candidate remains unpublished.
+
 ## Linux FFmpeg and Tesseract CI coverage
 
 - The hosted test matrix now pins Linux to the `ubuntu-26.04` runner observed in run 48596470411. Its Linux test job installs exact Ubuntu package versions for FFmpeg (`7:8.0.1-3ubuntu2`), DejaVu fonts (`2.37-8build1`) and Tesseract (`5.5.0-1build1`), then requires the opt-in live FFmpeg transforms and Linux Tesseract API check instead of silently skipping them when FFmpeg is absent.
