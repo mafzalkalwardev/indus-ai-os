@@ -178,6 +178,8 @@ def test_application_launch_is_project_allowlisted_approved_and_revalidated(tmp_
     replacement = tmp_path / "replacement-editor.exe"
     executable.write_bytes(b"fixture executable")
     replacement.write_bytes(b"replacement fixture")
+    os.chmod(executable, 0o755)
+    os.chmod(replacement, 0o755)
     owner_policy(tmp_path, applications={"local": {"editor": str(executable)}})
     password = "Disposable launcher test passphrase"
     monkeypatch.setattr("getpass.getpass", lambda _: password)
