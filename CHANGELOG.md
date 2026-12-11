@@ -1,6 +1,7 @@
 # Changelog
 ## Unreleased
-- Order 005 T15: prepare unpublished RC28 from the current source, including Debian staged-input path confinement; two Windows archives matched at 14,936,523 bytes and SHA-256 `c38a99c1bcbbfeef678aa047b94c6cd30b810de81624fb1509ef21e3266ffa42`. Exact staged verification passed on Windows; hosted candidate verification is pending.
+- Order 005 T15: prepare unpublished RC28 from the current source, including Debian staged-input path confinement; two local Windows archives matched and exact staged verification passed.
+- Order 005 T15: hosted run 48812087241 passed Windows/Ubuntu tests, Linux media, dashboard, offline install, package verification and cross-platform digest comparison for RC28.
 - Order 005 T07: reject symlink and reparse-point parents when verifying staged Debian build inputs, preventing staged manifests from hashing files outside the build tree. Linux symlink regression passed in hosted run 48808945235.
 - Order 005 T13: make hosted Linux media coverage mandatory on the observed Ubuntu 26.04 runner and pin FFmpeg, DejaVu font and Tesseract package versions; add an API OCR regression using an FFmpeg-rendered PNG. The initial bitmap fixture was misread; it was replaced before the passing hosted run.
 - Order 005 T13: hosted run 48600809910 passed 3 Linux media tests, both Windows/Ubuntu suites and dashboard/package/digest checks.

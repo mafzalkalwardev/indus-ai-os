@@ -4,7 +4,7 @@ The beta archive contains application source, Windows and Linux launchers, produ
 
 ## Current development candidate
 
-RC28 is the current unpublished development candidate, prepared from the latest Order 005 source. It includes the fixture-backed Qwen 2.5 ChatML, Llama 2 chat and Llama 3 Instruct prompt formats, managed model import and lifecycle safeguards, and T07 staged-input symlink/reparse path confinement. Two local Windows builds matched at SHA-256 `c38a99c1bcbbfeef678aa047b94c6cd30b810de81624fb1509ef21e3266ffa42`; the archive is `dist/order-005/rc28-debian-stage-confinement-a/indus-ai-os-0.1.0rc28-beta.zip`. Hosted verification is pending. Use the adjacent SHA-256 sidecar to verify the archive. Verification evidence and remaining gates are recorded in the Order 005 report and acceptance matrix. Do not treat this development candidate as a production release.
+RC28 is the current unpublished development candidate, prepared from the latest Order 005 source. It includes the fixture-backed Qwen 2.5 ChatML, Llama 2 chat and Llama 3 Instruct prompt formats, managed model import and lifecycle safeguards, and T07 staged-input symlink/reparse path confinement. Hosted run 48812087241 passed Windows/Ubuntu tests, package verification, offline installation and cross-platform digest comparison. The final local archive is `dist/order-005/rc28-final/indus-ai-os-0.1.0rc28-beta.zip`; use the adjacent SHA-256 sidecar to verify it. Verification evidence and remaining gates are recorded in the Order 005 report and acceptance matrix. Do not treat this development candidate as a production release.
 
 ## Install and start
 
