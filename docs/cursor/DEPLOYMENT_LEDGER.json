@@ -43,5 +43,18 @@
   ],
   "next_executable_action": "Await owner profile/destination/storage approval; do not download",
   "continuation_approved": false,
-  "grants_execution": false
+  "grants_execution": false,
+  "test_evidence": [
+    {
+      "command": ".\\.venv\\Scripts\\python.exe -m pytest -q tests\\cursor",
+      "result": "74 passed"
+    }
+  ],
+  "git_checkpoints": [
+    {
+      "sha": "3ae701cbaa41304e1e9b622ffc1fdcd05fb7cf3d",
+      "message": "Prepare verified artifact acquisition profiles and owner-gated download process."
+    }
+  ],
+  "pr": 26
 }
