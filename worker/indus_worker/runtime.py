@@ -66,9 +66,9 @@ class PortableWorker:
             self.config.worker_name,
             caps,
             enrollment_secret=self.config.enrollment_secret,
-            expected_secret=self.config.enrollment_secret,
             address="loopback://portable-worker",
         )
+
         self.status.worker_id = info.worker_id
         self.token = token
         self.status.paired = True

@@ -56,5 +56,6 @@ def enroll_simulated(
     capabilities: WorkerCapabilities,
     secret: str,
 ) -> SimulatedWorker:
-    info, token = master.enroll_worker(name, capabilities, enrollment_secret=secret, expected_secret=secret)
+    info, token = master.enroll_worker(name, capabilities, enrollment_secret=secret)
     return SimulatedWorker(master, info.worker_id, token)
+

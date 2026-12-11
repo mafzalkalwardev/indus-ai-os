@@ -27,16 +27,16 @@ def run_security_review(work: Path) -> dict:
     findings: list[Finding] = []
     work.mkdir(parents=True, exist_ok=True)
 
-    master = MeshMaster(work / "mesh")
     secret = "real-secret"
+    master = MeshMaster(work / "mesh", enrollment_secret=secret)
     caps = WorkerCapabilities(4, 4 * 1024**3, 0, roles=["tester"])
     try:
-        master.enroll_worker("evil", caps, enrollment_secret="wrong", expected_secret=secret)
+        master.enroll_worker("evil", caps, enrollment_secret="wrong")
         findings.append(Finding("unauthorized_worker_enrollment", False, "HIGH", "enrollment allowed"))
     except MeshSecurityError:
         findings.append(Finding("unauthorized_worker_enrollment", True, "HIGH", "rejected"))
 
-    info, token = master.enroll_worker("good", caps, enrollment_secret=secret, expected_secret=secret)
+    info, token = master.enroll_worker("good", caps, enrollment_secret=secret)
     try:
         master.authenticate(info.worker_id, "bad-token")
         findings.append(Finding("worker_impersonation", False, "HIGH", "bad token accepted"))
