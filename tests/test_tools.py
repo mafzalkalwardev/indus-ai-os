@@ -214,6 +214,32 @@ def test_application_launch_is_project_allowlisted_approved_and_revalidated(tmp_
     assert calls == [executable]
 
 
+def test_application_launcher_uses_direct_shell_free_process_creation(tmp_path, monkeypatch):
+    from indus.tool_providers import launch_application, subprocess
+
+    executable = tmp_path / "approved-editor.exe"
+    executable.write_bytes(b"fixture executable")
+    calls = []
+
+    class Process:
+        pid = 42
+
+    def popen(arguments, **options):
+        calls.append((arguments, options))
+        return Process()
+
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    assert launch_application(executable) == {"launched": True, "process_id": 42}
+    assert len(calls) == 1
+    arguments, options = calls[0]
+    assert arguments == [str(executable)]
+    assert options["shell"] is False
+    assert options["close_fds"] is True
+    assert options["stdin"] is options["stdout"] is options["stderr"] is subprocess.DEVNULL
+    if sys.platform != "win32":
+        assert options["start_new_session"] is True
+
+
 def test_native_text_entry_is_owner_approved_exact_and_audited(tmp_path, monkeypatch):
     from dataclasses import replace
     from indus.owner_access import configure_owner
