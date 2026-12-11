@@ -21,17 +21,27 @@ class MeshSecurityError(PermissionError):
 
 
 class MeshMaster:
-    def __init__(self, state_dir: Path, *, master_id: str | None = None, heartbeat_timeout: float = 15.0):
+    def __init__(
+        self,
+        state_dir: Path,
+        *,
+        master_id: str | None = None,
+        heartbeat_timeout: float = 15.0,
+        enrollment_secret: str | None = None,
+    ):
         self.state_dir = Path(state_dir)
         self.state_dir.mkdir(parents=True, exist_ok=True)
         self.master_id = master_id or secrets.token_hex(8)
         self.heartbeat_timeout = heartbeat_timeout
+        # Master-owned secret; workers present a candidate — they must not define expected_secret themselves.
+        self.enrollment_secret = enrollment_secret or secrets.token_urlsafe(24)
         self.workers: dict[str, WorkerInfo] = {}
         self._tokens: dict[str, str] = {}  # worker_id -> plaintext token (in-memory only)
         self.tasks: dict[str, MeshTask] = {}
         self.audit: list[dict[str, Any]] = []
         self.scheduler = MeshScheduler()
         self._audit("master_started", master_id=self.master_id)
+
 
     def _audit(self, event: str, **payload: Any) -> None:
         self.audit.append({"at": datetime.now(UTC).isoformat(), "event": event, **payload})
@@ -45,12 +55,14 @@ class MeshMaster:
         capabilities: WorkerCapabilities,
         *,
         enrollment_secret: str,
-        expected_secret: str,
+        expected_secret: str | None = None,
         address: str = "loopback://simulated",
     ) -> tuple[WorkerInfo, str]:
-        if not hmac.compare_digest(enrollment_secret, expected_secret):
+        expected = expected_secret if expected_secret is not None else self.enrollment_secret
+        if not hmac.compare_digest(enrollment_secret, expected):
             self._audit("enrollment_rejected", name=name, reason="bad_secret")
             raise MeshSecurityError("Unauthorized worker enrollment")
+
         worker_id = secrets.token_hex(8)
         token = secrets.token_urlsafe(24)
         token_hash = hashlib.sha256(token.encode()).hexdigest()

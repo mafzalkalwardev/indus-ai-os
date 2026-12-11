@@ -14,13 +14,14 @@ from worker.indus_worker.runtime import PortableWorker, WorkerConfig
 
 
 def test_mesh_enroll_schedule_recover_revoke(tmp_path: Path):
-    master = MeshMaster(tmp_path / "mesh", heartbeat_timeout=0.3)
     secret = "ok-secret"
+    master = MeshMaster(tmp_path / "mesh", heartbeat_timeout=0.3, enrollment_secret=secret)
     caps = WorkerCapabilities(28, 10 * 1024**3, 6 * 1024**3, gpus=["RTX 4060"], roles=["software_developer", "tester"])
     w1 = enroll_simulated(master, "node-1", caps, secret)
     w1.pulse(caps)
     with pytest.raises(MeshSecurityError):
-        master.enroll_worker("evil", caps, enrollment_secret="nope", expected_secret=secret)
+        master.enroll_worker("evil", caps, enrollment_secret="nope")
+
     task = MeshTask("job-1", "software_developer", {"file": "app.py"}, required_ram_bytes=1024, required_vram_bytes=0)
     master.submit_task(task)
     assigned = master.assign_pending()
@@ -70,12 +71,13 @@ def test_artifact_distribution_and_ban(tmp_path: Path):
 
 
 def test_portable_worker_demo(tmp_path: Path):
-    master = MeshMaster(tmp_path / "master")
     secret = "pair-secret"
+    master = MeshMaster(tmp_path / "master", enrollment_secret=secret)
     worker = PortableWorker(
         WorkerConfig("loopback://x", "pw", secret, tmp_path / "worker"),
         master_adapter=master,
     )
+
     worker.pair()
     worker.heartbeat()
     task = MeshTask("pw-1", "tester", {"n": 1})

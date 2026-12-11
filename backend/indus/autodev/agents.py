@@ -52,6 +52,12 @@ class OpenAICompatibleCodingAgent:
         self.model = model
         self.timeout = timeout
 
+    def _chat_url(self) -> str:
+        base = self.base_url.rstrip("/")
+        if base.endswith("/v1"):
+            return f"{base}/chat/completions"
+        return f"{base}/v1/chat/completions"
+
     def _complete(self, prompt: str, max_tokens: int = 1024) -> str:
         payload = json.dumps(
             {
@@ -62,7 +68,7 @@ class OpenAICompatibleCodingAgent:
             }
         ).encode("utf-8")
         request = Request(
-            f"{self.base_url}/v1/chat/completions",
+            self._chat_url(),
             data=payload,
             headers={"Content-Type": "application/json"},
             method="POST",

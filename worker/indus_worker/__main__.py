@@ -21,8 +21,8 @@ def main() -> int:
     from indus.mesh.types import MeshTask
     from worker.indus_worker.runtime import PortableWorker, WorkerConfig
 
-    master = MeshMaster(args.state_dir / "master")
     secret = "demo-enrollment-secret"
+    master = MeshMaster(args.state_dir / "master", enrollment_secret=secret)
     worker = PortableWorker(
         WorkerConfig(
             master_url="loopback://demo",

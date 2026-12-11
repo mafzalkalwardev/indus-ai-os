@@ -1,0 +1,36 @@
+{
+  "inventory_id": "MISSION_002",
+  "updated_at": "2026-03-11T17:10:00Z",
+  "branch": "cursor/continuous-mission-002",
+  "legend": [
+    "NOT_STARTED",
+    "RESEARCHED",
+    "SCAFFOLDED",
+    "IMPLEMENTED",
+    "UNIT_TESTED",
+    "INTEGRATION_TESTED",
+    "FIXTURE_VERIFIED",
+    "APP_WIRED",
+    "LIVE_VERIFIED",
+    "BLOCKED"
+  ],
+  "capabilities": [
+    {"id": "gpu_detect", "status": "FIXTURE_VERIFIED", "app_wired": false, "execution_path": "scripts/cursor/independent_engineer.py diagnose", "fixture_only": false, "notes": "Live nvidia-smi when allow_live"},
+    {"id": "recommend", "status": "UNIT_TESTED", "app_wired": false, "execution_path": "independent_engineer models", "fixture_only": false},
+    {"id": "autodev_loop", "status": "FIXTURE_VERIFIED", "app_wired": false, "execution_path": "handover.pipeline / independent_engineer engineer", "fixture_only": "default_tests_use_fixture", "notes": "Live path requires --base-url; canned plan fallback disabled for live"},
+    {"id": "permanent_knowledge", "status": "FIXTURE_VERIFIED", "app_wired": false, "execution_path": "pipeline + startup_intel", "fixture_only": false},
+    {"id": "experience", "status": "FIXTURE_VERIFIED", "app_wired": false, "execution_path": "pipeline", "fixture_only": false},
+    {"id": "skills", "status": "UNIT_TESTED", "app_wired": false, "execution_path": "registry/composition APIs", "fixture_only": false},
+    {"id": "mesh_master", "status": "FIXTURE_VERIFIED", "app_wired": false, "execution_path": "mesh.process_runtime", "fixture_only": false, "notes": "Master-owned enrollment secret fixed in Mission 002"},
+    {"id": "portable_worker", "status": "FIXTURE_VERIFIED", "app_wired": false, "execution_path": "python -m worker.indus_worker --demo", "fixture_only": false},
+    {"id": "startup_intel", "status": "FIXTURE_VERIFIED", "app_wired": false, "execution_path": "pipeline", "fixture_only": false},
+    {"id": "continuation_package", "status": "UNIT_TESTED", "app_wired": false, "execution_path": "handover.continuation + CLI", "fixture_only": false, "notes": "approved=false until owner auth"},
+    {"id": "engineering_pipeline", "status": "FIXTURE_VERIFIED", "app_wired": false, "execution_path": "indus.handover.pipeline", "fixture_only": "production rejects fixture"},
+    {"id": "control_adapters", "status": "UNIT_TESTED", "app_wired": false, "execution_path": "adapter JSON only", "fixture_only": false, "notes": "Not mounted in Codex dashboard"},
+    {"id": "workflows", "status": "UNIT_TESTED", "app_wired": false, "execution_path": "library", "fixture_only": true},
+    {"id": "voice_vision", "status": "RESEARCHED", "app_wired": false, "execution_path": "plan only", "fixture_only": true},
+    {"id": "fastapi_main", "status": "LIVE_VERIFIED", "app_wired": true, "execution_path": "indus serve", "fixture_only": false, "notes": "Codex-owned; Cursor modules not imported"},
+    {"id": "host_b_live_acceptance", "status": "BLOCKED", "app_wired": false, "execution_path": "HOST_B_QUICKSTART", "fixture_only": false},
+    {"id": "multi_host_mesh", "status": "BLOCKED", "app_wired": false, "execution_path": null, "fixture_only": false}
+  ]
+}

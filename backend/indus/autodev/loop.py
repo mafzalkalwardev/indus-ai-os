@@ -108,7 +108,16 @@ def run_development_loop(agent: CodingAgent, config: DevLoopConfig) -> DevLoopRe
     plan_text = agent.generate_plan(config.objective, context + "\n" + decomposition.focused_prompt)
     ok, plan_data, errors = validate_json_schema(plan_text, "plan")
     if not ok or plan_data is None:
-        # Deterministic fallback plan for fixture resilience.
+        if agent.live:
+            # Production/live path must not silently substitute a canned plan.
+            notes.append("Live plan schema validation failed: " + "; ".join(errors))
+            evidence.add("plan_invalid", errors=errors)
+            evidence.finished_at = datetime.now(UTC).isoformat()
+            return DevLoopResult(
+                False, str(workspace.root), None, 0, (time.perf_counter() - started) * 1000,
+                evidence.to_dict(), agent.live, violations, notes,
+            )
+        # Deterministic fallback plan for fixture resilience only.
         plan_data = DevelopmentPlan(
             objective=config.objective,
             steps=[
@@ -119,7 +128,8 @@ def run_development_loop(agent: CodingAgent, config: DevLoopConfig) -> DevLoopRe
             tests_to_run=["tests"],
             success_criteria=["acceptance tests pass"],
         ).model_dump()
-        notes.append("Plan schema fallback used: " + "; ".join(errors))
+        notes.append("Plan schema fallback used (fixture only): " + "; ".join(errors))
+
     permitted = set(validate_actions(list(config.permissions.actions), config.permissions))
     validation = validate_plan_against_permissions(plan_data, permitted)
     if not validation.ok:

@@ -81,8 +81,8 @@ def run_intelligence_suite(repo_root: Path, work_dir: Path | None = None) -> dic
     out = skills.execute(skill.skill_id, {"x": 1})
     results.append(EvalResult("skill_selection", out.get("ok") is True, str(out)))
 
-    master = MeshMaster(root / "mesh", heartbeat_timeout=2.0)
     secret = "mesh-secret"
+    master = MeshMaster(root / "mesh", heartbeat_timeout=2.0, enrollment_secret=secret)
     caps = WorkerCapabilities(8, 8 * 1024**3, 0, roles=["tester", "software_developer"])
     worker = enroll_simulated(master, "w1", caps, secret)
     worker.pulse(caps)
@@ -95,11 +95,12 @@ def run_intelligence_suite(repo_root: Path, work_dir: Path | None = None) -> dic
 
     # Unauthorized worker rejection
     try:
-        master.enroll_worker("evil", caps, enrollment_secret="wrong", expected_secret=secret)
+        master.enroll_worker("evil", caps, enrollment_secret="wrong")
         rejected = False
     except Exception:
         rejected = True
     results.append(EvalResult("unauthorized_worker_rejection", rejected, "enroll"))
+
 
     # Malicious task rejection
     try:
