@@ -1,6 +1,15 @@
 # Changelog
 ## Unreleased
-- Artifact acquisition finalization: verified upstream `ARTIFACT_MANIFEST.json` v2, `ACQUISITION_PROFILES.json` (MINIMAL/HOST_B/EXTENDED/COMPUTE_MESH) with exact known download and storage totals, resumable owner-approved acquire/verify CLI, Host A EXTENDED ban, owner acquire/verify/diagnose commands, model evaluation and final deployment checklist. No large downloads initiated.
+- Artifact acquisition finalization: verified upstream ARTIFACT_MANIFEST.json v2, ACQUISITION_PROFILES.json (MINIMAL/HOST_B/EXTENDED/COMPUTE_MESH) with exact known download and storage totals, resumable owner-approved acquire/verify CLI, Host A EXTENDED ban, owner acquire/verify/diagnose commands, model evaluation and final deployment checklist. No large downloads initiated.
+- Order 005 T09: add an owner-authenticated, project-scoped application launcher backed by configured absolute executable paths, one-use approval, execution-time path revalidation, and shell-free launch without caller arguments; tests mock process creation.
+- Order 005 T09: connect the launcher to the dashboard with an application ID field and exact executable approval preview.
+- Order 005 T15: prepare unpublished RC29 with the latest verified source, including the application launcher; two local Windows archives matched and exact staged verification passed.
+- Order 005 T07: add an evidence-validating comparator for two Debian live builds, including pinned input and tool-version equality, BIOS/UEFI catalog validation, and ISO/package/report digest equality. No ISO builds are claimed.
+- Order 005 T12: add a project-scoped, approval-gated, read-only GitHub issue listing adapter with bounded pagination and sanitized fields; fixture and live private-repository reads passed without writing issues.
+- Order 005 T13: include FFmpeg, DejaVu fonts and Tesseract in the Debian live-image package manifest; staging regression keeps these media dependencies present. No ISO build or boot is claimed.
+- Order 005 T13: add a digest-pinned Debian 13 media CI job with pinned FFmpeg, DejaVu and Tesseract packages; hosted run 48816061652 passed all 3 live media tests (1 expected Windows-only skip).
+- Order 005 T15: prepare unpublished RC28 from the current source, including Debian staged-input path confinement; two local Windows archives matched and exact staged verification passed.
+- Order 005 T15: hosted run 48812087241 passed Windows/Ubuntu tests, Linux media, dashboard, offline install, package verification and cross-platform digest comparison for RC28.
 - Order 005 T07: reject symlink and reparse-point parents when verifying staged Debian build inputs, preventing staged manifests from hashing files outside the build tree. Linux symlink regression passed in hosted run 48808945235.
 - Order 005 T13: make hosted Linux media coverage mandatory on the observed Ubuntu 26.04 runner and pin FFmpeg, DejaVu font and Tesseract package versions; add an API OCR regression using an FFmpeg-rendered PNG. The initial bitmap fixture was misread; it was replaced before the passing hosted run.
 - Order 005 T13: hosted run 48600809910 passed 3 Linux media tests, both Windows/Ubuntu suites and dashboard/package/digest checks.

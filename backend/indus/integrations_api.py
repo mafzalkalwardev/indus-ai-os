@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
 from indus.integrations import (
-    BusinessError, IntegrationLedger, Invoice, OPERATION, Operation, ProviderRejected, ProviderUncertain,
+    BusinessError, IntegrationLedger, Invoice, IssueList, OPERATION, Operation, ProviderRejected, ProviderUncertain,
     authorization, call_provider, invoice_draft, load_accounts, provider_request,
 )
 from indus.vault import RuntimeVault
@@ -96,6 +96,7 @@ def install_integrations(app: FastAPI, home, config, store, transport=None, cred
         try:
             account, token = await run_in_threadpool(
                 authorization, home, config, project, operation.kind, current["account"], credentials,
+                read_only=isinstance(operation, IssueList),
             )
             url, payload, headers = provider_request(operation, account, identifier)
         except BusinessError as error:
@@ -107,7 +108,11 @@ def install_integrations(app: FastAPI, home, config, store, transport=None, cred
             await run_in_threadpool(ledger.transition, project, identifier, "sending", "approved")
             raise HTTPException(403, "The credential vault is locked")
         try:
-            result = await call_provider(url, payload, headers, token, transport=transport)
+            result = await call_provider(
+                url, payload, headers, token, transport=transport,
+                method="GET" if isinstance(operation, IssueList) else "POST",
+                repository=account.target if isinstance(operation, IssueList) else None,
+            )
         except ProviderRejected:
             return await run_in_threadpool(ledger.transition, project, identifier, "sending", "rejected")
         except ProviderUncertain:

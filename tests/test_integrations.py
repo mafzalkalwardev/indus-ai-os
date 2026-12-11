@@ -101,6 +101,66 @@ def test_all_external_adapters_use_fixture_and_require_permission(tmp_path, monk
     assert calls[2][2]["Idempotency-Key"] and calls[2][1]["visibility"] == "private"
 
 
+def test_github_issue_listing_is_project_scoped_read_only_and_sanitized(tmp_path, monkeypatch):
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    (config_dir / "integration-policy.json").write_text(json.dumps({
+        "repo": {"kind": "github", "target": "mafzalkalwardev/indus-ai-os",
+                 "projects": ["local"], "credential_env": "INDUS_INTEGRATION_TEST"},
+    }))
+    monkeypatch.setenv("INDUS_INTEGRATION_TEST", "fixture-value")
+    requests = []
+
+    def record(request):
+        requests.append(request)
+        assert request.method == "GET"
+        assert request.headers["Authorization"] == "Bearer fixture-value"
+        return httpx.Response(200, json=[
+            {"number": 17, "title": "Scoped issue", "state": "open",
+             "html_url": "https://github.com/mafzalkalwardev/indus-ai-os/issues/17",
+             "body": "private provider field", "user": {"login": "example"}},
+            {"number": 18, "title": "Pull request", "state": "open",
+             "html_url": "https://github.com/mafzalkalwardev/indus-ai-os/issues/18",
+             "pull_request": {"url": "private"}},
+        ])
+
+    config = RuntimeConfig(network_tools_enabled=True, external_publish_enabled=False)
+    client = client_for(tmp_path, config, httpx.MockTransport(record))
+    path = proposal(client, "projects.list_issues", "list", "repo", state="all", per_page=2)
+    assert client.post(path + "/approve").status_code == 200
+    result = client.post(path + "/execute")
+
+    assert result.status_code == 200, result.text
+    assert result.json()["status"] == "completed"
+    assert result.json()["result"] == {"issues": [{"number": 17, "title": "Scoped issue", "state": "open",
+                                                       "url": "https://github.com/mafzalkalwardev/indus-ai-os/issues/17"}],
+                                        "count": 1}
+    assert str(requests[0].url) == "https://api.github.com/repos/mafzalkalwardev/indus-ai-os/issues?state=all&per_page=2"
+    assert requests[0].content == b""
+
+
+def test_github_issue_listing_rejects_response_from_another_repository(tmp_path, monkeypatch):
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    (config_dir / "integration-policy.json").write_text(json.dumps({
+        "repo": {"kind": "github", "target": "mafzalkalwardev/indus-ai-os",
+                 "projects": ["local"], "credential_env": "INDUS_INTEGRATION_TEST"},
+    }))
+    monkeypatch.setenv("INDUS_INTEGRATION_TEST", "fixture-value")
+    transport = httpx.MockTransport(lambda _: httpx.Response(200, json=[
+        {"number": 17, "title": "Foreign", "state": "open",
+         "html_url": "https://github.com/other/private/issues/17"},
+    ]))
+    config = RuntimeConfig(network_tools_enabled=True, external_publish_enabled=False)
+    client = client_for(tmp_path, config, transport)
+    path = proposal(client, "projects.list_issues", "list", "repo")
+    assert client.post(path + "/approve").status_code == 200
+    result = client.post(path + "/execute")
+    assert result.status_code == 200
+    assert result.json()["status"] == "uncertain"
+    assert result.json()["result"] is None
+
+
 def test_interrupted_send_is_uncertain_and_never_replayed(tmp_path):
     args = {"recipient": "fixture@example.invalid", "subject": "Example", "text": "Fixture"}
     path = proposal(client_for(tmp_path), "email.send", "one", "gmail", **args)

@@ -13,7 +13,7 @@ import sys
 import time
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from indus.tool_providers import TOOLS, ToolDenied, ToolInput, browser_origin, checked_path
 
@@ -29,6 +29,21 @@ class Policy(BaseModel):
     projects: dict[str, list[str]] = Field(default_factory=dict, max_length=128)
     browser_origins: dict[str, list[str]] = Field(default_factory=dict, max_length=128)
     desktop_windows: dict[str, list[str]] = Field(default_factory=dict, max_length=128)
+    applications: dict[str, dict[str, str]] = Field(default_factory=dict, max_length=128)
+
+    @model_validator(mode="after")
+    def validate_applications(self):
+        for project, applications in self.applications.items():
+            if not re.fullmatch(PROJECT, project) or len(applications) > 32:
+                raise ValueError("Application allowlist is invalid")
+            for identifier, executable in applications.items():
+                if (not re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", identifier)
+                        or not executable or len(executable) > 1024
+                        or any(ord(char) < 32 for char in executable)
+                        or not Path(executable).is_absolute()
+                        or any(part in {".", ".."} for part in Path(executable).parts)):
+                    raise ValueError("Application allowlist is invalid")
+        return self
 
 
 @dataclass(frozen=True)
@@ -120,6 +135,9 @@ class ToolBroker:
             preview = TOOLS[request.action].preview(request)
             self.check_browser(project, request)
             self.check_desktop(project, request)
+            executable = self.check_application(project, request)
+            if executable is not None:
+                preview["executable"] = str(executable)
         except ToolDenied:
             self.log(project, request.action, "denied")
             raise
@@ -160,6 +178,38 @@ class ToolBroker:
         if TOOLS[request.action].window_control and request.window_title not in read_policy(self.home).desktop_windows.get(project, []):
             raise ToolDenied("The native window is not approved for this project")
 
+    def check_application(self, project: str, request: ToolInput):
+        if not TOOLS[request.action].application:
+            return None
+        applications = read_policy(self.home).applications.get(project, {})
+        raw_path = applications.get(request.application_id)
+        if raw_path is None:
+            raise ToolDenied("The application is not allowlisted for this project")
+        path = Path(raw_path)
+        reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+        try:
+            for candidate in (path, *path.parents):
+                info = candidate.lstat()
+                if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & reparse:
+                    raise ToolDenied("Application paths cannot contain links or reparse points")
+                if candidate == Path(candidate.anchor):
+                    break
+            info = path.lstat()
+        except OSError as error:
+            raise ToolDenied("The allowlisted application is unavailable") from error
+        if not stat.S_ISREG(info.st_mode):
+            raise ToolDenied("The allowlisted application must be a regular file")
+        if sys.platform == "win32":
+            if path.suffix.lower() != ".exe":
+                raise ToolDenied("Windows application launch requires an .exe file")
+        elif sys.platform == "linux":
+            import os
+            if not os.access(path, os.X_OK):
+                raise ToolDenied("The allowlisted Linux application is not executable")
+        else:
+            raise ToolDenied("Application launch is unavailable on this platform")
+        return path.resolve(strict=True)
+
     def take(self, project: str, token: str, session: bytes | None):
         approval = self.pending.get(token)
         if (approval is None or approval.project != project or approval.session != session
@@ -175,12 +225,13 @@ class ToolBroker:
     async def execute(self, project: str, token: str, session: bytes | None = None):
         if self.running is not None:
             raise ToolDenied("A tool is already running")
+        approval = self.pending.get(token)
         request = self.take(project, token, session)
         if request.action not in self.permitted(project, session):
             self.log(project, request.action, "denied")
             raise ToolDenied("Tool is no longer permitted")
         self.log(project, request.action, "started")
-        self.running = asyncio.create_task(self.run(project, request))
+        self.running = asyncio.create_task(self.run(project, request, approval.preview))
         try:
             result = await self.running
             self.log(project, request.action, "succeeded")
@@ -196,14 +247,17 @@ class ToolBroker:
         finally:
             self.running = None
 
-    async def run(self, project: str, request: ToolInput):
+    async def run(self, project: str, request: ToolInput, approved_preview=None):
         tool = TOOLS[request.action]
         self.check_browser(project, request)
         self.check_desktop(project, request)
+        executable = self.check_application(project, request)
+        if executable is not None and str(executable) != (approved_preview or {}).get("executable"):
+            raise ToolDenied("The allowlisted application changed after approval")
         root = None
         if tool.workspace:
             root = checked_path(self.workspaces, project)
             root.mkdir(parents=True, exist_ok=True)
             if not any(child.name == project for child in self.workspaces.iterdir()):
                 raise ToolDenied("Workspace directory name does not match the project ID")
-        return await tool.execute(request, root or self.workspaces.parent)
+        return await tool.execute(request, executable or root or self.workspaces.parent)

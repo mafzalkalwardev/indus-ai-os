@@ -4,7 +4,7 @@ The beta archive contains application source, Windows and Linux launchers, produ
 
 ## Current development candidate
 
-RC27 is the current unpublished development candidate, prepared from the latest Order 005 source. It adds fixture-backed Qwen 2.5 ChatML, Llama 2 chat and Llama 3 Instruct prompt formats while retaining managed model import and lifecycle safeguards. Its local archive is `dist/order-005/rc27-multi-chat-templates-final/indus-ai-os-0.1.0rc27-beta.zip`; use the adjacent SHA-256 sidecar to verify the archive. Verification evidence and remaining gates are recorded in the Order 005 report and acceptance matrix. Do not treat this development candidate as a production release.
+RC29 is the current unpublished development candidate, prepared from the latest Order 005 source. It includes the RC28 capabilities plus the project-scoped, owner-authenticated application launcher and its dashboard application-ID form and exact-path preview. The local Windows archive and SHA-256 sidecar are under `dist/order-005/rc29-t09-launcher-dashboard-final/`. Exact staged Windows verification passed; the local suite passed 154 tests with 14 skips, and dashboard typecheck/build passed. Hosted Windows/Linux package checks are recorded in the [Order 005 report](DEVELOPMENT_ORDER_005_REPORT.md) and acceptance matrix. Do not treat this development candidate as a production release.
 
 ## Install and start
 
