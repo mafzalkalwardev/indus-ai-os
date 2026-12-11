@@ -1,0 +1,6 @@
+INDUS AI OS
+Your Intelligence. Your Infrastructure.
+
+Debian XFCE live environment
+Run indus-diagnose to inspect attached hardware and mounting state.
+Use indus-runtime with a verified portable release prepared for this Linux host.
