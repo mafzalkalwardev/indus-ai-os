@@ -249,7 +249,9 @@ def test_application_allowlist_rejects_symlinked_executable(tmp_path):
     except OSError:
         pytest.skip("Creating symlinks is unavailable on this host")
     owner_policy(tmp_path, applications={"local": {"editor": str(linked)}})
-    broker = ToolBroker(tmp_path, tmp_path / "runtime-data")
+    runtime_data = tmp_path / "runtime-data"
+    runtime_data.mkdir()
+    broker = ToolBroker(tmp_path, runtime_data)
     with pytest.raises(ToolDenied, match="links or reparse"):
         broker.prepare("local", ToolInput(action="desktop.launch_application", application_id="editor"),
                        session=b"fixture session")
