@@ -60,6 +60,6 @@ RAM and VRAM remain separate; 2 GiB host RAM reserve preserved. C001 offload pla
 
 ## Git / PR status
 
-- Branch: `cursor/c002-autonomous-engineering`
-- Base for draft PR: `cursor/independent-engineering` (preserves PR #20)
-- Commits: filled after push
+- Branch: `cursor/c002-autonomous-engineering` @ `c53c71d8d11c530fe2b66711db019a01f0fb16e1`
+- Draft PR: https://github.com/mafzalkalwardev/indus-ai-os/pull/21 → `cursor/independent-engineering`
+- Preserved: PR #20 (C001), PR #19 (Codex)
