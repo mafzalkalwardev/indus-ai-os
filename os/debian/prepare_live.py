@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 
@@ -41,12 +42,35 @@ def build_inputs():
 
 
 def checksums(directory: Path):
+    try:
+        root_info = directory.lstat()
+    except OSError as error:
+        raise ValueError("Expected a regular staging directory") from error
+    reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    if (not stat.S_ISDIR(root_info.st_mode) or stat.S_ISLNK(root_info.st_mode)
+            or getattr(root_info, "st_file_attributes", 0) & reparse):
+        raise ValueError("Expected a regular staging directory")
+    root = directory.resolve()
     hashes = {}
     for source, target, _ in build_inputs():
         expected = hashlib.sha256(input_bytes(source)).hexdigest()
-        current = directory / target
-        if not current.is_file() or current.is_symlink():
-            raise ValueError(f"Missing regular build input: {target}")
+        parts = Path(target).parts
+        if Path(target).is_absolute() or not parts or any(part in {"", ".", ".."} for part in parts):
+            raise ValueError(f"Invalid staged build input path: {target}")
+        current = root
+        for index, part in enumerate(parts):
+            current = current / part
+            try:
+                info = current.lstat()
+            except OSError as error:
+                raise ValueError(f"Missing regular build input: {target}") from error
+            if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & reparse:
+                raise ValueError(f"Build input contains a link or reparse point: {target}")
+            is_leaf = index == len(parts) - 1
+            if (not is_leaf and not stat.S_ISDIR(info.st_mode)) or (is_leaf and not stat.S_ISREG(info.st_mode)):
+                raise ValueError(f"Missing regular build input: {target}")
+            if not current.resolve().is_relative_to(root):
+                raise ValueError(f"Build input is outside the staging directory: {target}")
         if hashlib.sha256(current.read_bytes()).hexdigest() != expected:
             raise ValueError(f"Build input does not match checkout: {target}")
         hashes[target] = expected
@@ -76,7 +100,7 @@ def main():
     args = parser.parse_args()
     try:
         layout = validate_layout()
-        directory = (args.stage or args.verify).resolve()
+        directory = args.stage or args.verify
         hashes = stage(directory) if args.stage else checksums(directory)
         shell = shutil.which("sh") if sys.platform == "linux" else None
         if shell:

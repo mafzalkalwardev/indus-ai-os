@@ -32,6 +32,24 @@ def test_live_staging_and_non_destructive_verification(tmp_path):
     assert "does not match checkout" in rejected.stderr
 
 
+@pytest.mark.skipif(sys.platform != "linux", reason="Uses an unprivileged directory symlink fixture")
+def test_live_verification_rejects_symlinked_parent_escape(tmp_path):
+    stage = tmp_path / "staged"
+    command = [sys.executable, ROOT / "os/debian/prepare_live.py"]
+    created = subprocess.run([*command, "--stage", stage], cwd=tmp_path, capture_output=True, text=True, timeout=15)
+    assert created.returncode == 0, created.stderr
+
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    config = stage / "config"
+    config.rename(outside / "config")
+    config.symlink_to(outside / "config", target_is_directory=True)
+
+    rejected = subprocess.run([*command, "--verify", stage], cwd=tmp_path, capture_output=True, text=True, timeout=15)
+    assert rejected.returncode != 0
+    assert "link or reparse point" in rejected.stderr
+
+
 def test_reproducible_live_build_plan(tmp_path):
     command = [sys.executable, ROOT / "os/debian/build_live.py", "--snapshot", "20251201T000000Z"]
     run = lambda arguments: subprocess.run(arguments, cwd=tmp_path, capture_output=True, text=True, timeout=10)

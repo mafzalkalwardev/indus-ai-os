@@ -6,6 +6,12 @@
 - The API OCR regression checks Linux capability and recognized output using a PNG rendered by FFmpeg with the pinned DejaVu Sans font. The first hand-drawn bitmap produced `LHOUS` under Tesseract; after replacing it, hosted run [48600809910](https://github.com/mafzalkalwardev/indus-ai-os/actions/runs/48600809910) passed all jobs for `abd54aa0f9732839c19fcd040dcfda85f5425687`. Linux media tests passed 3 cases, including OCR, with one expected Windows OCR skip; Ubuntu passed 145 tests with 17 platform/opt-in skips. Windows passed 151 tests with 11 skips; dashboard/package/offline-install checks passed; Windows/Linux package digests matched at `bfff5e683d38f90049431d4a6f12857c851518f9a4bba247c6a97348d4189e6a`. Local Windows FFmpeg tests passed 2 cases and the full suite passed 149 tests with 13 skips.
 - This is hosted Ubuntu toolchain evidence, not Linux FFmpeg/Tesseract acceptance on the portable Debian image. Vision and generation providers remain unverified.
 
+## Debian staging path confinement
+
+- Review found that the staging verifier rejected symlinked leaf files but could follow a symlinked parent directory while hashing a prepared input. `prepare_live.checksums` now validates the root and each path component, rejects symlinks and reparse points, verifies intermediate directories and regular-file leaves, and confirms resolved containment before comparing the checkout digest.
+- Added a Linux-only regression that replaces the staged `config/` directory with a symlink to a temporary outside tree and expects verification to reject it. Windows `tests/test_boot_preparation.py` passed 3 tests with 3 platform/privilege skips; Python compilation and `git diff --check` passed. The symlink test is skipped on Windows and hosted Linux verification is pending.
+- No ISO was built and no disk or VM changes were made. Authorized ISO reproducibility and BIOS/UEFI/Secure Boot boot acceptance remain open.
+
 ## Phase 0: draft branch reconciliation
 
 - GitHub reports all three development pull requests open and draft: PR #16 targets `main` from `codex/portable-foundation` at `710f4d3626f1201fd34ea308b777ab47c09b3f0d`; PR #17 targets that branch from `codex/order-004-inference` at `f0576b264b67d6814ebbd406c712e4776c1e5054`; PR #19 targets the Order 004 branch from `codex/order-005-intelligence`.
