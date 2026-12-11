@@ -1,6 +1,6 @@
 # Changelog
 ## Unreleased
-- Order 005 T07: reject symlink and reparse-point parents when verifying staged Debian build inputs, preventing staged manifests from hashing files outside the build tree. Linux symlink regression is pending hosted CI.
+- Order 005 T07: reject symlink and reparse-point parents when verifying staged Debian build inputs, preventing staged manifests from hashing files outside the build tree. Linux symlink regression passed in hosted run 48808945235.
 - Order 005 T13: make hosted Linux media coverage mandatory on the observed Ubuntu 26.04 runner and pin FFmpeg, DejaVu font and Tesseract package versions; add an API OCR regression using an FFmpeg-rendered PNG. The initial bitmap fixture was misread; it was replaced before the passing hosted run.
 - Order 005 T13: hosted run 48600809910 passed 3 Linux media tests, both Windows/Ubuntu suites and dashboard/package/digest checks.
 - Order 005 T13: local Windows media suite with FFmpeg enabled passed 2 tests; full suite passed 149 tests with 13 platform/opt-in skips, including the expected Linux-only Tesseract skip.

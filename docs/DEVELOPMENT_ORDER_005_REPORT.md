@@ -9,7 +9,7 @@
 ## Debian staging path confinement
 
 - Review found that the staging verifier rejected symlinked leaf files but could follow a symlinked parent directory while hashing a prepared input. `prepare_live.checksums` now validates the root and each path component, rejects symlinks and reparse points, verifies intermediate directories and regular-file leaves, and confirms resolved containment before comparing the checkout digest.
-- Added a Linux-only regression that replaces the staged `config/` directory with a symlink to a temporary outside tree and expects verification to reject it. Windows `tests/test_boot_preparation.py` passed 3 tests with 3 platform/privilege skips; Python compilation and `git diff --check` passed. The symlink test is skipped on Windows and hosted Linux verification is pending.
+- Added a Linux-only regression that replaces the staged `config/` directory with a symlink to a temporary outside tree and expects verification to reject it. Windows `tests/test_boot_preparation.py` passed 3 tests with 3 platform/privilege skips; Python compilation and `git diff --check` passed. Hosted run [48808945235](https://github.com/mafzalkalwardev/indus-ai-os/actions/runs/48808945235) passed all Windows/Ubuntu, dashboard, package and digest jobs, including the Linux symlink regression; cross-platform package digests matched at `758005b3bff621cc642a1d36f9e00102e312ae78392e4141d2feb0639907e7f1`.
 - No ISO was built and no disk or VM changes were made. Authorized ISO reproducibility and BIOS/UEFI/Secure Boot boot acceptance remain open.
 
 ## Phase 0: draft branch reconciliation
