@@ -41,4 +41,6 @@ See integration guide and module docs under `docs/cursor/`.
 
 ## Git / PR
 
-Filled after push.
+- Branch: `cursor/c003-permanent-intelligence` @ `c8fb7529bc563f42b86f260e4c8caa0a20f46c24`
+- Draft PR: https://github.com/mafzalkalwardev/indus-ai-os/pull/22 → `cursor/c002-autonomous-engineering`
+- Preserved: #19 (Codex), #20 (C001), #21 (C002)
