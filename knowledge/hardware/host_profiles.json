@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "hosts": [
+    {
+      "id": "thinkpad-t15",
+      "label": "ThinkPad T15 (Host A)",
+      "cpu": "Intel Core i7-1165G7",
+      "ram_gb": 8,
+      "gpu": "Intel Iris Xe (shared)",
+      "notes": "Constrained host; small models; CPU-first"
+    },
+    {
+      "id": "hp-tower-4060",
+      "label": "HP tower (Host B)",
+      "cpu": "Intel Core i7-14700",
+      "cores": 20,
+      "threads": 28,
+      "ram_gb": 16,
+      "ram_type": "DDR5-5600",
+      "gpu": "NVIDIA RTX 4060 8GB dedicated + UHD 770",
+      "storage": "512 GB NVMe",
+      "os": "Windows 11 Enterprise",
+      "notes": "Authorization/topology of additional similar PCs unverified"
+    }
+  ],
+  "portable_media": {
+    "planned": "1 TB external SSD",
+    "usb_does_not_autostart": true
+  }
+}
