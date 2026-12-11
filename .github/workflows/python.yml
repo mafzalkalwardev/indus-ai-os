@@ -30,6 +30,28 @@ jobs:
         shell: bash
         run: |
           INDUS_TEST_FFMPEG=1 INDUS_TEST_TESSERACT=1 python -m pytest -q tests/test_media.py
+  portable-debian-media:
+    runs-on: ubuntu-26.04
+    container: python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install pinned Debian media tools
+        run: |
+          apt-get update
+          apt-get install --no-install-recommends -y \
+            ffmpeg=7:7.1.6-0+deb13u1 \
+            fonts-dejavu-core=2.37-8 \
+            tesseract-ocr=5.5.0-1+b1
+          dpkg-query -W ffmpeg fonts-dejavu-core tesseract-ocr
+          ffmpeg -version
+          tesseract --version
+      - run: python -m pip install -r requirements-dev.txt -e .
+      - run: python -m pip check
+      - name: Test real media operations on Debian 13
+        run: python -m pytest -q tests/test_media.py
+        env:
+          INDUS_TEST_FFMPEG: '1'
+          INDUS_TEST_TESSERACT: '1'
   dashboard:
     outputs:
       package_sha256: ${{ steps.package.outputs.sha256 }}
