@@ -19,21 +19,32 @@ const config = join(home, 'config')
 const base = `http://127.0.0.1:${port}`
 const python = process.env.INDUS_SMOKE_PYTHON || (process.platform === 'win32'
   ? '../.venv/Scripts/python.exe' : '../.venv/bin/python')
-const authSmoke = process.env.INDUS_TEST_OWNER_AUTH === '1'
+const setupSmoke = process.env.INDUS_TEST_OWNER_SETUP === '1'
+const authSmoke = setupSmoke || process.env.INDUS_TEST_OWNER_AUTH === '1'
 const fixturePassword = 'Disposable smoke passphrase'
+const fixtureSetupCode = 'A'.repeat(43)
 let backend, exited, browser
 try {
   await mkdir(config)
   await writeFile(join(config, 'runtime-defaults.json'), JSON.stringify({port}))
   if (authSmoke) {
+    await writeFile(join(config, 'tool-policy.json'), JSON.stringify({
+      enabled: true, projects: {local: ['files.write']},
+    }))
+  }
+  if (authSmoke && !setupSmoke) {
     const prepared = spawnSync(python, ['-c',
       'from pathlib import Path; import sys; from unittest.mock import patch; from indus.owner_access import configure_owner; p=sys.stdin.read(); pctx=patch("getpass.getpass", return_value=p); pctx.start(); configure_owner(Path(sys.argv[1])/"runtime-data")',
       home], {input: fixturePassword, encoding: 'utf-8'})
     assert.equal(prepared.status, 0, prepared.stderr)
   }
-  backend = spawn(python, [
+  const startup = setupSmoke ? ['-c',
+    'import hashlib, sys, uvicorn; from pathlib import Path; from indus.main import create_app; uvicorn.run(create_app(Path(sys.argv[1]), owner_setup_digest=hashlib.sha256(sys.argv[3].encode()).digest()), host="127.0.0.1", port=int(sys.argv[2]), access_log=False)',
+    home, String(port), fixtureSetupCode,
+  ] : [
     '-c', 'from indus.main import main; main()', '--home', home,
-  ], {stdio: 'inherit'})
+  ]
+  backend = spawn(python, startup, {stdio: 'inherit'})
   exited = new Promise(resolve => {
     backend.once('exit', resolve)
     backend.once('error', error => { console.error(error); resolve(null) })
@@ -76,12 +87,18 @@ try {
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(base)
   const signIn = async () => {
-    await page.getByLabel('Owner passphrase').fill(fixturePassword)
+    await page.getByLabel('Owner passphrase', {exact: true}).fill(fixturePassword)
     await page.getByRole('button', {name: 'Sign in', exact: true}).click()
     await page.getByRole('button', {name: 'Sign out', exact: true}).waitFor()
   }
   if (authSmoke) {
     assert.equal((await fetch(base + '/api/projects')).status, 401)
+    if (setupSmoke) {
+      await page.getByLabel('Setup code').fill(fixtureSetupCode)
+      await page.getByLabel('New owner passphrase').fill(fixturePassword)
+      await page.getByLabel('Confirm owner passphrase').fill(fixturePassword)
+      await page.getByRole('button', {name: 'Create owner access'}).click()
+    }
     await signIn()
   }
   await page.getByRole('heading', {name: 'Overview', exact: true, level: 1}).waitFor()
@@ -119,6 +136,8 @@ try {
     await page.getByRole('link', {name, exact: true}).click()
     await page.getByRole('heading', {name, exact: true, level: 1}).waitFor()
   }
+  await page.getByText('Encrypted SQLite recovery', {exact: true}).click()
+  await page.getByText(/restore-encrypted --backup-from/).waitFor()
   await page.getByRole('link', {name: 'Knowledge', exact: true}).click()
   await page.getByRole('textbox', {name: 'Document title'}).fill('Smoke reference')
   await page.getByRole('textbox', {name: 'Document text'}).fill('Local reference includes tide measurements.')
@@ -137,6 +156,64 @@ try {
   await page.getByRole('button', {name: 'Process locally'}).click()
   await page.getByText('Studio smoke extracted this text.', {exact: true}).waitFor()
   if (authSmoke) {
+    await page.getByRole('link', {name: 'Security', exact: true}).click()
+    await page.getByRole('heading', {name: 'Credential vault', exact: true}).waitFor()
+    await page.getByText('No vault configured', {exact: true}).waitFor()
+    await page.getByRole('link', {name: 'Terminal', exact: true}).click()
+    await page.getByLabel('Operation').selectOption('files.write')
+    await page.getByLabel('Workspace path').fill('tool-smoke.txt')
+    await page.getByLabel('File content').fill('Temporary fixture')
+    await page.getByRole('button', {name: 'Review operation'}).click()
+    await page.getByText('Create or replace a UTF-8 workspace file.', {exact: true}).waitFor()
+    await page.getByRole('link', {name: 'Approvals', exact: true}).click()
+    await page.getByText('tool-smoke.txt', {exact: true}).waitFor()
+    await page.getByRole('button', {name: 'Approve and run'}).click()
+    await page.getByText('No pending tool requests for this session.', {exact: true}).waitFor()
+    await page.getByRole('link', {name: 'Open Terminal', exact: true}).click()
+    await page.getByRole('cell', {name: 'succeeded', exact: true}).waitFor()
+    await page.getByRole('link', {name: 'Goals', exact: true}).click()
+    await page.getByRole('heading', {name: 'Goals', exact: true}).waitFor()
+    await page.getByLabel('Objective').fill('Record host evidence')
+    await page.getByLabel('Success criteria, one per line').fill('Hardware inventory is present\nConversation inventory is present')
+    await page.getByLabel('Conversation inventory', {exact: true}).check()
+    await page.getByRole('button', {name: 'Create goal'}).click()
+    await page.getByRole('button', {name: 'Edit plan', exact: true}).click()
+    await page.getByLabel('Plan steps (JSON)').fill(JSON.stringify([
+      {id: 'host', capability: 'hardware'}, {id: 'notes', capability: 'memory', depends_on: ['host']},
+    ]))
+    await page.getByRole('button', {name: 'Save plan changes'}).click()
+    await page.getByText(/WAITING_FOR_APPROVAL · owner edited plan/).waitFor()
+    await page.getByRole('link', {name: 'Approvals', exact: true}).click()
+    await page.getByRole('link', {name: 'Goal plan · Record host evidence', exact: true}).click()
+    await page.getByText(/WAITING_FOR_APPROVAL · owner edited plan/).waitFor()
+    await page.getByRole('button', {name: 'Approve plan'}).click()
+    const verify = page.getByRole('button', {name: 'Confirm criteria met'})
+    await verify.waitFor({timeout: 15_000})
+    await page.getByText('2 of 2 steps recorded', {exact: true}).waitFor()
+    await verify.click()
+    await page.getByText('COMPLETED', {exact: true}).waitFor()
+    await page.getByRole('link', {name: 'Approvals', exact: true}).click()
+    await page.getByText('No pending approvals on this page.', {exact: true}).waitFor()
+    await page.getByRole('link', {name: 'Developer', exact: true}).click()
+    await page.getByLabel('Workspace name').fill('Disposable dashboard fixture')
+    await page.getByLabel('Source text').fill('answer = 1\n')
+    await page.getByRole('button', {name: 'Import disposable snapshot'}).click()
+    await page.getByLabel('Replacement text').fill('answer = 2\n')
+    await page.getByRole('button', {name: 'Preview replacement'}).click()
+    await page.locator('pre').filter({hasText: '+answer = 2'}).waitFor()
+    await page.getByRole('link', {name: 'Approvals', exact: true}).click()
+    await page.getByRole('link', {name: /Developer patch · Disposable dashboard fixture/}).click()
+    await page.reload()
+    await signIn()
+    await page.locator('pre').filter({hasText: '+answer = 2'}).waitFor()
+    await page.getByRole('button', {name: 'Approve and apply patch'}).click()
+    await page.getByRole('heading', {name: 'Disposable dashboard fixture · r1'}).waitFor()
+    await page.getByRole('button', {name: 'Check Python syntax'}).click()
+    await page.locator('pre').filter({hasText: '"passed": true'}).waitFor()
+    await page.getByRole('link', {name: 'Context', exact: true}).click()
+    await page.getByLabel('Context note').fill('Disposable context note for review')
+    await page.getByRole('button', {name: 'Save note'}).click()
+    await page.getByText('Disposable context note for review', {exact: true}).waitFor()
     await page.getByRole('button', {name: 'Sign out', exact: true}).click()
     await page.getByRole('button', {name: 'Sign in', exact: true}).waitFor()
     console.log('Owner authentication smoke passed: sign-in, protected export, reload and sign-out.')

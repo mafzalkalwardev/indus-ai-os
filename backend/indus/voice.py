@@ -128,7 +128,9 @@ class WindowsSpeech:
         return stream.getvalue()
 
 
-def contains_voice(audio: bytes) -> bool:
+def validate_wav(audio: bytes) -> bytes:
+    if len(audio) > MAX_WAV:
+        raise VoiceError("WAV exceeds the size limit")
     try:
         with wave.open(io.BytesIO(audio)) as wav:
             if (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) != (1, 2, 16000):
@@ -141,6 +143,11 @@ def contains_voice(audio: bytes) -> bool:
                 raise VoiceError("Truncated WAV")
     except (wave.Error, EOFError) as error:
         raise VoiceError("Invalid PCM WAV") from error
+    return pcm
+
+
+def contains_voice(audio: bytes) -> bool:
+    pcm = validate_wav(audio)
     # A simple local energy gate. Real-world noise rejection is provider dependent.
     for offset in range(0, len(pcm), 640):
         samples = pcm[offset:offset + 640]
@@ -243,6 +250,7 @@ def install_voice(app: FastAPI, store: MemoryStore, provider: SpeechProvider | N
             try:
                 selected = await require_language("synthesize", data.language)
                 wav = await while_connected(request, selected.synthesize(data.text, data.language))
+                await run_in_threadpool(validate_wav, wav)
             except VoiceError as error:
                 raise HTTPException(503, str(error)) from None
             await run_in_threadpool(store.record_voice, "synthesize", data.language, data.text)

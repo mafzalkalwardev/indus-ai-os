@@ -6,7 +6,7 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-26.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -17,14 +17,45 @@ jobs:
       - run: python -m pip check
       - run: python -m pytest
       - if: runner.os == 'Linux'
+        name: Install pinned Linux media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            ffmpeg=7:8.0.1-3ubuntu2 \
+            fonts-dejavu-core=2.37-8build1 \
+            tesseract-ocr=5.5.0-1build1
+          ffmpeg -version
+          tesseract --version
+      - if: runner.os == 'Linux'
         shell: bash
         run: |
-          if command -v ffmpeg; then
-            INDUS_TEST_FFMPEG=1 python -m pytest -q tests/test_media.py
-          else
-            echo "FFmpeg executable unavailable in this runner."
-          fi
+          INDUS_TEST_FFMPEG=1 INDUS_TEST_TESSERACT=1 python -m pytest -q tests/test_media.py
+  portable-debian-media:
+    runs-on: ubuntu-26.04
+    container: python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install pinned Debian media tools
+        run: |
+          apt-get update
+          apt-get install --no-install-recommends -y \
+            ffmpeg=7:7.1.6-0+deb13u1 \
+            fonts-dejavu-core=2.37-8 \
+            tesseract-ocr=5.5.0-1+b1
+          dpkg-query -W ffmpeg fonts-dejavu-core tesseract-ocr
+          ffmpeg -version
+          tesseract --version
+      - run: python -m pip install -r requirements-dev.txt -e .
+      - run: python -m pip check
+      - name: Test real media operations on Debian 13
+        run: python -m pytest -q tests/test_media.py
+        env:
+          INDUS_TEST_FFMPEG: '1'
+          INDUS_TEST_TESSERACT: '1'
   dashboard:
+    outputs:
+      package_sha256: ${{ steps.package.outputs.sha256 }}
+      package_manifest: ${{ steps.package.outputs.manifest }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -39,9 +70,111 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
+      - name: Upload verified dashboard build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dashboard-dist
+          path: frontend/dist/
+          if-no-files-found: error
+          retention-days: 1
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt -e .
-      - run: python scripts/package_release.py
+      - name: Build Linux package
+        id: package
+        shell: bash
+        run: |
+          output="$(python scripts/package_release.py)"
+          printf '%s\n' "$output"
+          digest="$(python -c 'import json,sys; print(json.loads(sys.argv[1])["sha256"])' "$output")"
+          printf 'sha256=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+          manifest="$(python -c 'import json,zipfile; from pathlib import Path; p=next(Path("dist").glob("indus-ai-os-*.zip")); z=zipfile.ZipFile(p); print(json.dumps(json.loads(z.read("release-manifest.json"))["files"],separators=(",",":")))')"
+          printf 'manifest=%s\n' "$manifest" >> "$GITHUB_OUTPUT"
       - run: python scripts/verify_release.py dist/indus-ai-os-*.zip
+      - name: Install the packaged runtime from verified local wheels
+        shell: bash
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          release="$RUNNER_TEMP/indus-offline-release"
+          wheelhouse="$RUNNER_TEMP/indus-offline-wheels"
+          python -m zipfile -e dist/indus-ai-os-*.zip "$release"
+          python "$release/launchers/offline_runtime.py" prepare "$wheelhouse"
+          read -r digest _ < <(sha256sum "$wheelhouse/wheelhouse.json")
+          python "$release/launchers/offline_runtime.py" install "$wheelhouse" --manifest-sha256 "$digest" --venv "$release/.venv"
+          sh "$release/launchers/linux/start.sh" prepare
+  package-windows:
+    needs: dashboard
+    outputs:
+      package_sha256: ${{ steps.package.outputs.sha256 }}
+      package_manifest: ${{ steps.package.outputs.manifest }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run typecheck
+        working-directory: frontend
+      - name: Download verified dashboard build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dashboard-dist
+          path: frontend/dist
+      - shell: pwsh
+        run: if (-not (Test-Path 'frontend/dist/index.html')) { throw 'Dashboard artifact is missing index.html' }
+        name: Require dashboard build before packaging
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt -e .
+      - name: Build Windows package
+        id: package
+        shell: pwsh
+        run: |
+          $record = python scripts/package_release.py | ConvertFrom-Json
+          "sha256=$($record.sha256)" >> $env:GITHUB_OUTPUT
+          $archive = Get-ChildItem dist -Filter 'indus-ai-os-*.zip' | Select-Object -First 1
+          $manifest = python -c "import json,zipfile,sys; print(json.dumps(json.loads(zipfile.ZipFile(sys.argv[1]).read('release-manifest.json'))['files'],separators=(',',':')))" $archive.FullName
+          "manifest=$manifest" >> $env:GITHUB_OUTPUT
+      - name: Verify Windows package
+        shell: pwsh
+        run: |
+          $archives = @(Get-ChildItem dist -Filter 'indus-ai-os-*.zip')
+          if ($archives.Count -ne 1) { throw "Expected exactly one release archive, found $($archives.Count)" }
+          python scripts/verify_release.py $archives[0].FullName
+  compare-package-digests:
+    needs: [dashboard, package-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require matching Windows and Linux packages
+        env:
+          WINDOWS_SHA256: ${{ needs.package-windows.outputs.package_sha256 }}
+          LINUX_SHA256: ${{ needs.dashboard.outputs.package_sha256 }}
+          WINDOWS_MANIFEST: ${{ needs.package-windows.outputs.package_manifest }}
+          LINUX_MANIFEST: ${{ needs.dashboard.outputs.package_manifest }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+
+          windows = os.environ["WINDOWS_SHA256"]
+          linux = os.environ["LINUX_SHA256"]
+          print(f"Windows SHA-256: {windows}")
+          print(f"Linux SHA-256: {linux}")
+          windows_files = json.loads(os.environ["WINDOWS_MANIFEST"])
+          linux_files = json.loads(os.environ["LINUX_MANIFEST"])
+          different = sorted(path for path in windows_files.keys() | linux_files.keys()
+                             if windows_files.get(path) != linux_files.get(path))
+          for path in different:
+              print(f"File differs: {path}")
+          if not windows or windows != linux or different:
+              sys.exit(1)
+          PY

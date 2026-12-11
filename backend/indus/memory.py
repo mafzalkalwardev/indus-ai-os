@@ -81,6 +81,48 @@ MIGRATIONS = (
         )""",
         "CREATE INDEX integrations_project ON integrations(project)",
     ),
+    (
+        """CREATE TABLE goals (
+            id TEXT PRIMARY KEY, project TEXT NOT NULL, specification TEXT NOT NULL,
+            state TEXT NOT NULL CHECK (state IN ('PENDING','PLANNING','RUNNING','WAITING_FOR_APPROVAL',
+                'VERIFYING','PAUSED','BLOCKED','RETRYING','COMPLETED','FAILED','CANCELLED')),
+            results TEXT NOT NULL DEFAULT '{}', deadline REAL, priority INTEGER NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 0, revision INTEGER NOT NULL DEFAULT 0
+        )""",
+        "CREATE INDEX goals_ready ON goals(state, priority)",
+        "CREATE INDEX goals_scope ON goals(project, id)",
+        """CREATE TABLE goal_events (
+            id INTEGER PRIMARY KEY, goal_id TEXT NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+            state TEXT NOT NULL, detail TEXT NOT NULL, occurred_at REAL NOT NULL
+        )""",
+        "CREATE INDEX goal_events_goal ON goal_events(goal_id, id)",
+    ),
+    (
+        """CREATE TABLE developer_workspaces (
+            id TEXT PRIMARY KEY, project TEXT NOT NULL, name TEXT NOT NULL, editable TEXT NOT NULL,
+            revision INTEGER NOT NULL DEFAULT 0
+        )""",
+        "CREATE INDEX developer_workspace_scope ON developer_workspaces(project,id)",
+        """CREATE TABLE developer_revisions (
+            workspace TEXT NOT NULL REFERENCES developer_workspaces(id) ON DELETE CASCADE,
+            revision INTEGER NOT NULL, files TEXT NOT NULL, detail TEXT NOT NULL,
+            PRIMARY KEY(workspace,revision)
+        )""",
+        """CREATE TABLE developer_proposals (
+            id TEXT PRIMARY KEY, workspace TEXT NOT NULL REFERENCES developer_workspaces(id) ON DELETE CASCADE,
+            base INTEGER NOT NULL, edits TEXT NOT NULL, summary TEXT NOT NULL, applied INTEGER NOT NULL DEFAULT 0
+        )""",
+    ),
+    (
+        """CREATE TABLE context_notes (
+            id TEXT PRIMARY KEY, project TEXT NOT NULL, kind TEXT NOT NULL,
+            goal_id TEXT REFERENCES goals(id) ON DELETE CASCADE,
+            conversation_id TEXT REFERENCES conversations(id) ON DELETE CASCADE,
+            body TEXT NOT NULL, fingerprint TEXT NOT NULL, created_at REAL NOT NULL, expires_at REAL,
+            UNIQUE(project,fingerprint)
+        )""",
+        "CREATE INDEX context_notes_scope ON context_notes(project,goal_id,expires_at)",
+    ),
 )
 
 

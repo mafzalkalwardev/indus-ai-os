@@ -17,6 +17,8 @@ maintenance/
 models/
 /config/models.json
 owner-auth.json
+/hardware-clean-test.json
+/config/model-runtime.json
 credential-vault.json
 secrets/
 backups/

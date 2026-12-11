@@ -4,7 +4,7 @@ import {api, projectUrl} from './api'
 type Item = {id: string; kind: string; status: string; account: string; payload: object; result: object | null}
 type Count = {kind: string; status: string; count: number}
 
-export function Business({project}: {project: string}) {
+export function Business({project, review}: {project: string; review?: string}) {
   const path = projectUrl(project) + '/business'
   const [rows, setRows] = useState<Item[]>([])
   const [counts, setCounts] = useState<Count[]>([])
@@ -20,7 +20,11 @@ export function Business({project}: {project: string}) {
   function report(error: unknown) {
     setError(error instanceof Error ? error.message : 'Business action failed')
   }
-  useEffect(() => { refresh().catch(report) }, [])
+  useEffect(() => {
+    refresh().then(async () => {
+      if (review) setSelected(await api<Item>(path + '/' + review))
+    }).catch(report)
+  }, [])
 
   async function run(fn: () => Promise<Item>) {
     setBusy(true)

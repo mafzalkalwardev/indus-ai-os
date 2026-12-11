@@ -36,7 +36,8 @@ class ProjectInput(BaseModel):
     description: str = Field(default="", max_length=500)
 
 
-def install_knowledge(app: FastAPI, home: Path, config: RuntimeConfig, index: KnowledgeIndex):
+def install_knowledge(app: FastAPI, home: Path, config: RuntimeConfig, index: KnowledgeIndex, *,
+                      project_filter: str | None = None):
     router = APIRouter(prefix="/api/projects/{project}/knowledge")
 
     @app.exception_handler(KnowledgeError)
@@ -50,9 +51,16 @@ def install_knowledge(app: FastAPI, home: Path, config: RuntimeConfig, index: Kn
                 """WITH scopes AS (
                     SELECT id FROM projects UNION SELECT project FROM conversations
                     UNION SELECT project FROM knowledge UNION SELECT project FROM jobs
+                    UNION SELECT project FROM schedules UNION SELECT project FROM goals
+                    UNION SELECT project FROM integrations UNION SELECT project FROM developer_workspaces
+                    UNION SELECT project FROM context_notes
+                    UNION SELECT value FROM json_each(:allowed)
                 )
                 SELECT scopes.id, coalesce(p.name, scopes.id) AS name, coalesce(p.description, '') AS description
-                FROM scopes LEFT JOIN projects p ON scopes.id = p.id ORDER BY name LIMIT 100"""
+                FROM scopes LEFT JOIN projects p ON scopes.id = p.id
+                WHERE :allowed IS NULL OR scopes.id IN (SELECT value FROM json_each(:allowed))
+                ORDER BY name LIMIT 100""",
+                {"allowed": project_filter},
             )
             return [dict(row) for row in rows]
 

@@ -83,6 +83,27 @@ def test_live_ffmpeg_thumbnail_audio_video(tmp_path):
     assert still.content.startswith(b"\x89PNG")
 
 
+@pytest.mark.skipif(not os.getenv("INDUS_TEST_TESSERACT"), reason="Requires opt-in and installed Linux Tesseract")
+def test_live_tesseract_reads_generated_fixture(tmp_path):
+    assert sys.platform == "linux"
+    ffmpeg = shutil.which("ffmpeg")
+    assert ffmpeg and shutil.which("tesseract")
+    client = client_for(tmp_path)
+    capabilities = client.get("/api/media/capabilities").json()
+    assert capabilities["ocr"] is True and capabilities["ocr_language"] == "eng"
+    fixture = tmp_path / "ocr-fixture.png"
+    subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-f", "lavfi", "-i",
+                    "color=c=white:s=900x240:d=1", "-vf",
+                    "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text=INDUS:"
+                    "fontcolor=black:fontsize=140:x=40:y=40", "-frames:v", "1", "-y", str(fixture)],
+                   check=True, timeout=15, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.PIPE)
+    assert fixture.is_file() and fixture.stat().st_size < 1024 * 1024
+    result = post(client, "ocr", fixture.read_bytes(), "image/png")
+    assert result.status_code == 200, result.text
+    assert result.json()["text"].strip() == "INDUS"
+
+
 @pytest.mark.skipif(sys.platform != "win32" or not os.getenv("INDUS_TEST_WINDOWS_OCR"),
                     reason="Requires opt-in and installed Windows en-US OCR and FFmpeg")
 def test_live_windows_ocr_recognizes_generated_fixture(tmp_path):

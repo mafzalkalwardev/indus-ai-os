@@ -10,6 +10,11 @@ import httpx
 from indus.inference.manifest import Model
 
 MAX_RESPONSE_BYTES = 4 * 1024**2
+STOP_SEQUENCES = {
+    "qwen2.5": ["<|im_end|>", "<|endoftext|>"],
+    "llama2": ["</s>"],
+    "llama3": ["<|eot_id|>", "<|end_of_text|>"],
+}
 
 
 class BackendError(RuntimeError):
@@ -48,12 +53,15 @@ async def _lines(response) -> AsyncIterator[bytes]:
 
 
 class LlamaServer:
-    def __init__(self, client: httpx.AsyncClient, model: Model, artifact: Path):
+    def __init__(self, client: httpx.AsyncClient, model: Model, artifact: Path, key: str | None = None):
         self.client = client
         self.model = model
         self.artifact = artifact
+        self.key = key
 
     def headers(self):
+        if self.key is not None:
+            return {"Authorization": "Bearer " + self.key}
         if self.model.backend_key_env is None:
             return {}
         token = os.environ.get(self.model.backend_key_env)
@@ -86,10 +94,10 @@ class LlamaServer:
         return context
 
     async def stream(self, prompt: str, max_tokens: int, context_limit: int,
-                     *, chatml: bool = False) -> AsyncIterator[str]:
+                     *, parse_special: bool = False) -> AsyncIterator[str]:
         context = min(await self.probe(), context_limit)
         tokenized = await self.request("POST", "/tokenize", json={
-            "content": prompt, "add_special": not chatml, "parse_special": chatml,
+            "content": prompt, "add_special": not parse_special, "parse_special": parse_special,
         })
         tokens = tokenized["tokens"]
         if not isinstance(tokens, list) or not tokens or any(type(token) is not int for token in tokens):
@@ -98,8 +106,8 @@ class LlamaServer:
             raise ContextError("Prompt and requested output exceed the available context")
 
         request = {"prompt": tokens, "n_predict": max_tokens, "stream": True}
-        if chatml:
-            request["stop"] = ["<|im_end|>", "<|endoftext|>"]
+        if parse_special and self.model.chat_template in STOP_SEQUENCES:
+            request["stop"] = STOP_SEQUENCES[self.model.chat_template]
         async with self.client.stream("POST", self.model.endpoint + "/completion",
                                       headers=self.headers(), json=request) as response:
             response.raise_for_status()

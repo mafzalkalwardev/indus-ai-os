@@ -9,9 +9,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
 from indus.integrations import (
-    BusinessError, IntegrationLedger, Invoice, OPERATION, Operation, ProviderRejected, ProviderUncertain,
+    BusinessError, IntegrationLedger, Invoice, IssueList, OPERATION, Operation, ProviderRejected, ProviderUncertain,
     authorization, call_provider, invoice_draft, load_accounts, provider_request,
 )
+from indus.vault import RuntimeVault
 
 Project = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{1,80}$")]
 Identifier = Annotated[str, Path(pattern=r"^[a-f0-9]{32}$")]
@@ -50,6 +51,10 @@ def install_integrations(app: FastAPI, home, config, store, transport=None, cred
     @router.get("")
     def listing(project: Project):
         return ledger.list(project)
+
+    @router.get("/{identifier}")
+    def inspect(project: Project, identifier: Identifier):
+        return record(project, identifier)
 
     @router.post("", status_code=201)
     def propose(project: Project, data: Proposal):
@@ -91,6 +96,7 @@ def install_integrations(app: FastAPI, home, config, store, transport=None, cred
         try:
             account, token = await run_in_threadpool(
                 authorization, home, config, project, operation.kind, current["account"], credentials,
+                read_only=isinstance(operation, IssueList),
             )
             url, payload, headers = provider_request(operation, account, identifier)
         except BusinessError as error:
@@ -98,8 +104,15 @@ def install_integrations(app: FastAPI, home, config, store, transport=None, cred
         except ValueError:
             raise HTTPException(422, "Provider request is invalid") from None
         await run_in_threadpool(ledger.transition, project, identifier, "approved", "sending")
+        if isinstance(credentials, RuntimeVault) and not credentials.unlocked:
+            await run_in_threadpool(ledger.transition, project, identifier, "sending", "approved")
+            raise HTTPException(403, "The credential vault is locked")
         try:
-            result = await call_provider(url, payload, headers, token, transport=transport)
+            result = await call_provider(
+                url, payload, headers, token, transport=transport,
+                method="GET" if isinstance(operation, IssueList) else "POST",
+                repository=account.target if isinstance(operation, IssueList) else None,
+            )
         except ProviderRejected:
             return await run_in_threadpool(ledger.transition, project, identifier, "sending", "rejected")
         except ProviderUncertain:

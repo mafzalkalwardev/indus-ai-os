@@ -20,6 +20,7 @@ FILES = {
     "branding/logo.svg", "branding/brand-guidelines.md", "launchers/windows/start.ps1",
     "launchers/linux/start.sh", "docs/ARCHITECTURE.md", "docs/BOOTABLE_OS.md", "docs/INTEGRATIONS.md",
     "docs/MAINTENANCE.md", "docs/RECOVERY.md", "docs/SECURITY.md", "docs/TOOLS.md", "docs/RELEASE.md",
+    "launchers/offline_runtime.py",
 }
 
 
@@ -31,7 +32,8 @@ def read(path):
     if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(ROOT):
         raise ValueError(f"Expected a portable regular file: {path.relative_to(ROOT)}")
     contents = path.read_bytes()
-    if path.suffix in {".py", ".md", ".sh", ".ps1", ".txt", ".json", ".toml", ".svg", ".desktop", ""}:
+    if path.suffix in {".py", ".mjs", ".js", ".cjs", ".jsx", ".ts", ".tsx", ".css", ".html", ".map",
+                       ".md", ".sh", ".ps1", ".txt", ".json", ".toml", ".svg", ".desktop", ".chroot", ""}:
         return contents.replace(b"\r\n", b"\n")
     return contents
 
@@ -47,7 +49,29 @@ def collect():
     payload = {path.relative_to(ROOT).as_posix(): read(path) for path in files}
     for name, source in LICENSES.items():
         payload[f"docs/third-party/{name}-LICENSE.txt"] = read(ROOT / "frontend" / "node_modules" / source)
+    browser_worker = ROOT / "frontend" / "tool-browser.mjs"
+    payload["launchers/browser/tool-browser.mjs"] = read(browser_worker)
+    playwright = ROOT / "frontend" / "node_modules" / "playwright-core"
+    pinned = json.loads(read(ROOT / "frontend" / "package-lock.json"))["packages"]["node_modules/playwright-core"]
+    installed = json.loads(read(playwright / "package.json"))
+    if installed["name"] != "playwright-core" or installed["version"] != pinned["version"]:
+        raise ValueError("Install the locked Playwright dependency before packaging")
+    for path in playwright.rglob("*"):
+        if path.is_file():
+            target = path.relative_to(playwright).as_posix()
+            payload[f"launchers/browser/node_modules/playwright-core/{target}"] = read(path)
     return payload
+
+
+def archive_bytes(payload):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
+        for name, data in sorted(payload.items()):
+            info = zipfile.ZipInfo(name, (2020, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = (0o100755 if name.endswith(".sh") else 0o100644) << 16
+            archive.writestr(info, data, compress_type=zipfile.ZIP_STORED)
+    return buffer.getvalue()
 
 
 def package():
@@ -65,14 +89,7 @@ def package():
     manifest = {"version": version, "channel": channel, "runtime_api": config["runtime_api"],
                 "files": {name: digest(data) for name, data in sorted(payload.items())}}
     payload["release-manifest.json"] = json.dumps(manifest, indent=2).encode("utf-8") + b"\n"
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-        for name, data in sorted(payload.items()):
-            info = zipfile.ZipInfo(name, (2020, 1, 1, 0, 0, 0))
-            info.create_system = 3
-            info.external_attr = (0o100755 if name.endswith(".sh") else 0o100644) << 16
-            archive.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
-    return f"indus-ai-os-{version}-{channel}.zip", buffer.getvalue()
+    return f"indus-ai-os-{version}-{channel}.zip", archive_bytes(payload)
 
 
 def write_once(path, data):

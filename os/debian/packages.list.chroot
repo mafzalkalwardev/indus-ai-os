@@ -10,3 +10,6 @@ ntfs-3g
 efibootmgr
 util-linux
 ca-certificates
+ffmpeg
+fonts-dejavu-core
+tesseract-ocr

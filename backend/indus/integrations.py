@@ -76,6 +76,12 @@ class Issue(Fields):
     body: str = Field(default="", max_length=10000)
 
 
+class IssueList(Fields):
+    kind: Literal["projects.list_issues"]
+    state: Literal["open", "closed", "all"] = "open"
+    per_page: int = Field(default=10, ge=1, le=20, strict=True)
+
+
 class InvoiceLine(Fields):
     description: str = Field(min_length=1, max_length=120)
     quantity: int = Field(ge=1, le=10000, strict=True)
@@ -89,7 +95,7 @@ class Invoice(Fields):
     items: list[InvoiceLine] = Field(min_length=1, max_length=25)
 
 
-Operation = Annotated[Mail | Calendar | Publish | Contact | Issue | Invoice, Field(discriminator="kind")]
+Operation = Annotated[Mail | Calendar | Publish | Contact | Issue | IssueList | Invoice, Field(discriminator="kind")]
 OPERATION = TypeAdapter(Operation)
 
 
@@ -101,7 +107,7 @@ class Account(Fields):
 
 
 PROVIDERS = {"email.send": "gmail", "calendar.create": "google-calendar", "social.publish": "mastodon",
-             "crm.create_contact": "hubspot", "projects.create_issue": "github"}
+             "crm.create_contact": "hubspot", "projects.create_issue": "github", "projects.list_issues": "github"}
 ACCOUNTS = TypeAdapter(dict[str, Account])
 
 
@@ -117,8 +123,8 @@ def load_accounts(home: Path):
         raise BusinessError("Integration policy is invalid") from error
 
 
-def authorization(home, config, project, kind, account_id, credentials=None):
-    if not config.network_tools_enabled or not config.external_publish_enabled:
+def authorization(home, config, project, kind, account_id, credentials=None, *, read_only=False):
+    if not config.network_tools_enabled or (not read_only and not config.external_publish_enabled):
         raise BusinessError("External integration actions are disabled")
     account = load_accounts(home).get(account_id)
     if account is None or account.kind != PROVIDERS[kind] or project not in account.projects:
@@ -137,6 +143,12 @@ def invoice_draft(operation: Invoice):
 
 def provider_request(operation, account: Account, identifier: str):
     headers = {}
+    if isinstance(operation, IssueList):
+        if not re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", account.target):
+            raise BusinessError("GitHub account must specify owner/repository")
+        return (f"https://api.github.com/repos/{account.target}/issues",
+                {"state": operation.state, "per_page": operation.per_page},
+                {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2026-03-10"})
     if isinstance(operation, Mail):
         message = EmailMessage()
         message["To"] = operation.recipient
@@ -176,13 +188,20 @@ def provider_request(operation, account: Account, identifier: str):
     raise BusinessError("Provider operation unavailable")
 
 
-async def call_provider(url, payload, headers, token, *, transport=None):
+async def call_provider(url, payload, headers, token, *, transport=None, method="POST", repository=None):
+    if method not in {"GET", "POST"}:
+        raise BusinessError("Provider method is unavailable")
+    if method == "GET" and (not isinstance(repository, str)
+                             or not re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", repository)):
+        raise BusinessError("Read-only GitHub request requires an approved repository")
     try:
         async with asyncio.timeout(15):
             async with httpx.AsyncClient(trust_env=False, follow_redirects=False, transport=transport) as client:
-                async with client.stream("POST", url, json=payload, headers={
+                request = client.stream(method, url, params=payload if method == "GET" else None,
+                                        json=payload if method == "POST" else None, headers={
                     **headers, "Authorization": "Bearer " + token, "Accept-Encoding": "identity",
-                }) as response:
+                })
+                async with request as response:
                     if response.status_code in {400, 401, 403, 404, 405, 409, 422, 429}:
                         raise ProviderRejected("Provider rejected the request")
                     if not response.is_success:
@@ -194,7 +213,28 @@ async def call_provider(url, payload, headers, token, *, transport=None):
                         body.extend(chunk)
                         if len(body) > MAX_RESPONSE:
                             raise ProviderUncertain("Provider response exceeded its limit")
-        identifier = json.loads(body)["id"]
+        data = json.loads(body)
+        if method == "GET":
+            if not isinstance(data, list) or len(data) > 20:
+                raise ProviderUncertain("Provider issue response needs reconciliation")
+            items = []
+            for item in data:
+                if not isinstance(item, dict):
+                    raise ProviderUncertain("Provider issue response needs reconciliation")
+                if "pull_request" in item:
+                    continue
+                number = item.get("number")
+                title = item.get("title")
+                state = item.get("state")
+                html_url = item.get("html_url")
+                if (isinstance(number, bool) or not isinstance(number, int) or number < 1
+                        or not isinstance(title, str) or len(title) > 240
+                        or state not in {"open", "closed"}
+                        or html_url != f"https://github.com/{repository}/issues/{number}"):
+                    raise ProviderUncertain("Provider issue response needs reconciliation")
+                items.append({"number": number, "title": title, "state": state, "url": html_url})
+            return {"issues": items, "count": len(items)}
+        identifier = data["id"]
         if isinstance(identifier, bool) or not isinstance(identifier, (int, str)) or not str(identifier):
             raise ProviderUncertain("Provider identifier needs reconciliation")
         return {"provider_id": str(identifier)[:200]}

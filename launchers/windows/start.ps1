@@ -1,8 +1,10 @@
 param(
     [string]$HomePath,
-    [ValidateSet('serve', 'prepare', 'backup', 'hardware')]
+    [ValidateSet('serve', 'prepare', 'backup', 'backup-encrypted', 'restore-encrypted', 'hardware')]
     [string]$Mode = 'serve',
-    [string]$BackupPath
+    [string]$BackupPath,
+    [string]$RestorePath,
+    [switch]$OwnerSetup
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -15,5 +17,7 @@ if (-not $HomePath) { $HomePath = if ($env:INDUS_HOME) { $env:INDUS_HOME } else 
 if ($LASTEXITCODE -ne 0) { throw 'Verify Python 3.12 and install the pinned INDUS dependencies.' }
 $indusArgs = @('-m', 'indus', '--home', $HomePath, $Mode)
 if ($BackupPath) { $indusArgs += @('--backup-to', $BackupPath) }
+if ($RestorePath) { $indusArgs += @('--backup-from', $RestorePath) }
+if ($OwnerSetup) { $indusArgs += '--owner-setup' }
 & $python @indusArgs
 exit $LASTEXITCODE

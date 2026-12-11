@@ -3,6 +3,7 @@ export type Message = {id: number; role: 'user' | 'assistant'; content: string}
 export type Model = {
   id: string; context_tokens: number; estimated_ram: number | null; available_budget: number | null;
   fits: boolean; suggested: boolean; license: string | null; chat_template: string
+  download_bytes?: number | null; download_enabled?: boolean
 }
 export const projectUrl = (project: string) => '/api/projects/' + encodeURIComponent(project)
 
@@ -14,9 +15,10 @@ export async function localFetch(url: string, options: RequestInit = {}) {
   const target = new URL(url, window.location.origin)
   if (target.origin !== window.location.origin) throw new Error('Expected a local API URL')
   const headers = new Headers(options.headers)
-  if (ownerToken) headers.set('Authorization', 'Bearer ' + ownerToken)
+  const session = ownerToken
+  if (session) headers.set('Authorization', 'Bearer ' + session)
   const response = await fetch(target, {...options, headers, redirect: 'error'})
-  if (response.status === 401 && ownerToken) {
+  if (response.status === 401 && session && ownerToken === session) {
     ownerToken = ''
     window.dispatchEvent(new Event('indus-session-ended'))
   }
@@ -39,11 +41,11 @@ export async function api<T>(url: string, method = 'GET', data?: object): Promis
 }
 
 export async function completion(
-  url: string, message: string, signal: AbortSignal, onDelta: (text: string) => void,
+  url: string, message: string, signal: AbortSignal, onDelta: (text: string) => void, useContext = false,
 ) {
   const response = await localFetch(url + '/stream', {
     method: 'POST', signal, headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({message}),
+    body: JSON.stringify({message, use_context: useContext}),
   })
   await check(response)
   if (!response.body) throw new Error('Streaming response unavailable')

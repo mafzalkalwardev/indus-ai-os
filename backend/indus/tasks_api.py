@@ -92,8 +92,8 @@ def install_tasks(app: FastAPI, queue: TaskQueue, owner, inference_slot, manager
         if inference_slot.locked():
             raise HTTPException(409, "An inference request is already running")
         async with inference_slot:
-            manager = await run_in_threadpool(manager_factory)
             try:
+                manager = await run_in_threadpool(manager_factory)
                 recipe = await while_connected(request, select_recipe(manager, data.goal))
             except InferenceError as error:
                 raise HTTPException(503, str(error)) from None

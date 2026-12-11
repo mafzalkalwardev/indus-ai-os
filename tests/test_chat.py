@@ -25,7 +25,7 @@ def test_migrations_and_future_schema(tmp_path):
     assert MemoryStore(path).get("island", "existing")["title"] == "Existing"
     with sqlite3.connect(path) as db:
         assert db.execute("PRAGMA user_version").fetchone() == (len(MIGRATIONS),)
-        db.execute("PRAGMA user_version = 9")
+        db.execute(f"PRAGMA user_version = {len(MIGRATIONS) + 1}")
     with pytest.raises(ValueError, match="newer"):
         MemoryStore(path)
 
